@@ -1,0 +1,7 @@
+# Déploiement automatique vers le site (O2Switch, « Gestion de version Git » de cPanel).
+# Copie uniquement les fichiers du site dans public_html (pas scripts/, pas .git).
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/jula9249/public_html/
+    - /bin/cp -R *.html robots.txt sitemap.xml css js assets $DEPLOYPATH
