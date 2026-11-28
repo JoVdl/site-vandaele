@@ -379,6 +379,15 @@ function wzExit() {
   wzCurrent = null;
 }
 
+// Cliquer sur un numéro d'étape déjà passée (ou en cours) : on y revient
+document.querySelectorAll('.step-item').forEach(item => {
+  item.addEventListener('click', () => {
+    if (item.classList.contains('done') || item.classList.contains('active')) {
+      goToPanel(parseInt(item.dataset.step, 10));
+    }
+  });
+});
+
 function goToPanel(n) {
   if (n !== 4) wzExit();
   const panels = document.querySelectorAll('.est-panel');
