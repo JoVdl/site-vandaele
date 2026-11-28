@@ -266,6 +266,25 @@
     }
     .probleme-toggle input:checked + label .prob-img { filter: saturate(1.1); }
     .probleme-toggle label:hover { border-color: var(--blue-200); }
+    /* Sélection bien visible : bordure épaisse, fond vert, coche */
+    .probleme-toggle label { position: relative; border-width: 3px; }
+    .probleme-toggle label::after {
+      content: '✓'; position: absolute; top: .55rem; right: .55rem;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,.95); color: transparent;
+      display: grid; place-items: center; font-weight: 800; font-size: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25); z-index: 2;
+    }
+    .probleme-toggle input:checked + label {
+      border-color: #2d7a4f; background: #e8f5ee;
+      box-shadow: 0 0 0 4px rgba(61,158,98,.28);
+      transform: translateY(-2px);
+    }
+    .probleme-toggle input:checked + label::after { background: #2d7a4f; color: #fff; }
+    .probleme-toggle input:checked + label .prob-text { color: #14532d; }
+    .probleme-toggle input:checked + label .prob-img { filter: none; }
+    .probleme-toggle input:not(:checked) + label .prob-img { filter: saturate(.6) brightness(.95); }
+    .probleme-toggle input:not(:checked) + label:hover .prob-img { filter: saturate(.9); }
     .guided-result-btn { width: 100%; margin-top: .5rem; }
 
     /* ── CHAMPS DYNAMIQUES CLIENT ── */
@@ -688,6 +707,8 @@
       gap: 2rem;
       align-items: start;
     }
+    /* Tant qu'il n'y a pas de résultat, le formulaire est centré */
+    .estimation-layout.no-result { grid-template-columns: minmax(0, 808px); justify-content: center; }
     @media (max-width: 1024px) {
       .estimation-layout { grid-template-columns: 1fr; }
       .result-card { position: static; }
@@ -784,9 +805,9 @@
     #panel-4 .wz-bar i { display: block; height: 100%; background: var(--green-500); transition: width .3s ease; }
     #panel-4 .wz-layout { display: flex; gap: 1.25rem; align-items: flex-start; }
     #panel-4 .wz-main { flex: 1; min-width: 0; }
-    #panel-4 .wz-side { width: 46%; position: sticky; top: 90px; }
+    #panel-4 .wz-side { width: 100%; }
     #panel-4 .wz-side .form-group { margin-bottom: 0; }
-    #panel-4 .wz-side #leaflet-map { height: 62vh; min-height: 380px; }
+    #panel-4 #leaflet-map { height: 400px; }
     #panel-4 .wz-squares { display: none; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
     #panel-4.wz-mode .wz-squares { display: flex; }
     #panel-4 .wz-sq { width: 104px; min-height: 70px; border: 2px solid var(--gray-200); border-radius: 12px; background: #fff; padding: .4rem .5rem; text-align: left; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: .15rem; }
@@ -1097,7 +1118,7 @@
             <div class="form-section-title" style="margin-bottom:.9rem;">📍 Localisation du chantier</div>
 
             <div class="form-group">
-              <label for="adresse">Adresse ou commune *</label>
+              <label for="adresse">📍 Où se trouve votre plan d'eau ? (adresse ou commune) *</label>
               <div class="autocomplete-wrap">
                 <input type="text" id="adresse" placeholder="Ex : 12 chemin des étangs, 62400 Béthune" autocomplete="off" aria-autocomplete="list" aria-controls="adresse-dropdown" />
                 <ul class="autocomplete-dropdown" id="adresse-dropdown" role="listbox" aria-label="Suggestions d'adresse"></ul>
@@ -1105,7 +1126,7 @@
             </div>
 
             <div class="form-group">
-              <label>Délimitez la zone sur la carte satellite</label>
+              <label>🗺️ Tracez le contour de votre plan d'eau</label>
               <div class="map-mode-tabs">
                 <button class="map-tab active-surface" id="btn-draw-surface" type="button">📐 Tracer la surface</button>
                 <button class="map-tab" id="btn-draw-berges" type="button">📏 Tracer le linéaire</button>
@@ -1119,7 +1140,7 @@
                 <div id="leaflet-map"></div>
               </div>
               <div id="zone-info" style="display:none; margin-bottom:.5rem;"></div>
-              <p class="map-instruction">💡 Tracez le contour → surface et périmètre se calculent automatiquement.</p>
+              <p class="map-instruction"><strong>Tracez le contour de votre plan d'eau</strong> : cliquez sur « Tracer la surface », posez les points le long du bord, puis cliquez sur « Terminer le tracé ». La surface se calcule toute seule.</p>
             </div>
 
             <div class="form-row">

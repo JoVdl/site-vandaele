@@ -214,6 +214,8 @@ function wzEligible() {
   return Array.from(panel.querySelectorAll('.form-group')).filter(el => {
     if (el.querySelector('.form-group')) return false;
     if (el.closest('.wz-side')) return false;
+    // La carte n'apparaît qu'après l'adresse
+    if (el.querySelector('#leaflet-map') && !document.getElementById('adresse')?.value.trim()) return false;
     // Surface et périmètre viennent du tracé sur la carte : pas de question dédiée
     if (el.querySelector('#surface, #perimetre')) return false;
     let p = el;
@@ -228,6 +230,7 @@ function wzEligible() {
 // Mot court qui désigne chaque question (affiché dans son carré)
 function wzName(el) {
   const has = sel => !!el.querySelector(sel);
+  if (has('#leaflet-map')) return "Plan d'eau";
   if (has('#adresse')) return 'Adresse';
   if (has('#acces')) return 'Accès';
   if (has('#ep-hydrocurage, #prof-vase')) return 'Vase';
@@ -270,8 +273,7 @@ function wzBuild() {
     const layout = document.createElement('div');
     layout.className = 'wz-layout';
     const main = document.createElement('div'); main.className = 'wz-main';
-    const side = document.createElement('div'); side.className = 'wz-side';
-    layout.append(main, side);
+    layout.append(main);
     cf.insertBefore(layout, firstGroup);
     const stop = cf.querySelector('.panel-nav');
     let node = firstGroup;
@@ -280,8 +282,6 @@ function wzBuild() {
       main.appendChild(node);
       node = next;
     }
-    const mapGroup = side.parentElement && main.querySelector('#leaflet-map')?.closest('.form-group');
-    if (mapGroup) side.appendChild(mapGroup);
   }
   const squares = document.createElement('div');
   squares.className = 'wz-squares';
@@ -356,12 +356,28 @@ function wzStep(dir) {
       showToast("Indiquez l'adresse ou la commune du chantier pour continuer.", 'error');
       return;
     }
+    if (wzCurrent && wzCurrent.contains(adresse)) wzLocateAddress();
     if (idx >= 0 && idx < list.length - 1) { wzCurrent = list[idx + 1]; wzShow(); }
     else goToPanel(5);
   } else {
     if (idx > 0) { wzCurrent = list[idx - 1]; wzShow(); }
     else goToPanel(3);
   }
+}
+
+// Centre la carte sur l'adresse saisie (Base Adresse Nationale)
+async function wzLocateAddress() {
+  const q = document.getElementById('adresse')?.value.trim();
+  if (!q || !leafletMap) return;
+  try {
+    const res = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=1`);
+    const feat = (await res.json()).features?.[0];
+    if (feat) {
+      const [lng, lat] = feat.geometry.coordinates;
+      leafletMap.setView([lat, lng], 16);
+      leafletMap.invalidateSize();
+    }
+  } catch { /* adresse non localisée : l'utilisateur peut tout de même tracer */ }
 }
 
 function wzStart() {
@@ -379,6 +395,14 @@ function wzExit() {
   wzCurrent = null;
 }
 
+// Formulaire centré tant que la carte de résultat est vide
+function updateLayoutMode() {
+  const layout = document.querySelector('.estimation-layout');
+  const card = document.getElementById('result-card');
+  if (!layout || !card) return;
+  layout.classList.toggle('no-result', card.offsetHeight === 0);
+}
+
 // Cliquer sur un numéro d'étape déjà passée (ou en cours) : on y revient
 document.querySelectorAll('.step-item').forEach(item => {
   item.addEventListener('click', () => {
@@ -388,8 +412,13 @@ document.querySelectorAll('.step-item').forEach(item => {
   });
 });
 
+// Dernière étape atteinte : les étapes déjà franchies restent visibles en revenant en arrière
+let maxStepReached = 1;
+
 function goToPanel(n) {
   if (n !== 4) wzExit();
+  maxStepReached = Math.max(maxStepReached, n);
+  setTimeout(updateLayoutMode, 0);
   const panels = document.querySelectorAll('.est-panel');
   panels.forEach(p => p.classList.remove('active'));
   const target = document.getElementById('panel-' + n);
@@ -399,8 +428,8 @@ function goToPanel(n) {
     const s = parseInt(item.dataset.step);
     item.classList.remove('active', 'done', 'future');
     if (s === n) item.classList.add('active');
-    else if (s < n) item.classList.add('done');
-    else item.classList.add('future'); // étapes à venir : pas encore affichées
+    else if (s <= maxStepReached) item.classList.add('done'); // déjà atteintes : visibles et cliquables
+    else item.classList.add('future'); // étapes jamais atteintes : pas encore affichées
   });
 
   currentPanel = n;
