@@ -153,10 +153,11 @@
     /* Téléphone : barre d'étapes compacte, sans gros blanc au-dessus du formulaire */
     @media (max-width: 600px) {
       section.section:has(#stepper) { padding-top: 1rem; }
-      .stepper-wrap { margin-bottom: .75rem; }
-      .step-circle { width: 26px; height: 26px; font-size: .72rem; border-width: 2px; }
+      .stepper-wrap { align-items: flex-start; height: 54px; margin-bottom: .75rem; }
+      .step-item { height: 100%; }
+      .step-circle { box-sizing: border-box; flex: none; width: 26px; height: 26px; font-size: .72rem; border-width: 2px; }
       .step-item:not(:last-child)::after { top: 12px; }
-      .step-label { font-size: .68rem; margin-top: .2rem; }
+      .step-label { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap; font-size: .68rem; }
       .step-item:not(.active) .step-label { display: none; }
     }
 
@@ -807,6 +808,8 @@
     .p6-disclaimer { font-size: .73rem; color: var(--gray-400); line-height: 1.65; text-align: center; margin-top: 1.25rem; }
     /* Pas à pas de l'étape Mesures : une question à la fois */
     #panel-4.wz-mode .wz-off { display: none !important; }
+    /* Question « Stockage » : la carte reste affichée, sans l'instruction du contour du plan d'eau */
+    #panel-4.wz-mode .wz-map-storage .map-instruction { display: none; }
     #panel-4.wz-mode .form-section-title { display: none; }
     #panel-4.wz-mode .panel-nav { display: none; }
     #panel-4 .wz-nav { display: none; }
@@ -1774,7 +1777,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=11"></script>
+<script src="js/estimation.js?v=12"></script>
 <script src="js/stats.js" defer></script>
 </body>
 </html>

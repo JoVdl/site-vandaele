@@ -235,7 +235,8 @@ function wzName(el) {
   if (has('#acces')) return 'Accès';
   if (has('#ep-hydrocurage, #prof-vase')) return 'Vase';
   if (has('#pct-curage')) return 'Zone traitée';
-  if (has('#destination-vase, input[name="dest-vase-hydro"], #nature-terrain-hydro')) return 'Destination';
+  if (has('#nature-terrain-hydro')) return 'Terrain';
+  if (has('#destination-vase, input[name="dest-vase-hydro"]')) return 'Destination';
   if (has('#adresse-stockage-hydro, #adresse-stockage-curage, input[name^="epandage-dispo"]')) return 'Stockage';
   if (has('#dist-depot-hydro')) return 'Distance';
   if (has('#pct-fauc, input[id^="fauc-"]')) return 'Végétation';
@@ -251,7 +252,14 @@ function wzEsc(t) {
 
 // Valeur saisie pour une question (affichée dans son carré)
 function wzValue(el) {
-  if (!el.dataset.touched) return '';
+  // Carte du plan d'eau : contour tracé ou non
+  if (el.querySelector('#leaflet-map')) return state.geojson ? 'Contour tracé' : 'À tracer';
+  // Stockage : épandage possible ou non, zone tracée ou non
+  if (el.querySelector('[id^="epandage-map-wrap"]')) {
+    if (el.querySelector('input[name^="epandage-dispo"]:checked')?.value === 'non') return 'Pas de surface';
+    return (state.epandageGeojsonHydro || state.epandageGeojsonCurage) ? 'Zone tracée' : 'À tracer';
+  }
+  // Valeur réellement utilisée par le calcul (y compris les valeurs par défaut non modifiées)
   const ins = Array.from(el.querySelectorAll('input,select,textarea')).filter(i => i.type !== 'hidden');
   const picked = ins.filter(i => (i.type === 'radio' || i.type === 'checkbox') && i.checked)
     .map(i => (i.closest('label')?.textContent || i.value).replace(/\s+/g, ' ').trim());
@@ -260,7 +268,7 @@ function wzValue(el) {
   if (sel) return sel.options[sel.selectedIndex]?.text.trim() || '';
   const range = ins.find(i => i.type === 'range');
   if (range) return range.value + ' ' + (el.querySelector('.range-val')?.textContent.replace(range.value, '').trim() || '');
-  const txt = ins.find(i => i.value && i.value.trim() !== '');
+  const txt = ins.find(i => !['radio', 'checkbox'].includes(i.type) && i.value && i.value.trim() !== '');
   return txt ? txt.value.trim() : '';
 }
 
@@ -324,10 +332,15 @@ function wzShow() {
   if (!wzCurrent || !list.includes(wzCurrent)) wzCurrent = list[0];
   // On masque tout ce qui n'est pas la question en cours ni l'un de ses conteneurs
   const panel = document.getElementById('panel-4');
+  // La carte reste visible pendant la question « Stockage » (le tracé de la zone s'y fait)
+  const mapGroup = document.getElementById('leaflet-map')?.closest('.form-group');
+  const needsMap = !!(mapGroup && wzCurrent.querySelector('[id^="epandage-map-wrap"]:not([hidden])'));
+  mapGroup?.classList.toggle('wz-map-storage', needsMap);
   panel.querySelectorAll('.wz-off').forEach(el => el.classList.remove('wz-off'));
   panel.querySelectorAll('*').forEach(el => {
     if (el.closest('.wz-nav, .wz-bar, .panel-nav, .wz-side, .wz-squares')) return;
     if (el.contains(wzCurrent) || wzCurrent.contains(el)) return;
+    if (needsMap && (mapGroup.contains(el) || el.contains(mapGroup))) return;
     el.classList.add('wz-off');
   });
   const idx = list.indexOf(wzCurrent);
