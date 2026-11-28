@@ -479,7 +479,10 @@ function goToPanel(n) {
       item.classList.add('done');
     });
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // On ne remonte que si le début de l'étape est hors de l'écran : on reste là où on lit
+  const panelEl = document.getElementById('panel-' + n);
+  const top = panelEl?.getBoundingClientRect().top ?? 0;
+  if (top < 60 || top > window.innerHeight) window.scrollTo({ top: window.scrollY + top - 80, behavior: 'smooth' });
   computeEstimation();
 }
 

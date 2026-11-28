@@ -267,7 +267,8 @@
     .probleme-toggle input:checked + label .prob-img { filter: saturate(1.1); }
     .probleme-toggle label:hover { border-color: var(--blue-200); }
     /* Sélection bien visible : bordure épaisse, fond vert, coche */
-    .probleme-toggle label { position: relative; border-width: 3px; }
+    .probleme-toggle label { position: relative; border: 3px solid transparent; }
+    .probleme-toggle input:not(:checked) + label { border-color: transparent; box-shadow: none; transform: none; }
     .probleme-toggle label::after {
       content: '✓'; position: absolute; top: .55rem; right: .55rem;
       width: 30px; height: 30px; border-radius: 50%;
