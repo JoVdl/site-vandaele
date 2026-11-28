@@ -150,6 +150,16 @@
     .step-item.active .step-label { color: var(--blue-600); }
     .step-item.done .step-label { color: var(--green-500); }
 
+    /* Téléphone : barre d'étapes compacte, sans gros blanc au-dessus du formulaire */
+    @media (max-width: 600px) {
+      section.section:has(#stepper) { padding-top: 1rem; }
+      .stepper-wrap { margin-bottom: .75rem; }
+      .step-circle { width: 26px; height: 26px; font-size: .72rem; border-width: 2px; }
+      .step-item:not(:last-child)::after { top: 12px; }
+      .step-label { font-size: .68rem; margin-top: .2rem; }
+      .step-item:not(.active) .step-label { display: none; }
+    }
+
     /* ── PANELS ── */
     .est-panel { display: none; }
     .est-panel.active { display: block; }
