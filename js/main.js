@@ -292,9 +292,10 @@ document.querySelectorAll('.service-card, .chantier-card, .feature, .conseil-car
       dragging: false, touchZoom: false, doubleClickZoom: false
     }).setView([46.5, 2.2], 5);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
-      maxZoom: 19
+    // Fond de carte IGN (sans clé d'API), comme sur la carte de l'estimation
+    L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image%2Fpng&STYLE=normal', {
+      attribution: '© <a href="https://www.ign.fr/">IGN</a> – Géoplateforme',
+      maxZoom: 18
     }).addTo(map);
 
     const icon = L.divIcon({
