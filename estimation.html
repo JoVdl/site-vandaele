@@ -159,6 +159,8 @@
       .step-item:not(:last-child)::after { top: 12px; }
       .step-label { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap; font-size: .68rem; }
       .step-item:not(.active) .step-label { display: none; }
+      /* Carte sur téléphone : boutons et carte seulement, sans texte d'aide ni info-bulle anglaise */
+      .map-instruction, .leaflet-draw-tooltip { display: none !important; }
     }
 
     /* ── PANELS ── */
@@ -576,10 +578,10 @@
       margin-bottom: .5rem;
       font-weight: 500;
       min-height: 32px;
-      display: flex;
-      align-items: center;
-      gap: .4rem;
+      display: block;
     }
+    /* Pas de bandeau vide : il n'apparaît que pour un résultat ou un avertissement */
+    .map-info-bar:empty { display: none; }
     .map-instruction {
       font-size: .8rem;
       color: var(--gray-500);
@@ -1149,9 +1151,7 @@
                 <button class="map-tab" id="btn-draw-reset" type="button">🗑️ Effacer</button>
                 <button class="map-tab" id="btn-draw-finish" type="button" style="display:none; background:var(--green-500); border-color:var(--green-500); color:#fff;">✅ Terminer le tracé</button>
               </div>
-              <div class="map-info-bar" id="map-info-bar">
-                ℹ️ Cliquez sur la carte pour placer des points. Double-cliquez pour terminer.
-              </div>
+              <div class="map-info-bar" id="map-info-bar"></div>
               <div class="map-container">
                 <div id="leaflet-map"></div>
               </div>
@@ -1777,7 +1777,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=12"></script>
+<script src="js/estimation.js?v=13"></script>
 <script src="js/stats.js" defer></script>
 </body>
 </html>

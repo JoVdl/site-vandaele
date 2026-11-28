@@ -1217,20 +1217,20 @@ if (mapEl && typeof L !== 'undefined') {
       drawPolygon.enable();
       btnSurface && btnSurface.classList.add('active-surface');
       if (btnFinish) btnFinish.style.display = '';
-      if (infoBar) infoBar.innerHTML = '📐 Cliquez pour placer des points. Cliquez sur le 1<sup>er</sup> point ou appuyez sur <strong>Terminer</strong> pour fermer.';
+      if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'berges') {
       drawPolyline.enable();
       btnBerges && btnBerges.classList.add('active-berges');
       if (btnFinish) btnFinish.style.display = '';
-      if (infoBar) infoBar.innerHTML = '📏 Cliquez pour tracer le long des berges. Appuyez sur <strong>Terminer</strong> pour valider.';
+      if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'epandage-hydro') {
       drawEpandageHydro.enable();
       if (btnFinish) btnFinish.style.display = '';
-      if (infoBar) infoBar.innerHTML = '🟠 Délimitez la zone d\'épandage hydrocurage (polygone orange). Cliquez sur le 1<sup>er</sup> point ou <strong>Terminer</strong> pour fermer.';
+      if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'epandage-curage') {
       drawEpandageCurage.enable();
       if (btnFinish) btnFinish.style.display = '';
-      if (infoBar) infoBar.innerHTML = '🔵 Délimitez la zone d\'épandage curage (polygone bleu). Cliquez sur le 1<sup>er</sup> point ou <strong>Terminer</strong> pour fermer.';
+      if (infoBar) infoBar.innerHTML = '';
     }
   }
   window._setMapMode = setMode;
