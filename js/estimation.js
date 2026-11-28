@@ -435,6 +435,14 @@ function updateStorageDistance(type) {
   }
 }
 
+// Bouton « Démarrer l'estimation » : on affiche le formulaire et on y fait défiler la page
+document.getElementById('btn-start-estimation')?.addEventListener('click', () => {
+  document.querySelectorAll('.not-started').forEach(el => el.classList.remove('not-started'));
+  goToPanel(1);
+  const stepper = document.getElementById('stepper');
+  if (stepper) window.scrollTo({ top: window.scrollY + stepper.getBoundingClientRect().top - 90, behavior: 'smooth' });
+});
+
 // Cliquer sur un numéro d'étape déjà passée (ou en cours) : on y revient
 document.querySelectorAll('.step-item').forEach(item => {
   item.addEventListener('click', () => {

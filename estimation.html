@@ -90,6 +90,7 @@
       counter-reset: step;
     }
     .step-item.future { display: none; }
+    .not-started { display: none !important; }
     .step-item.active::after { display: none; }
     .step-item.done, .step-item.active { cursor: pointer; }
     .step-item {
@@ -851,14 +852,15 @@
     </nav>
     <h1>Estimez vos travaux gratuitement</h1>
     <p>Renseignez les informations sur votre projet et obtenez une fourchette de prix indicative en quelques minutes.</p>
+    <button type="button" class="btn btn-primary" id="btn-start-estimation" style="margin-top:1.5rem;">Démarrer l'estimation →</button>
   </div>
 </section>
 
 <section class="section">
   <div class="container">
 
-    <!-- Stepper -->
-    <div class="stepper-wrap" id="stepper">
+    <!-- Stepper (affiché après le bouton « Démarrer l'estimation ») -->
+    <div class="stepper-wrap not-started" id="stepper">
       <div class="step-item active" data-step="1">
         <div class="step-circle">1</div>
         <div class="step-label">Zone</div>
@@ -881,7 +883,7 @@
       </div>
     </div>
 
-    <div class="estimation-layout">
+    <div class="estimation-layout not-started">
 
       <!-- FORMULAIRE -->
       <div class="est-form-wrap">
