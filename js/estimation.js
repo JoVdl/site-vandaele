@@ -267,6 +267,10 @@ function wzValue(el) {
 function wzBuild() {
   const panel = document.getElementById('panel-4');
   if (!panel || document.getElementById('wz-nav')) return;
+  // Le stockage se trace directement sur la carte : plus de demande d'adresse ni de distance saisie
+  ['hydro', 'curage'].forEach(t => document.getElementById('adresse-stockage-' + t)?.closest('.form-group')?.remove());
+  const dist = document.getElementById('dist-depot-hydro')?.closest('.form-group');
+  if (dist) dist.style.display = 'none';
   const cf = panel.querySelector('.contact-form');
   const firstGroup = cf?.querySelector('.form-group');
   if (cf && firstGroup && !cf.querySelector('.wz-layout')) {
@@ -401,6 +405,34 @@ function updateLayoutMode() {
   const card = document.getElementById('result-card');
   if (!layout || !card) return;
   layout.classList.toggle('no-result', card.offsetHeight === 0);
+}
+
+// Distance entre le bord du plan d'eau et la zone de stockage, tracée automatiquement sur la carte
+let storageLinkLayer = null;
+function updateStorageDistance(type) {
+  const storage = type === 'hydro' ? state.epandageGeojsonHydro : state.epandageGeojsonCurage;
+  const pond = state.geojson;
+  if (!storage || !pond || !leafletMap) return;
+  const toVertices = g => {
+    const ring = g.geometry.type === 'Polygon' ? g.geometry.coordinates[0] : g.geometry.coordinates;
+    return ring.map(p => L.latLng(p[1], p[0]));
+  };
+  const a = toVertices(pond), b = toVertices(storage);
+  let best = { d: Infinity, p: null, q: null };
+  a.forEach(p => b.forEach(q => { const d = p.distanceTo(q); if (d < best.d) best = { d, p, q }; }));
+  if (!best.p) return;
+  const metres = Math.round(best.d);
+  state.distanceDepotHydro = metres;
+  if (storageLinkLayer) storageLinkLayer.remove();
+  storageLinkLayer = L.polyline([best.p, best.q], { color: '#0f172a', weight: 3, dashArray: '8 8' })
+    .bindTooltip(`${metres.toLocaleString('fr')} m`, { permanent: true, direction: 'center', className: 'zone-tip' })
+    .addTo(leafletMap);
+  const box = document.getElementById(`epandage-result-${type}`);
+  if (box) {
+    let line = document.getElementById('storage-distance');
+    if (!line) { line = document.createElement('div'); line.id = 'storage-distance'; line.style.cssText = 'margin-top:.4rem;font-weight:600;'; box.appendChild(line); }
+    line.textContent = `📏 Distance entre le plan d'eau et la zone de stockage : ${metres.toLocaleString('fr')} m`;
+  }
 }
 
 // Cliquer sur un numéro d'étape déjà passée (ou en cours) : on y revient
@@ -1315,6 +1347,7 @@ if (mapEl && typeof L !== 'undefined') {
         if (resEl) resEl.hidden = false;
         if (infoBar) infoBar.innerHTML = `✅ Zone d'épandage tracée : <strong>${area.toLocaleString('fr-FR')} m²</strong> &nbsp;·&nbsp; <span style="font-size:.85em;">⬇️ Vérification des zones en cours…</span>`;
         checkEpandageZones(type, center.lat, center.lng);
+        updateStorageDistance(type);
       } catch(err) {
         if (infoBar) infoBar.innerHTML = '⚠️ Erreur lors du tracé — recommencez.';
         console.error('[epandage draw:created]', err);
