@@ -895,6 +895,28 @@
     }
     /* Carré de progression courant : même couleur de sélection */
     #panel-4 .wz-sq.current { border-color: #2d7a4f; background: #e8f5ee; }
+
+    /* Téléphone : toutes les étapes sur une seule ligne.
+       Étape en cours = bloc plein avec son nom et sa réponse ; les autres = petit carré avec le numéro */
+    @media (max-width: 600px) {
+      #panel-4 .wz-squares { flex-wrap: nowrap; gap: 4px; margin-bottom: .9rem; align-items: stretch; }
+      #panel-4 .wz-sq {
+        flex: 0 0 28px; width: 28px; min-height: 0; padding: 0; border-radius: 8px;
+        border: 2px solid #2d7a4f; background: #fff;
+        align-items: center; justify-content: center; box-shadow: none;
+      }
+      #panel-4 .wz-sq .n { color: #2d7a4f; font-size: .78rem; font-weight: 800; }
+      #panel-4 .wz-sq:not(.current) .t, #panel-4 .wz-sq:not(.current) .v { display: none; }
+      #panel-4 .wz-sq.done { background: #fff; border-color: #2d7a4f; }
+      #panel-4 .wz-sq.current {
+        flex: 1 1 0; min-width: 0; width: auto; padding: .35rem .55rem;
+        align-items: flex-start; justify-content: center;
+        background: #2d7a4f; border-color: #2d7a4f; box-shadow: none;
+      }
+      #panel-4 .wz-sq.current .n, #panel-4 .wz-sq.current .t, #panel-4 .wz-sq.current .v { color: #fff; }
+      #panel-4 .wz-sq.current .n { font-size: .7rem; opacity: .85; }
+      #panel-4 .wz-sq.current .v { font-weight: 500; }
+    }
   </style>
 </head>
 <body>
