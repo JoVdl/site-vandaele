@@ -172,7 +172,7 @@ const state = {
   profVase: 40,
   pctCurage: 100,
   destinationVase: 'sur-place',
-  // Épandage
+  // Stockage
   epandageSurfaceHydro: null,
   epandageCentroidHydro: null,
   epandageGeojsonHydro: null,
@@ -1369,7 +1369,7 @@ if (mapEl && typeof L !== 'undefined') {
         const resEl = document.getElementById(`epandage-result-${type}`);
         if (valEl) valEl.textContent = `${area.toLocaleString('fr-FR')} m² (${(area / 10000).toFixed(2)} ha)`;
         if (resEl) resEl.hidden = false;
-        if (infoBar) infoBar.innerHTML = `✅ Zone d'épandage tracée : <strong>${area.toLocaleString('fr-FR')} m²</strong> &nbsp;·&nbsp; <span style="font-size:.85em;">⬇️ Vérification des zones en cours…</span>`;
+        if (infoBar) infoBar.innerHTML = `✅ Zone de stockage tracée : <strong>${area.toLocaleString('fr-FR')} m²</strong> &nbsp;·&nbsp; <span style="font-size:.85em;">⬇️ Vérification des zones en cours…</span>`;
         checkEpandageZones(type, center.lat, center.lng);
         updateStorageDistance(type);
       } catch(err) {
@@ -1445,8 +1445,8 @@ if (mapEl && typeof L !== 'undefined') {
     const div = L.DomUtil.create('div', 'map-legend');
     div.innerHTML = `
       <div class="legend-item"><span class="legend-swatch" style="background:#3d9e62;"></span> Étang</div>
-      <div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#F59E0B;background:rgba(245,158,11,.2);"></span> Zone d'épandage</div>
-      <div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#3B82F6;background:rgba(59,130,246,.2);"></span> Zone d'épandage (curage)</div>`;
+      <div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#F59E0B;background:rgba(245,158,11,.2);"></span> Zone de stockage</div>
+      <div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#3B82F6;background:rgba(59,130,246,.2);"></span> Zone de stockage (curage)</div>`;
     return div;
   };
   mapLegend.addTo(map);
@@ -1572,7 +1572,7 @@ async function checkEpandageZones(type, lat, lng) {
       zoneEl.insertAdjacentHTML('beforeend', envNotes(failed));
     } else {
       zoneEl.innerHTML = `<div class="zone-alert">
-        <div class="zone-alert-title">⚠️ Zone(s) réglementaire(s) sur la parcelle d'épandage</div>
+        <div class="zone-alert-title">⚠️ Zone(s) réglementaire(s) sur la parcelle de stockage</div>
         ${found.map(z => `<div class="zone-item">
           <div class="zone-item-name">${z.icon} ${z.name}</div>
           <div class="zone-item-impact">${z.impact}</div>
@@ -1921,8 +1921,8 @@ async function submitEstimation(recontact) {
         'Hydrocurage – volume estimé (m³)': vol,
         'Hydrocurage – destination vase': state.destinationVaseHydro === 'evacuation' ? 'Évacuation par nos soins' : `Stockage sur terrain (${state.natureTerrainHydro}, ${state.distanceDepotHydro} m)`,
         ...(state.destinationVaseHydro === 'sur-place' ? {
-          'Hydrocurage – terrain épandage disponible': dispoHydro === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
-          ...(state.epandageSurfaceHydro ? { 'Hydrocurage – surface épandage mesurée (m²)': state.epandageSurfaceHydro } : {}),
+          'Hydrocurage – terrain de stockage disponible': dispoHydro === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
+          ...(state.epandageSurfaceHydro ? { 'Hydrocurage – surface de stockage mesurée (m²)': state.epandageSurfaceHydro } : {}),
         } : {}),
       };
     })() : {}),
@@ -1933,8 +1933,8 @@ async function submitEstimation(recontact) {
         'Curage – % surface':         state.pctCurage,
         'Curage – destination vase':  state.destinationVase,
         ...(state.destinationVase === 'sur-place' ? {
-          'Curage – terrain épandage disponible': dispoCurage === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
-          ...(state.epandageSurfaceCurage ? { 'Curage – surface épandage mesurée (m²)': state.epandageSurfaceCurage } : {}),
+          'Curage – terrain de stockage disponible': dispoCurage === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
+          ...(state.epandageSurfaceCurage ? { 'Curage – surface de stockage mesurée (m²)': state.epandageSurfaceCurage } : {}),
         } : {}),
       };
     })() : {}),

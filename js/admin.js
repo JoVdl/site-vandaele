@@ -827,7 +827,7 @@ function renderDetailPane(d) {
     const profilMap = { particulier:'Particulier', association:'Association', collectivite:'Collectivité', agriculteur:'Agriculteur', autre:'Autre' };
     const delaiMap  = { urgent:'Urgent – dès que possible', '3mois':'Dans 3 mois', '6mois':'Dans 6 mois', '1an':'Dans l\'année', indefini:'Non défini' };
     const accesMap  = { facile:'Facile', moyen:'Moyen', difficile:'Difficile' };
-    const destMap   = { 'sur-place':'Épandage sur place', evacuation:'Évacuation par nos soins', valorisation:'Valorisation agricole' };
+    const destMap   = { 'sur-place':'Stockage sur place', evacuation:'Évacuation par nos soins', valorisation:'Valorisation agricole' };
     const typeMap   = { enrochement:'Enrochement', palplanche:'Palplanches', gabion:'Gabions', vegetal:'Génie végétal', conseil:'À définir' };
     const densMap   = { legere:'Légère', moyenne:'Moyenne', dense:'Dense' };
 
@@ -837,11 +837,11 @@ function renderDetailPane(d) {
       if (details.hydrocurage.destination_vase === 'sur-place') {
         if (details.hydrocurage.epandage_surface_m2) {
           const s = details.hydrocurage.epandage_surface_m2;
-          detailRows += drow('Épandage hydrocurage – surface', `${Math.round(s).toLocaleString('fr')} m² (${(s / 10000).toFixed(2)} ha)`);
+          detailRows += drow('Stockage hydrocurage – surface', `${Math.round(s).toLocaleString('fr')} m² (${(s / 10000).toFixed(2)} ha)`);
         }
         if (d.lat && d.lng && d.lat_epandage_hydro && d.lng_epandage_hydro) {
           const distM = Math.round(haversineKm(d.lat, d.lng, d.lat_epandage_hydro, d.lng_epandage_hydro) * 1000);
-          detailRows += drow('Épandage hydrocurage – distance étang', `${distM} m`);
+          detailRows += drow('Stockage hydrocurage – distance étang', `${distM} m`);
         }
       }
     }
@@ -852,11 +852,11 @@ function renderDetailPane(d) {
       if (details.curage.destination_vase === 'sur-place') {
         if (details.curage.epandage_surface_m2) {
           const s = details.curage.epandage_surface_m2;
-          detailRows += drow('Épandage curage – surface', `${Math.round(s).toLocaleString('fr')} m² (${(s / 10000).toFixed(2)} ha)`);
+          detailRows += drow('Stockage curage – surface', `${Math.round(s).toLocaleString('fr')} m² (${(s / 10000).toFixed(2)} ha)`);
         }
         if (d.lat && d.lng && d.lat_epandage_curage && d.lng_epandage_curage) {
           const distM = Math.round(haversineKm(d.lat, d.lng, d.lat_epandage_curage, d.lng_epandage_curage) * 1000);
-          detailRows += drow('Épandage curage – distance étang', `${distM} m`);
+          detailRows += drow('Stockage curage – distance étang', `${distM} m`);
         }
       }
     }
@@ -1105,9 +1105,9 @@ function renderDetailPane(d) {
 
     const epandageOverlays = [];
     if (d.lat_epandage_hydro && d.lng_epandage_hydro)
-      epandageOverlays.push({ geojsonStr: d.geojson_epandage_hydro, eLat: d.lat_epandage_hydro, eLng: d.lng_epandage_hydro, label: 'Zone d\'épandage' });
+      epandageOverlays.push({ geojsonStr: d.geojson_epandage_hydro, eLat: d.lat_epandage_hydro, eLng: d.lng_epandage_hydro, label: 'Zone de stockage' });
     if (d.lat_epandage_curage && d.lng_epandage_curage)
-      epandageOverlays.push({ geojsonStr: d.geojson_epandage_curage, eLat: d.lat_epandage_curage, eLng: d.lng_epandage_curage, label: 'Zone d\'épandage (curage)' });
+      epandageOverlays.push({ geojsonStr: d.geojson_epandage_curage, eLat: d.lat_epandage_curage, eLng: d.lng_epandage_curage, label: 'Zone de stockage (curage)' });
 
     loadLeaflet(() => setTimeout(() => renderAdminMap(geojson, d.lat, d.lng, epandageOverlays), 80));
   }
@@ -2800,7 +2800,7 @@ const PROC_TEMPLATES = {
       'Plan de situation au 1/25 000 (extrait IGN)',
       'Description des travaux et planning prévisionnel',
       'Estimation du volume de vase à extraire (m³)',
-      'Destination et modalités d\'évacuation/épandage des sédiments',
+      'Destination et modalités d\'évacuation/stockage des sédiments',
       'Plan de l\'étang (cotes, berges, ouvrage de vidange)',
     ],
   },
@@ -3044,8 +3044,8 @@ function buildFiche(d, zones, procs) {
     lines.push(`Volume de vase estimé : ${details.hydrocurage.volume_m3 || '–'} m³`);
     lines.push(`Épaisseur de vase : ${details.hydrocurage.epaisseur_cm || '–'} cm`);
     if (details.hydrocurage.destination_vase === 'sur-place') {
-      lines.push(`Destination vase : Épandage sur terrain (${details.hydrocurage.nature_terrain || '–'}, à ${details.hydrocurage.distance_depot_m || '–'} m)`);
-      if (details.hydrocurage.epandage_surface_m2) lines.push(`Surface épandage disponible : ${Math.round(details.hydrocurage.epandage_surface_m2).toLocaleString('fr')} m²`);
+      lines.push(`Destination vase : Stockage sur terrain (${details.hydrocurage.nature_terrain || '–'}, à ${details.hydrocurage.distance_depot_m || '–'} m)`);
+      if (details.hydrocurage.epandage_surface_m2) lines.push(`Surface de stockage disponible : ${Math.round(details.hydrocurage.epandage_surface_m2).toLocaleString('fr')} m²`);
     } else {
       lines.push(`Destination vase : Évacuation par nos soins`);
     }
@@ -3054,7 +3054,7 @@ function buildFiche(d, zones, procs) {
     lines.push(`Type : Curage mécanique (pelle marais / dumper / bull)`);
     lines.push(`Profondeur de vase : ${details.curage.prof_vase_cm || '–'} cm`);
     lines.push(`Surface concernée : ${details.curage.pct_surface || '–'} %`);
-    if (details.curage.epandage_surface_m2) lines.push(`Surface épandage disponible : ${Math.round(details.curage.epandage_surface_m2).toLocaleString('fr')} m²`);
+    if (details.curage.epandage_surface_m2) lines.push(`Surface de stockage disponible : ${Math.round(details.curage.epandage_surface_m2).toLocaleString('fr')} m²`);
   }
   if (details.faucardage) lines.push(`Type : Faucardage (${details.faucardage.pct_couverture || '–'} % de la surface)`);
   if (details.berges) lines.push(`Type : Défenses de berges — ${details.berges.longueur_ml || '–'} ml`);
@@ -3182,7 +3182,7 @@ function _genIOTA(d, type) {
   const volCurage = details.curage ? Math.round(surfHa * 10000 * (pctSurf/100) * (profCm/100)) : 0;
   const volTotal  = volHydro + volCurage;
   const destHydro = details.hydrocurage?.destination_vase === 'sur-place'
-    ? `Épandage sur terrain adjacent (à ${details.hydrocurage.distance_depot_m || _ph('distance m')} m du plan d'eau ; surface disponible : ${details.hydrocurage.epandage_surface_m2 ? Math.round(details.hydrocurage.epandage_surface_m2).toLocaleString('fr')+' m²' : _ph('surface m²')})`
+    ? `Stockage sur terrain adjacent (à ${details.hydrocurage.distance_depot_m || _ph('distance m')} m du plan d'eau ; surface disponible : ${details.hydrocurage.epandage_surface_m2 ? Math.round(details.hydrocurage.epandage_surface_m2).toLocaleString('fr')+' m²' : _ph('surface m²')})`
     : 'Évacuation et valorisation agricole par transporteur agréé';
 
   const body = `<p>Monsieur/Madame le ${isAuth ? 'Préfet' : 'Directeur'},</p>
@@ -3206,7 +3206,7 @@ Ce volume ${isAuth ? '≥ 2 000 m³ justifie une demande d\'autorisation' : 'com
   <li>Intervention programmée hors périodes biologiques sensibles</li>
   <li>Filtre géotextile ou batardeau anti-turbidité en aval si rejet dans un cours d'eau récepteur</li>
   <li>Analyse physico-chimique préalable des sédiments si nécessaire (métaux lourds, HAP, PCB – circulaire 04/07/2008)</li>
-  <li>Épandage ou évacuation des sédiments conformément à la réglementation</li>
+  <li>Stockage ou évacuation des sédiments conformément à la réglementation</li>
   <li>Remise en eau progressive et contrôlée à l'issue des travaux</li>
   <li>Travaux réalisés par ETS Vandaele Marcel &amp; Fils, spécialiste en travaux aquatiques depuis 1953</li>
 </ul>
