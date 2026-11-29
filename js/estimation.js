@@ -2068,3 +2068,24 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => {
   markAbandonReason('Navigation / changement de page');
 });
+
+// ── VIDÉOS DES TRAVAUX (étape 3) ──────────────────────────────
+// Lues dès qu'elles sont visibles, mises en pause quand elles sortent de l'écran
+// (le navigateur ne lance pas les vidéos hors champ et ne les relance pas toujours).
+(function () {
+  const vids = document.querySelectorAll('.travail-toggle video');
+  if (!vids.length || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) {
+        v.muted = true;
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      } else {
+        v.pause();
+      }
+    });
+  }, { threshold: 0.25 });
+  vids.forEach(v => io.observe(v));
+})();
