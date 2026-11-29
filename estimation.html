@@ -930,6 +930,13 @@
     }
     .panel-nav .btn-primary { flex: 1 1 auto; }
     .p6-recontact-btns .btn { width: 100%; }
+
+    /* Questions pas à pas sur téléphone : Précédent à gauche, Suivant à droite, sur une ligne */
+    @media (max-width: 600px) {
+      #panel-4.wz-mode .wz-nav { flex-wrap: nowrap; }
+      #panel-4 .wz-nav .wz-count { display: none; }
+      #panel-4 .wz-nav .btn { flex: 1 1 0; min-width: 0; padding-left: .5rem; padding-right: .5rem; justify-content: center; }
+    }
   </style>
 </head>
 <body>
