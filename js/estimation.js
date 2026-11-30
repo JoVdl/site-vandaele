@@ -54,7 +54,8 @@ let TARIFS = {
     moyen:         20,
     difficile:     40,
     jussie:        40,
-    exportComplet: 60, // surcharge « export complet hors du terrain » (hypothèse : même fourchette que le ramassage des roseaux, +60 à 80 %)
+    exportTerrain: 0,  // surcharge « exportée sur un point du terrain » (%) — à confirmer dans l'admin
+    exportComplet: 60, // surcharge « export complet hors du terrain » (%) — hypothèse à confirmer dans l'admin
     particulier:   { base: { min: 700, max: 1200 } },
     professionnel: { base: { min: 700, max: 1200 } },
     collectivite:  { base: { min: 770, max: 1320 } },
@@ -962,7 +963,8 @@ function computeEstimation() {
     const tc = tc_('faucardage');
     addMobi(t);
     const surf = (state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100);
-    const exportSurcharge = state.faucExport === 'export-complet' ? (t.exportComplet || 0) : 0;
+    const exportSurcharge = state.faucExport === 'export-complet' ? (t.exportComplet ?? 60)
+      : state.faucExport === 'export-terrain' ? (t.exportTerrain ?? 0) : 0;
     const m = accMod(t, acces) * (state.faucJussie ? (1 + (t.jussie || 0) / 100) : 1) * (1 + exportSurcharge / 100);
     const cMin = surf * tc.base.min * m;
     const cMax = surf * tc.base.max * m;

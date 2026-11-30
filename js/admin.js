@@ -323,7 +323,9 @@ async function loadTarifsPanel() {
         base('faucardage.mobilisation', '🚛 Mobilisation bateau', '€', t.faucardage.mobilisation) +
         mod('faucardage.moyen',     'Accès moyen',     t.faucardage.moyen     ?? 20) +
         mod('faucardage.difficile', 'Accès difficile', t.faucardage.difficile ?? 40) +
-        mod('faucardage.jussie',    'Jussie',          t.faucardage.jussie    ?? 40),
+        mod('faucardage.jussie',    'Jussie',          t.faucardage.jussie    ?? 40) +
+        mod('faucardage.exportTerrain', 'Export sur un point du terrain', t.faucardage.exportTerrain ?? 0) +
+        mod('faucardage.exportComplet', 'Export complet hors du terrain', t.faucardage.exportComplet ?? 60),
         tabs('faucardage', (svc, cl) =>
           base(`${svc}.${cl}.base`, 'Prestation', '€/m²', tc(svc,cl).base, true)
         )
@@ -863,6 +865,7 @@ function renderDetailPane(d) {
     if (details.faucardage) {
       detailRows += drow('Faucardage – couverture', `${details.faucardage.pct_couverture} %`);
       if (details.faucardage.jussie) detailRows += drow('Jussie (invasive)', 'Oui (+40 %)');
+      if (details.faucardage.vegetation_coupee) detailRows += drow('Végétation coupée', ({ 'sur-place': 'Laissée sur place', 'export-terrain': 'Exportée sur un point du terrain', 'export-complet': 'Export complet hors du terrain' })[details.faucardage.vegetation_coupee] || details.faucardage.vegetation_coupee);
     }
     if (details.berges) {
       detailRows += drow('Berges – longueur', `${details.berges.longueur_ml} ml`);
