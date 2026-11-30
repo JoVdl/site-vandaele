@@ -195,6 +195,8 @@ const state = {
   typeClient: 'particulier',
   // Zone de travaux
   zoneType: 'etang',
+  ponds: [],          // plusieurs étangs : [{ layer, geojson, surfM2, perim, lat, lng }]
+  pondsAsking: false, // après un étang : demander s'il y en a un autre
   // Infos libres
   infosSup: '',
   geojson: null,
@@ -253,7 +255,13 @@ function wzEsc(t) {
 // Valeur saisie pour une question (affichée dans son carré)
 function wzValue(el) {
   // Carte du plan d'eau : contour tracé ou non
-  if (el.querySelector('#leaflet-map')) return state.geojson ? 'Contour tracé' : 'À tracer';
+  if (el.querySelector('#leaflet-map')) {
+    if (state.ponds.length) {
+      const ha = (state.ponds.reduce((t, p) => t + p.surfM2, 0) / 10000).toFixed(2).replace('.', ',');
+      return `${state.ponds.length} étang${state.ponds.length > 1 ? 's' : ''} · ${ha} ha`;
+    }
+    return state.geojson ? 'Contour tracé' : 'À tracer';
+  }
   // Stockage : épandage possible ou non, zone tracée ou non
   if (el.querySelector('[id^="epandage-map-wrap"]')) {
     if (el.querySelector('input[name^="epandage-dispo"]:checked')?.value === 'non') return 'Pas de surface';
@@ -1171,6 +1179,90 @@ if (mapEl && typeof L !== 'undefined') {
   ).addTo(map);
 
   const drawnItems = new L.FeatureGroup().addTo(map);
+  const pondsLayer = new L.FeatureGroup().addTo(map);
+
+  // ── PLUSIEURS ÉTANGS : on mesure un étang après l'autre ──
+  function isMultiPonds() { return state.zoneType === 'etangs-multiples'; }
+
+  // Recalcule surface, périmètre et contour à partir de tous les étangs
+  function syncPondTotals() {
+    const total = state.ponds.reduce((t, p) => t + p.surfM2, 0);
+    const perim = state.ponds.reduce((t, p) => t + p.perim, 0);
+    state.surface = total / 10000;
+    state.perimetre = perim;
+    const surfEl = document.getElementById('surface');
+    const perimEl = document.getElementById('perimetre');
+    if (surfEl) { surfEl.value = Math.round(total); updateSurfaceHint(Math.round(total)); }
+    if (perimEl) perimEl.value = perim;
+    state.geojson = state.ponds.length
+      ? { type: 'FeatureCollection', features: state.ponds.map(p => p.geojson) }
+      : null;
+    if (state.ponds.length) {
+      state.lat = state.ponds.reduce((t, p) => t + p.lat, 0) / state.ponds.length;
+      state.lng = state.ponds.reduce((t, p) => t + p.lng, 0) / state.ponds.length;
+    }
+    computeEstimation();
+  }
+
+  // Liste des étangs + question « un autre étang ? »
+  function renderPonds() {
+    const box = document.getElementById('ponds-box');
+    if (!box) return;
+    const n = state.ponds.length;
+    box.hidden = !(isMultiPonds() && n > 0);
+    if (box.hidden) return;
+    const list = document.getElementById('ponds-list');
+    const total = state.ponds.reduce((t, p) => t + p.surfM2, 0);
+    list.innerHTML = state.ponds.map((p, i) => `
+      <div class="pond-row"><span>Étang ${i + 1} · ${p.surfM2.toLocaleString('fr-FR')} m²</span>
+      <button type="button" data-i="${i}" aria-label="Supprimer l'étang ${i + 1}">✕</button></div>`).join('')
+      + `<div class="pond-total">Total : ${(total / 10000).toFixed(2).replace('.', ',')} ha · ${n} étang${n > 1 ? 's' : ''}</div>`;
+    document.getElementById('ponds-ask').hidden = !state.pondsAsking;
+    document.getElementById('btn-ponds-add').hidden = state.pondsAsking;
+  }
+
+  // Ajoute un étang tracé à la liste
+  function addPondFromLayer(layer) {
+    const raw = layer.getLatLngs();
+    const lls = Array.isArray(raw[0]) ? raw[0] : raw;
+    const areaM2 = L.GeometryUtil.geodesicArea(lls);
+    let perim = 0;
+    for (let i = 0; i < lls.length; i++) perim += lls[i].distanceTo(lls[(i + 1) % lls.length]);
+    const lat = lls.reduce((t, ll) => t + ll.lat, 0) / lls.length;
+    const lng = lls.reduce((t, ll) => t + ll.lng, 0) / lls.length;
+    layer.setStyle({ color: '#2d7a4f', fillColor: '#56B57A', fillOpacity: 0.25, weight: 2 });
+    pondsLayer.addLayer(layer);
+    const geojson = layer.toGeoJSON();
+    state.ponds.push({ layer, geojson, surfM2: Math.round(areaM2), perim: Math.round(perim), lat, lng });
+    syncPondTotals();
+    state.pondsAsking = true;
+    renderPonds();
+    if (infoBar) infoBar.innerHTML = `✅ Étang ${state.ponds.length} mesuré : <strong>${Math.round(areaM2).toLocaleString('fr-FR')} m²</strong>`;
+    checkEnvironmentalZones(lat, lng, geojson?.geometry?.type === 'Polygon' ? geojson.geometry : null);
+  }
+
+  document.getElementById('btn-ponds-yes')?.addEventListener('click', () => {
+    state.pondsAsking = false; renderPonds(); setMode('surface');
+  });
+  document.getElementById('btn-ponds-add')?.addEventListener('click', () => {
+    state.pondsAsking = false; renderPonds(); setMode('surface');
+  });
+  document.getElementById('btn-ponds-no')?.addEventListener('click', () => {
+    state.pondsAsking = false; renderPonds();
+    const n = state.ponds.length;
+    const total = state.ponds.reduce((t, p) => t + p.surfM2, 0);
+    if (infoBar) infoBar.innerHTML = `✅ ${n} étang${n > 1 ? 's' : ''} mesuré${n > 1 ? 's' : ''} · total <strong>${(total / 10000).toFixed(2).replace('.', ',')} ha</strong>`;
+  });
+  document.getElementById('ponds-list')?.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-i]');
+    if (!btn) return;
+    const i = +btn.dataset.i;
+    const [removed] = state.ponds.splice(i, 1);
+    if (removed) pondsLayer.removeLayer(removed.layer);
+    if (!state.ponds.length) state.pondsAsking = false;
+    syncPondTotals();
+    renderPonds();
+  });
   epandageHydroLayer  = new L.FeatureGroup().addTo(map);
   epandageCurageLayer = new L.FeatureGroup().addTo(map);
   let currentDrawMode = 'surface';
@@ -1320,6 +1412,13 @@ if (mapEl && typeof L !== 'undefined') {
     drawEpandageHydro.disable(); drawEpandageCurage.disable();
     currentDrawMode = 'surface';
     drawnItems.clearLayers();
+    if (isMultiPonds()) {
+      pondsLayer.clearLayers();
+      state.ponds = [];
+      state.pondsAsking = false;
+      syncPondTotals();
+      renderPonds();
+    }
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
     if (btnFinish) btnFinish.style.display = 'none';
@@ -1377,6 +1476,13 @@ if (mapEl && typeof L !== 'undefined') {
         console.error('[epandage draw:created]', err);
       }
       currentDrawMode = 'surface';
+      return;
+    }
+
+    // Plusieurs étangs : chaque polygone s'ajoute à la liste
+    if (e.layerType === 'polygon' && isMultiPonds()) {
+      try { addPondFromLayer(e.layer); }
+      catch (err) { if (infoBar) infoBar.innerHTML = '⚠️ Erreur lors du calcul — veuillez retracer cet étang.'; console.error('[pond:add]', err); }
       return;
     }
 
