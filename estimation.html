@@ -930,6 +930,7 @@
     }
     .panel-nav .btn-primary { flex: 1 1 auto; }
     .p6-recontact-btns .btn { width: 100%; }
+    .prob-placeholder { display: grid; place-items: center; font-size: 2.6rem; background: #f1f5f2; height: 130px; }
 
     /* Questions pas à pas sur téléphone : Précédent à gauche, Suivant à droite, sur une ligne */
     @media (max-width: 600px) {
@@ -1511,11 +1512,43 @@
               </div>
               <div class="form-group">
                 <label>Espèces présentes</label>
-                <div style="display:flex; flex-direction:column; gap:.4rem;">
-                  <label class="radio-option"><input type="checkbox" id="fauc-roseaux" /> Roseaux (Phragmites)</label>
-                  <label class="radio-option"><input type="checkbox" id="fauc-jussie" /> Jussie (espèce invasive +40%)</label>
-                  <label class="radio-option"><input type="checkbox" id="fauc-nenuphars" /> Nénuphars</label>
-                  <label class="radio-option"><input type="checkbox" id="fauc-autres" /> Autres / Inconnues</label>
+                <div class="problemes-grid">
+                  <div class="probleme-toggle">
+                    <input type="checkbox" id="fauc-roseaux" />
+                    <label for="fauc-roseaux">
+                      <div class="prob-img prob-placeholder">🌾</div>
+                      <span class="prob-text">Roseaux (Phragmites)</span>
+                    </label>
+                  </div>
+                  <div class="probleme-toggle">
+                    <input type="checkbox" id="fauc-jussie" />
+                    <label for="fauc-jussie">
+                      <div class="prob-img prob-placeholder">🌿</div>
+                      <span class="prob-text">Jussie <em class="prob-desc">Espèce invasive (+40 %)</em></span>
+                    </label>
+                  </div>
+                  <div class="probleme-toggle">
+                    <input type="checkbox" id="fauc-nenuphars" />
+                    <label for="fauc-nenuphars">
+                      <img class="prob-img" src="assets/img/suppression-de-nenuphars.jpg" alt="Nénuphars sur un étang" loading="lazy" />
+                      <span class="prob-text">Nénuphars</span>
+                    </label>
+                  </div>
+                  <div class="probleme-toggle">
+                    <input type="checkbox" id="fauc-autres" />
+                    <label for="fauc-autres">
+                      <div class="prob-img prob-placeholder">❓</div>
+                      <span class="prob-text">Autres / Inconnues</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Que fait-on de la végétation coupée ?</label>
+                <div class="radio-group">
+                  <label class="radio-option"><input type="radio" name="fauc-export" value="sur-place" checked /> <span>Je la laisse sur place, sur les berges</span></label>
+                  <label class="radio-option"><input type="radio" name="fauc-export" value="export-terrain" /> <span>Je veux qu'elle soit exportée sur un point de mon terrain</span></label>
+                  <label class="radio-option"><input type="radio" name="fauc-export" value="export-complet" /> <span>Export complet : elle doit être sortie du terrain</span></label>
                 </div>
               </div>
             </div>
@@ -1902,7 +1935,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=17"></script>
+<script src="js/estimation.js?v=18"></script>
 <script src="js/stats.js" defer></script>
 </body>
 </html>
