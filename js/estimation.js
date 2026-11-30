@@ -460,6 +460,8 @@ function updateStorageDistance(type) {
 
 // Bouton « Démarrer l'estimation » : on affiche le formulaire et on y fait défiler la page
 document.getElementById('btn-start-estimation')?.addEventListener('click', () => {
+  // Bandeau et bouton ne servent plus une fois l'estimation commencée : on les retire
+  document.querySelector('.page-hero')?.remove();
   document.querySelectorAll('.not-started').forEach(el => el.classList.remove('not-started'));
   goToPanel(1);
   const stepper = document.getElementById('stepper');
@@ -679,26 +681,48 @@ window.applyProblems = function() {
 };
 
 // ── CHAMPS DYNAMIQUES PANEL 5 ─────────────────────────────────
+const CLIENT_TYPE_OPTIONS = {
+  professionnel: [['', 'Choisir…'], ['agriculteur', 'Agriculteur / éleveur'], ['pisciculture', 'Pisciculture / pêche'], ['paysagiste', 'Paysagiste / espaces verts'], ['autre-entreprise', 'Autre entreprise']],
+  collectivite:  [['', 'Choisir…'], ['commune', 'Commune'], ['intercommunalite', 'Communauté de communes ou d’agglomération'], ['syndicat', 'Syndicat de rivière ou de bassin'], ['departement-region', 'Département ou région'], ['autre-collectivite', 'Autre']],
+  association:   [['', 'Choisir…'], ['aappma', 'Association de pêche (AAPPMA)'], ['societe-chasse', 'Société de chasse'], ['association-environnement', 'Association environnementale'], ['asa', 'Association syndicale (ASA)'], ['autre-association', 'Autre']],
+};
+
+// Affiche seulement les champs utiles au type de client choisi
 function updatePanel5Fields() {
   const tc = state.typeClient;
-  const orgFields = document.getElementById('org-fields');
-  const orgLabel  = document.getElementById('c-org-label');
-  const orgInput  = document.getElementById('c-org');
-  const title     = document.getElementById('panel5-title');
-
-  if (tc === 'particulier') {
-    if (orgFields) orgFields.classList.remove('visible');
-  } else {
-    if (orgFields) orgFields.classList.add('visible');
-    const labels = { professionnel: 'Nom de la société *', collectivite: 'Nom de la collectivité *', association: "Nom de l'association *" };
-    const placeholders = { professionnel: 'Ex : SARL Martin Pêche, EARL Dupont…', collectivite: 'Ex : Mairie de Beaumont, CC du Ternois…', association: 'Ex : Association des pêcheurs du Ternois…' };
-    if (orgLabel) orgLabel.textContent = labels[tc] || 'Nom de la structure *';
-    if (orgInput) orgInput.placeholder = placeholders[tc] || '';
+  document.querySelectorAll('#client-fields [data-for]').forEach(el => {
+    el.hidden = !el.dataset.for.split(' ').includes(tc);
+  });
+  const labels = { professionnel: 'Nom de la société *', collectivite: 'Nom de la collectivité *', association: "Nom de l'association *" };
+  const placeholders = { professionnel: 'Ex : SARL Martin Pêche, EARL Dupont…', collectivite: 'Ex : Mairie de Beaumont, CC du Ternois…', association: 'Ex : Association des pêcheurs du Ternois…' };
+  const orgLabel = document.getElementById('c-org-label');
+  const orgInput = document.getElementById('c-org');
+  if (orgLabel) orgLabel.textContent = labels[tc] || 'Nom *';
+  if (orgInput) orgInput.placeholder = placeholders[tc] || '';
+  const typeLabel = document.getElementById('c-type-label');
+  if (typeLabel) typeLabel.textContent = { professionnel: 'Activité', collectivite: 'Type de collectivité', association: "Type d'association" }[tc] || 'Type';
+  const sel = document.getElementById('c-type-structure');
+  if (sel && sel.dataset.for !== tc) {
+    sel.dataset.for = tc;
+    sel.innerHTML = (CLIENT_TYPE_OPTIONS[tc] || []).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
   }
-
   const titles = { particulier: '👤 Vos coordonnées', professionnel: '🏢 Coordonnées professionnelles', collectivite: '🏛️ Coordonnées de la collectivité', association: "🤝 Coordonnées de l'association" };
+  const title = document.getElementById('panel5-title');
   if (title) title.textContent = titles[tc] || '👤 Vos coordonnées';
 }
+
+// Valeurs propres au type de client, envoyées avec la demande
+function clientDetails() {
+  const v = id => document.getElementById(id)?.value?.trim() || '';
+  const selText = id => { const el = document.getElementById(id); return el && el.value ? el.options[el.selectedIndex].text : ''; };
+  if (state.typeClient === 'particulier') {
+    return { statut_occupant: selText('c-statut') };
+  }
+  const out = { type_structure: selText('c-type-structure'), siret: v('c-siret'), adresse_facturation: v('c-facturation') };
+  if (state.typeClient === 'collectivite') { out.service = v('c-service'); out.reference_marche = v('c-marche'); }
+  return out;
+}
+const CLIENT_DETAIL_LABELS = { statut_occupant: 'Statut', type_structure: 'Type', siret: 'SIRET', adresse_facturation: 'Adresse de facturation', service: 'Service', reference_marche: 'Référence de marché' };
 
 // ── SYNC DETAIL SECTIONS ──────────────────────────────────────
 // Hydrocurage et curage mécanique cochés ensemble : une seule série de questions (vase et destination)
@@ -806,14 +830,7 @@ document.querySelectorAll('input[name="zone-type"]').forEach(r => {
 document.querySelectorAll('input[name="type-client"]').forEach(r => {
   r.addEventListener('change', () => {
     state.typeClient = r.value;
-    const hints = {
-      particulier:  'Tarif indicatif TTC · Devis définitif sur visite technique.',
-      professionnel: 'Prix hors taxes · TVA 20% applicable sur facture.',
-      collectivite:  'Prix hors taxes · Majoration de 10% pour démarches administratives et marchés publics.',
-      association:   'Tarif indicatif TTC · Devis définitif sur visite technique.',
-    };
-    const hintEl = document.getElementById('client-type-hint');
-    if (hintEl) hintEl.textContent = hints[r.value] || '';
+    updatePanel5Fields();
     computeEstimation();
   });
 });
@@ -1946,6 +1963,7 @@ async function saveDemandeToFirestore() {
       recontact:       null,
       organisation:    document.getElementById('c-org')?.value?.trim() || '',
       fonction:        document.getElementById('c-fonction')?.value?.trim() || '',
+      ...clientDetails(),
       delai:           document.getElementById('c-delai')?.value  || '',
       adresse:         document.getElementById('adresse')?.value  || '',
       surface_ha:      state.surface   || null,
@@ -2019,6 +2037,7 @@ async function submitEstimation(recontact) {
     ...(state.typeClient !== 'particulier' ? {
       Organisation: document.getElementById('c-org')?.value?.trim() || '',
       Fonction:     document.getElementById('c-fonction')?.value?.trim() || '',
+      ...Object.fromEntries(Object.entries(clientDetails()).filter(([, v]) => v).map(([k, v]) => [CLIENT_DETAIL_LABELS[k] || k, v])),
     } : {}),
     Délai:       document.getElementById('c-delai')?.value || '',
     'Adresse chantier':       document.getElementById('adresse')?.value || 'Non renseignée',
@@ -2090,6 +2109,7 @@ async function submitEstimation(recontact) {
           recontact:       recontact === true,
           organisation:    document.getElementById('c-org')?.value?.trim() || '',
           fonction:        document.getElementById('c-fonction')?.value?.trim() || '',
+          ...clientDetails(),
           delai:           document.getElementById('c-delai')?.value  || '',
           adresse:         document.getElementById('adresse')?.value  || '',
           surface_ha:      state.surface   || null,
