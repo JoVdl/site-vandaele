@@ -1468,7 +1468,8 @@ function calcEpandageVol(type) {
 
 function updateEpandageInfo(type) {
   const vol = calcEpandageVol(type);
-  const minSurf = vol > 0 ? Math.ceil(vol / 0.30 * 1.2 / 100) * 100 : 0;
+  // Règle : 1,5 m² de stockage par m³ de vase (arrondi à 10 m² supérieurs)
+  const minSurf = vol > 0 ? Math.ceil(vol * 1.5 / 10) * 10 : 0;
   const volEl  = document.getElementById(`epandage-vol-${type}`);
   const minEl  = document.getElementById(`epandage-min-${type}`);
   if (volEl) volEl.textContent = vol > 0 ? `${vol.toLocaleString('fr-FR')} m³` : '–';
