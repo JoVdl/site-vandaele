@@ -747,6 +747,27 @@ function syncDetailSections() {
   applyMapModeForTravaux();
 }
 
+// Longueur de berges : soit mesurée sur la carte (affichée), soit saisie au curseur. Jamais les deux.
+function setBergesMeasure(dist) {
+  const slider = document.getElementById('lg-berges');
+  const wrap = slider?.closest('.range-wrap');
+  const txt = document.getElementById('lg-mesure');
+  if (dist) {
+    const v = Math.min(2000, Math.max(10, Math.round(dist)));
+    state.lgMesure = v;
+    state.lgBerges = v;
+    if (slider) slider.value = Math.min(2000, Math.max(10, Math.round(dist / 10) * 10));
+    if (wrap) wrap.hidden = true;
+    if (txt) { txt.hidden = false; txt.textContent = `Longueur mesurée sur la carte : ${v.toLocaleString('fr')} ml`; }
+  } else {
+    state.lgMesure = null;
+    if (wrap) wrap.hidden = false;
+    if (txt) txt.hidden = true;
+    if (slider) { state.lgBerges = parseFloat(slider.value); const d = document.getElementById('lg-berges-val'); if (d) d.textContent = parseInt(slider.value).toLocaleString('fr') + ' ml'; }
+  }
+  computeEstimation();
+}
+
 // Défenses de berges seules : on trace un linéaire (longueur), pas une surface
 function bergesOnly() {
   return state.travaux.has('berges') && [...state.travaux].every(t => t === 'berges');
@@ -1464,6 +1485,7 @@ if (mapEl && typeof L !== 'undefined') {
     drawEpandageHydro.disable(); drawEpandageCurage.disable();
     currentDrawMode = 'surface';
     drawnItems.clearLayers();
+    if (state.travaux.has('berges')) setBergesMeasure(null);
     if (isMultiPonds()) {
       pondsLayer.clearLayers();
       state.ponds = [];
@@ -1582,13 +1604,7 @@ if (mapEl && typeof L !== 'undefined') {
       const perimEl = document.getElementById('perimetre');
       if (perimEl) { perimEl.value = dist; state.perimetre = dist; }
       state.geojson = e.layer.toGeoJSON();
-      if (state.travaux.has('berges')) {
-        const sl = document.getElementById('lg-berges');
-        if (sl) {
-          sl.value = Math.min(2000, Math.max(10, Math.round(dist / 10) * 10));
-          sl.dispatchEvent(new Event('input'));
-        }
-      }
+      if (state.travaux.has('berges')) setBergesMeasure(dist);
       const mid = Math.floor(lls.length / 2);
       state.lat = lls[mid].lat;
       state.lng = lls[mid].lng;
