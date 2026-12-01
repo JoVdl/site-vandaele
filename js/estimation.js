@@ -62,10 +62,10 @@ let TARIFS = {
   },
   berges: {
     mobilisation:  { min: 800,  max: 2000 },
-    particulier:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, conseil: { min: 150, max: 280 } },
-    professionnel: { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, conseil: { min: 150, max: 280 } },
-    collectivite:  { enrochement: { min: 165, max: 308 }, palplanche: { min: 220, max: 440 }, gabion: { min: 132, max: 242 }, vegetal: { min: 55,  max: 110 }, conseil: { min: 165, max: 308 } },
-    association:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, conseil: { min: 150, max: 280 } },
+    particulier:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 60, max: 120 }, conseil: { min: 150, max: 280 } },
+    professionnel: { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 60, max: 120 }, conseil: { min: 150, max: 280 } },
+    collectivite:  { enrochement: { min: 165, max: 308 }, palplanche: { min: 220, max: 440 }, gabion: { min: 132, max: 242 }, vegetal: { min: 55,  max: 110 }, retalutage: { min: 66, max: 132 }, conseil: { min: 165, max: 308 } },
+    association:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 60, max: 120 }, conseil: { min: 150, max: 280 } },
   },
   'broyage-forestier': {
     mobilisation:  { min: 600,  max: 1500 },
@@ -747,6 +747,25 @@ function syncDetailSections() {
   applyMapModeForTravaux();
 }
 
+// Photo illustrant le type de protection choisi (rien pour « Je ne sais pas »)
+const BERGE_PHOTOS = {
+  enrochement: { src: 'assets/img/defense-de-berges-1.jpg', cap: 'Enrochement : blocs de pierre posés au pied de la berge' },
+  palplanche:  { src: 'assets/img/defenses-de-berges.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
+  gabion:      { src: '', cap: '' },
+  vegetal:     { src: '', cap: '' },
+  retalutage:  { src: 'assets/img/terrassements.jpg', cap: 'Retalutage : talus remodelé en pente douce, sans structure' },
+};
+function showBergePhoto(type) {
+  const fig = document.getElementById('berge-photo');
+  const img = document.getElementById('berge-photo-img');
+  const cap = document.getElementById('berge-photo-cap');
+  const p = BERGE_PHOTOS[type];
+  if (!fig || !img) return;
+  if (!p || !p.src) { fig.hidden = true; img.removeAttribute('src'); return; }
+  img.src = p.src; img.alt = p.cap; if (cap) cap.textContent = p.cap;
+  fig.hidden = false;
+}
+
 // Longueur de berges : soit mesurée sur la carte (affichée), soit saisie au curseur. Jamais les deux.
 function setBergesMeasure(dist) {
   const slider = document.getElementById('lg-berges');
@@ -914,7 +933,7 @@ const jussieEl = document.getElementById('fauc-jussie');
 if (jussieEl) jussieEl.addEventListener('change', () => { state.faucJussie = jussieEl.checked; computeEstimation(); });
 
 document.querySelectorAll('input[name="type-berge"]').forEach(r => {
-  r.addEventListener('change', () => { state.typeBerge = r.value; computeEstimation(); });
+  r.addEventListener('change', () => { state.typeBerge = r.value; showBergePhoto(r.value); computeEstimation(); });
 });
 
 document.querySelectorAll('input[name="densite-broyage"]').forEach(r => {

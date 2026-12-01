@@ -935,6 +935,9 @@
     section.section:has(#stepper.not-started) { display: none; }
     /* Défenses de berges seules : pas de bouton de surface sur la carte */
     .map-linear-only #btn-draw-surface { display: none !important; }
+    .berge-photo { margin: .75rem 0 0; }
+    .berge-photo img { display: block; width: 100%; height: 190px; object-fit: cover; border-radius: 10px; }
+    .berge-photo figcaption { font-size: .85rem; color: var(--gray-600); margin-top: .4rem; }
     .prob-placeholder { display: grid; place-items: center; font-size: 2.6rem; background: #f1f5f2; height: 130px; }
 
     /* Questions pas à pas sur téléphone : Précédent à gauche, Suivant à droite, sur une ligne */
@@ -1577,8 +1580,13 @@
                   <label class="radio-option"><input type="radio" name="type-berge" value="palplanche" /> 🏗️ Palplanches (bois / PVC / acier)</label>
                   <label class="radio-option"><input type="radio" name="type-berge" value="gabion" /> 📦 Gabions</label>
                   <label class="radio-option"><input type="radio" name="type-berge" value="vegetal" /> 🌱 Génie végétal (fascines, boutures)</label>
+                  <label class="radio-option"><input type="radio" name="type-berge" value="retalutage" /> 🪜 Retalutage simple du talus (sans structure)</label>
                   <label class="radio-option"><input type="radio" name="type-berge" value="conseil" /> ❓ Je ne sais pas – laissez-nous conseiller</label>
                 </div>
+                <figure class="berge-photo" id="berge-photo" hidden>
+                  <img id="berge-photo-img" src="" alt="" loading="lazy" />
+                  <figcaption id="berge-photo-cap"></figcaption>
+                </figure>
               </div>
             </div>
 
@@ -1973,7 +1981,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=25"></script>
+<script src="js/estimation.js?v=26"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>
