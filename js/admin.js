@@ -1922,6 +1922,35 @@ function renderStats(rows, days) {
   const devices = count('device', r => r.device || 'inconnu').map(([k, v]) => [k, v.n]);
   const campaigns = count('campaign', r => r.campaign || '').map(([k, v]) => [k, v.n]);
 
+  // Informations techniques (visites enregistrées après l'ajout du suivi détaillé)
+  const detailed = rows.filter(r => r.lang !== undefined);
+  const countDetailed = (key, fn) => {
+    const m = {};
+    detailed.forEach(r => { const k = fn(r); if (!k) return; m[k] = (m[k] || 0) + 1; });
+    return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n]);
+  };
+  const countryOf = z => {
+    const known = { 'Europe/Paris': 'France', 'Europe/Brussels': 'Belgique', 'Europe/Zurich': 'Suisse', 'Europe/Luxembourg': 'Luxembourg',
+      'Europe/London': 'Royaume-Uni', 'Europe/Amsterdam': 'Pays-Bas', 'Europe/Madrid': 'Espagne', 'Europe/Rome': 'Italie',
+      'Europe/Berlin': 'Allemagne', 'Europe/Lisbon': 'Portugal', 'America/Montreal': 'Canada', 'America/Toronto': 'Canada', 'America/Quebec': 'Canada' };
+    if (known[z]) return known[z];
+    if (/^Europe\//.test(z)) return 'Autre pays d’Europe';
+    if (/^America\//.test(z)) return 'Amérique';
+    if (/^Africa\//.test(z)) return 'Afrique';
+    if (/^Asia\//.test(z)) return 'Asie';
+    return 'Autre';
+  };
+  const zones = countDetailed('fuseau', r => r.fuseau ? countryOf(r.fuseau) : 'inconnu');
+  const langs = countDetailed('lang', r => r.lang || 'inconnue');
+  const browsers = countDetailed('navigateur', r => r.navigateur || 'inconnu');
+  const systems = countDetailed('systeme', r => r.systeme || 'inconnu');
+  const screens = countDetailed('ecran', r => r.ecran || 'inconnue');
+  const bands = [['Nuit (0 h – 6 h)', 0, 6], ['Matin (6 h – 12 h)', 6, 12], ['Après-midi (12 h – 18 h)', 12, 18], ['Soir (18 h – 24 h)', 18, 24]];
+  const timeBands = bands.map(([label, a, b]) => [label, detailed.filter(r => { const d = toDate(r.ts); return d && d.getHours() >= a && d.getHours() < b; }).length]).filter(([, n]) => n > 0);
+  const scrolled = detailed.filter(r => typeof r.defilement === 'number');
+  const scrollBands = [['0 à 25 % de la page', 0, 25], ['25 à 50 %', 25, 50], ['50 à 75 %', 50, 75], ['75 à 100 % (tout lu)', 75, 101]]
+    .map(([label, a, b]) => [label, scrolled.filter(r => r.defilement >= a && r.defilement < b).length]).filter(([, n]) => n > 0);
+
   const section = (title, list) => `
     <div class="st-card"><h3>${esc(title)}</h3>
       ${list.length ? `<table class="st-table">${bareList(list, list.reduce((a, x) => a + x[1], 0) || 1)}</table>` : '<div class="state-msg" style="padding:.5rem">—</div>'}
@@ -1946,7 +1975,15 @@ function renderStats(rows, days) {
       ${section("Pages d'entrée", entries)}
       ${section('Appareils', devices)}
       ${campaigns.length ? section('Campagnes (utm_campaign)', campaigns) : ''}
-    </div>`;
+      ${detailed.length ? section('Pays probable (d’après le fuseau horaire)', zones) : ''}
+      ${detailed.length ? section('Langue du navigateur', langs) : ''}
+      ${detailed.length ? section('Navigateur', browsers) : ''}
+      ${detailed.length ? section('Système', systems) : ''}
+      ${detailed.length ? section('Taille de l’écran', screens) : ''}
+      ${detailed.length ? section('Moment de la visite (heure de Paris)', timeBands) : ''}
+      ${scrolled.length ? section('Profondeur de lecture', scrollBands) : ''}
+    </div>
+    ${detailed.length ? '' : '<div class="state-msg">Les informations techniques (langue, navigateur, pays probable…) apparaîtront après la mise à jour du suivi.</div>'}`;
 }
 
 // ── UTILS ────────────────────────────────────────────────────

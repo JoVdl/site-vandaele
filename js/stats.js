@@ -52,12 +52,37 @@
 
   var source = classify();
   var device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'ordinateur';
+
+  // Informations techniques lues dans le navigateur (aucune donnée envoyée ailleurs, aucune demande au visiteur)
+  var ua = navigator.userAgent || '';
+  var browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Autre';
+  var system = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Autre';
+  var lang = (navigator.language || '').slice(0, 15);
+  var zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { zone = ''; }
+  zone = zone.slice(0, 60);
+  var w = window.screen ? window.screen.width : 0;
+  var ecran = w < 360 ? '<360' : w < 600 ? '360-599' : w < 1024 ? '600-1023' : w < 1440 ? '1024-1439' : '1440+';
+  // Profondeur de lecture : part de la page descendue (0 à 100 %)
+  var maxScroll = 0;
+  function measureScroll() {
+    var doc = document.documentElement;
+    var total = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+    if (total <= 0) return;
+    var seen = Math.round(((window.scrollY || window.pageYOffset || 0) + window.innerHeight) / total * 100);
+    if (seen > maxScroll) maxScroll = Math.min(100, seen);
+  }
+  window.addEventListener('scroll', measureScroll, { passive: true });
+  window.addEventListener('resize', measureScroll);
   var start = Date.now();
   var sent = false;
 
   function send() {
     if (sent) return;
     sent = true;
+    measureScroll();
     var seconds = Math.min(7200, Math.max(0, Math.round((Date.now() - start) / 1000)));
     var body = { fields: {
       path:     { stringValue: location.pathname.slice(0, 200) || '/' },
@@ -68,7 +93,13 @@
       device:   { stringValue: device },
       sid:      { stringValue: sid },
       entry:    { booleanValue: entry },
-      campaign: { stringValue: (params.get('utm_campaign') || '').slice(0, 80) }
+      campaign: { stringValue: (params.get('utm_campaign') || '').slice(0, 80) },
+      lang:     { stringValue: lang },
+      fuseau:   { stringValue: zone },
+      navigateur: { stringValue: browser },
+      systeme:  { stringValue: system },
+      ecran:    { stringValue: ecran },
+      defilement: { integerValue: String(Math.min(100, Math.max(0, maxScroll))) }
     } };
     try {
       fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },

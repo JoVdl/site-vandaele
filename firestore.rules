@@ -18,7 +18,8 @@ service cloud.firestore {
     // Lecture et suppression réservées à l'admin connecté.
     match /visites/{visiteId} {
       allow create: if request.resource.data.keys().hasOnly(
-          ['path', 'ts', 'duration', 'source', 'referrer', 'device', 'sid', 'entry', 'campaign'])
+          ['path', 'ts', 'duration', 'source', 'referrer', 'device', 'sid', 'entry', 'campaign',
+           'lang', 'fuseau', 'navigateur', 'systeme', 'ecran', 'defilement'])
         && request.resource.data.path is string && request.resource.data.path.size() <= 200
         && request.resource.data.ts is timestamp
         && request.resource.data.duration is int && request.resource.data.duration >= 0
@@ -28,7 +29,13 @@ service cloud.firestore {
         && request.resource.data.device is string && request.resource.data.device.size() <= 20
         && request.resource.data.sid is string && request.resource.data.sid.size() <= 40
         && request.resource.data.entry is bool
-        && request.resource.data.campaign is string && request.resource.data.campaign.size() <= 80;
+        && request.resource.data.campaign is string && request.resource.data.campaign.size() <= 80
+        && (!('lang' in request.resource.data) || (request.resource.data.lang is string && request.resource.data.lang.size() <= 15))
+        && (!('fuseau' in request.resource.data) || (request.resource.data.fuseau is string && request.resource.data.fuseau.size() <= 60))
+        && (!('navigateur' in request.resource.data) || (request.resource.data.navigateur is string && request.resource.data.navigateur.size() <= 20))
+        && (!('systeme' in request.resource.data) || (request.resource.data.systeme is string && request.resource.data.systeme.size() <= 20))
+        && (!('ecran' in request.resource.data) || (request.resource.data.ecran is string && request.resource.data.ecran.size() <= 20))
+        && (!('defilement' in request.resource.data) || (request.resource.data.defilement is int && request.resource.data.defilement >= 0 && request.resource.data.defilement <= 100));
       allow read, update, delete: if request.auth != null;
     }
 
