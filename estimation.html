@@ -933,6 +933,8 @@
     [hidden] { display: none !important; }
     /* Avant le démarrage, seule la bannière et son bouton sont affichés : pas de grand vide */
     section.section:has(#stepper.not-started) { display: none; }
+    /* Défenses de berges seules : pas de bouton de surface sur la carte */
+    .map-linear-only #btn-draw-surface { display: none !important; }
     .prob-placeholder { display: grid; place-items: center; font-size: 2.6rem; background: #f1f5f2; height: 130px; }
 
     /* Questions pas à pas sur téléphone : Précédent à gauche, Suivant à droite, sur une ligne */
@@ -1970,7 +1972,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=23"></script>
+<script src="js/estimation.js?v=24"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>

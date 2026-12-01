@@ -186,6 +186,7 @@ const state = {
   faucJussie: false,
   // Berges
   lgBerges: 100,
+  mapBergesOnly: false,
   typeBerge: 'conseil',
   // Broyage forestier
   surfBroyageForestier: 1.0,
@@ -234,7 +235,7 @@ function wzEligible() {
 // Mot court qui désigne chaque question (affiché dans son carré)
 function wzName(el) {
   const has = sel => !!el.querySelector(sel);
-  if (has('#leaflet-map')) return "Plan d'eau";
+  if (has('#leaflet-map')) return bergesOnly() ? 'Linéaire' : "Plan d'eau";
   if (has('#adresse')) return 'Adresse';
   if (has('#acces')) return 'Accès';
   if (has('#ep-hydrocurage, #prof-vase')) return 'Vase';
@@ -262,6 +263,7 @@ function wzValue(el) {
       const ha = (state.ponds.reduce((t, p) => t + p.surfM2, 0) / 10000).toFixed(2).replace('.', ',');
       return `${state.ponds.length} étang${state.ponds.length > 1 ? 's' : ''} · ${ha} ha`;
     }
+    if (state.geojson?.geometry?.type === 'LineString') return 'Linéaire tracé';
     return state.geojson ? 'Contour tracé' : 'À tracer';
   }
   // Stockage : épandage possible ou non, zone tracée ou non
@@ -742,6 +744,31 @@ function syncDetailSections() {
     toggleEpandageSection('hydro', state.destinationVaseHydro === 'sur-place');
   if (state.travaux.has('curage'))
     toggleEpandageSection('curage', state.destinationVase === 'sur-place');
+  applyMapModeForTravaux();
+}
+
+// Défenses de berges seules : on trace un linéaire (longueur), pas une surface
+function bergesOnly() {
+  return state.travaux.has('berges') && [...state.travaux].every(t => t === 'berges');
+}
+
+function applyMapModeForTravaux() {
+  const only = bergesOnly();
+  const grp = document.getElementById('leaflet-map')?.closest('.form-group');
+  if (grp) {
+    grp.classList.toggle('map-linear-only', only);
+    const lbl = grp.querySelector(':scope > label');
+    if (lbl) lbl.textContent = only ? '🗺️ Tracez le linéaire de vos berges' : "🗺️ Tracez le contour de votre plan d'eau";
+    const ins = grp.querySelector('.map-instruction');
+    if (ins) {
+      if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML;
+      ins.innerHTML = only
+        ? '<strong>Tracez le linéaire de vos berges</strong> : cliquez sur « Tracer le linéaire », posez les points le long des berges, puis cliquez sur « Terminer le tracé ». La longueur se calcule toute seule.'
+        : ins.dataset.orig;
+    }
+  }
+  if (only) { window._setMapMode?.('berges'); state.mapBergesOnly = true; }
+  else if (state.mapBergesOnly) { window._setMapMode?.('surface'); state.mapBergesOnly = false; }
 }
 
 // ── COMPARATIF CURAGE ─────────────────────────────────────────
@@ -1555,6 +1582,13 @@ if (mapEl && typeof L !== 'undefined') {
       const perimEl = document.getElementById('perimetre');
       if (perimEl) { perimEl.value = dist; state.perimetre = dist; }
       state.geojson = e.layer.toGeoJSON();
+      if (state.travaux.has('berges')) {
+        const sl = document.getElementById('lg-berges');
+        if (sl) {
+          sl.value = Math.min(2000, Math.max(10, Math.round(dist / 10) * 10));
+          sl.dispatchEvent(new Event('input'));
+        }
+      }
       const mid = Math.floor(lls.length / 2);
       state.lat = lls[mid].lat;
       state.lng = lls[mid].lng;
