@@ -73,6 +73,10 @@
   <link rel="stylesheet" href="css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    .article-photo { margin: .25rem 0 1.25rem; }
+    .article-photo img { display: block; width: 100%; height: 230px; object-fit: cover; border-radius: 12px; }
+    @media (max-width: 600px) { .article-photo img { height: 190px; } }
+
     .conseils-layout {
       display: grid;
       grid-template-columns: 1fr 300px;
@@ -164,6 +168,7 @@
         <article class="article-card" id="quand-curer">
           <span class="article-tag">Curage</span>
           <h2>Quand faut-il curer un étang ?</h2>
+          <figure class="article-photo"><img src="assets/img/problemes/prob-envase.jpg" alt="Étang envasé qui doit être curé" loading="lazy" /></figure>
 
           <p>Tout étang s'enrase naturellement au fil du temps. Les feuilles, les sédiments apportés par les eaux de ruissellement et les matières organiques se déposent au fond et forment une couche de vase qui croît d'environ 2 à 5 cm par an selon les contextes. Sans entretien, un étang peut perdre la moitié de sa profondeur en 20 à 30 ans.</p>
 
@@ -198,6 +203,7 @@
         <article class="article-card" id="plantes-envahissantes">
           <span class="article-tag">Faucardage</span>
           <h2>Gérer les plantes envahissantes dans votre étang</h2>
+          <figure class="article-photo"><img src="assets/img/problemes/prob-vegetation.jfif" alt="Plantes aquatiques envahissant un étang" loading="lazy" /></figure>
 
           <p>La végétation aquatique est naturellement présente dans les étangs et joue un rôle important dans l'équilibre écologique : oxygénation, habitat pour la faune, filtration de l'eau. Le problème survient lorsque certaines espèces, souvent invasives, colonisent l'ensemble du plan d'eau et étouffent toute autre forme de vie.</p>
 
@@ -235,6 +241,7 @@
         <article class="article-card" id="erosion-berges">
           <span class="article-tag">Défenses de berges</span>
           <h2>Prévenir et traiter l'érosion des berges</h2>
+          <figure class="article-photo"><img src="assets/img/problemes/prob-berges.jfif" alt="Berge dégradée par l'érosion" loading="lazy" /></figure>
 
           <p>L'érosion des berges est un processus naturel, mais qui peut être considérablement accéléré par des facteurs humains ou environnementaux. Sans intervention, elle peut mener à la perte de surfaces importantes, à des glissements de terrain et à l'envasement accéléré du plan d'eau.</p>
 
@@ -273,6 +280,7 @@
         <article class="article-card" id="qualite-eau">
           <span class="article-tag">Qualité de l'eau</span>
           <h2>Maintenir une bonne qualité d'eau dans son étang</h2>
+          <figure class="article-photo"><img src="assets/img/problemes/etang-envasé.jpg" alt="Étang chargé en sédiments et matières organiques" loading="lazy" /></figure>
 
           <p>La qualité de l'eau d'un étang est le reflet de l'équilibre de son écosystème. Une eau saine est claire ou légèrement teintée, sans odeur prononcée, et abrite une faune et une flore diversifiées.</p>
 
@@ -299,6 +307,7 @@
         <article class="article-card" id="reglementation">
           <span class="article-tag">Réglementation</span>
           <h2>Réglementation : ce qu'il faut savoir avant de commencer</h2>
+          <figure class="article-photo"><img src="assets/img/diagnostic-terrain.jpg" alt="Visite technique sur le terrain avant les démarches" loading="lazy" /></figure>
 
           <p>Les travaux sur les étangs et les plans d'eau sont encadrés par la loi sur l'eau (Code de l'environnement). Avant d'entreprendre des travaux importants, il est essentiel de vérifier si une déclaration ou une autorisation est nécessaire.</p>
 
