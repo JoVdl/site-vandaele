@@ -335,7 +335,7 @@ async function loadTarifsPanel() {
           base(`${svc}.${cl}.palplanche`,  'Palplanches',   '€/ml', tc(svc,cl).palplanche)  +
           base(`${svc}.${cl}.gabion`,      'Gabions',       '€/ml', tc(svc,cl).gabion)      +
           base(`${svc}.${cl}.vegetal`,     'Génie végétal', '€/ml', tc(svc,cl).vegetal)     +
-          base(`${svc}.${cl}.retalutage`,  'Retalutage simple', '€/ml', tc(svc,cl).retalutage ?? 0) +
+          base(`${svc}.${cl}.retalutage`,  'Reprofilage à la pelle', '€/ml', tc(svc,cl).retalutage ?? 0) +
           base(`${svc}.${cl}.conseil`,     'À définir',     '€/ml', tc(svc,cl).conseil)
         )
       )}
@@ -829,7 +829,7 @@ function renderDetailPane(d) {
     const delaiMap  = { urgent:'Urgent – dès que possible', '3mois':'Dans 3 mois', '6mois':'Dans 6 mois', '1an':'Dans l\'année', indefini:'Non défini' };
     const accesMap  = { facile:'Facile', moyen:'Moyen', difficile:'Difficile' };
     const destMap   = { 'sur-place':'Stockage sur place', evacuation:'Évacuation par nos soins', valorisation:'Valorisation agricole' };
-    const typeMap   = { enrochement:'Enrochement', palplanche:'Palplanches', gabion:'Gabions', vegetal:'Génie végétal', retalutage:'Retalutage simple', conseil:'À définir' };
+    const typeMap   = { enrochement:'Enrochement', palplanche:'Palplanches', gabion:'Gabions', vegetal:'Génie végétal', retalutage:'Reprofilage à la pelle', conseil:'À définir' };
     const densMap   = { legere:'Légère', moyenne:'Moyenne', dense:'Dense' };
 
     let detailRows = '';

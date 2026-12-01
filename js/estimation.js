@@ -62,10 +62,10 @@ let TARIFS = {
   },
   berges: {
     mobilisation:  { min: 800,  max: 2000 },
-    particulier:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 60, max: 120 }, conseil: { min: 150, max: 280 } },
-    professionnel: { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 60, max: 120 }, conseil: { min: 150, max: 280 } },
-    collectivite:  { enrochement: { min: 165, max: 308 }, palplanche: { min: 220, max: 440 }, gabion: { min: 132, max: 242 }, vegetal: { min: 55,  max: 110 }, retalutage: { min: 66, max: 132 }, conseil: { min: 165, max: 308 } },
-    association:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 60, max: 120 }, conseil: { min: 150, max: 280 } },
+    particulier:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 6, max: 10 }, conseil: { min: 150, max: 280 } },
+    professionnel: { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 6, max: 10 }, conseil: { min: 150, max: 280 } },
+    collectivite:  { enrochement: { min: 165, max: 308 }, palplanche: { min: 220, max: 440 }, gabion: { min: 132, max: 242 }, vegetal: { min: 55,  max: 110 }, retalutage: { min: 6.6, max: 11 }, conseil: { min: 165, max: 308 } },
+    association:   { enrochement: { min: 150, max: 280 }, palplanche: { min: 200, max: 400 }, gabion: { min: 120, max: 220 }, vegetal: { min: 50,  max: 100 }, retalutage: { min: 6, max: 10 }, conseil: { min: 150, max: 280 } },
   },
   'broyage-forestier': {
     mobilisation:  { min: 600,  max: 1500 },
@@ -753,7 +753,7 @@ const BERGE_PHOTOS = {
   palplanche:  { src: 'assets/img/defenses-de-berges.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
   gabion:      { src: '', cap: '' },
   vegetal:     { src: '', cap: '' },
-  retalutage:  { src: 'assets/img/terrassements.jpg', cap: 'Retalutage : talus remodelé en pente douce, sans structure' },
+  retalutage:  { src: 'assets/img/terrassements.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },
 };
 function showBergePhoto(type) {
   const fig = document.getElementById('berge-photo');
