@@ -53,7 +53,6 @@ let TARIFS = {
     mobilisation:  { min: 600,  max: 1500 },
     moyen:         20,
     difficile:     40,
-    jussie:        40,
     exportTerrain: 0,  // surcharge « exportée sur un point du terrain » (%) — à confirmer dans l'admin
     exportComplet: 60, // surcharge « export complet hors du terrain » (%) — hypothèse à confirmer dans l'admin
     particulier:   { base: { min: 700, max: 1200 } },
@@ -965,7 +964,7 @@ function computeEstimation() {
     const surf = (state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100);
     const exportSurcharge = state.faucExport === 'export-complet' ? (t.exportComplet ?? 60)
       : state.faucExport === 'export-terrain' ? (t.exportTerrain ?? 0) : 0;
-    const m = accMod(t, acces) * (state.faucJussie ? (1 + (t.jussie || 0) / 100) : 1) * (1 + exportSurcharge / 100);
+    const m = accMod(t, acces) * (1 + exportSurcharge / 100);
     const cMin = surf * tc.base.min * m;
     const cMax = surf * tc.base.max * m;
     totalMin += cMin; totalMax += cMax;
