@@ -312,24 +312,80 @@ document.getElementById('btn-tarifs')?.addEventListener('click', () => {
   const panel   = document.getElementById('tarifs-panel');
   const btn     = document.getElementById('btn-tarifs');
   const isOpen  = !panel.hidden;
+  if (isOpen && !tarifsLeaveOk()) return;
   content.hidden = !isOpen;
   panel.hidden   = isOpen;
   btn.classList.toggle('active', !isOpen);
   if (!isOpen) loadTarifsPanel();
 });
 
+// ── Tarifs : état (valeurs enregistrées, modifications non enregistrées) ──
+let tarifsBase = null;   // dernières valeurs enregistrées (fusionnées avec les défauts)
+let tarifsDirty = false; // modifications non enregistrées dans le panneau
+const isPlainObj = x => x && typeof x === 'object' && !Array.isArray(x);
+const cloneJson = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+// Fusion profonde : les valeurs de b remplacent celles de a ; les clés absentes de b viennent de a
+function deepMerge(a, b) {
+  if (b === undefined) return cloneJson(a);
+  if (!isPlainObj(b)) return cloneJson(b);
+  const out = isPlainObj(a) ? cloneJson(a) : {};
+  for (const k of Object.keys(b)) out[k] = deepMerge(out[k], b[k]);
+  return out;
+}
+function markTarifsDirty() {
+  tarifsDirty = true;
+  document.getElementById('tarifs-dirty')?.removeAttribute('hidden');
+}
+function clearTarifsDirty() {
+  tarifsDirty = false;
+  document.getElementById('tarifs-dirty')?.setAttribute('hidden', '');
+}
+// Quitter le panneau tarifs (fermer, ou ouvrir une autre section) : confirmation s'il reste des modifications
+function tarifsLeaveOk() {
+  if (!tarifsDirty) return true;
+  if (!confirm('Des modifications de tarifs ne sont pas enregistrées. Quitter sans enregistrer ?')) return false;
+  clearTarifsDirty();
+  return true;
+}
+window.addEventListener('beforeunload', e => { if (tarifsDirty) { e.preventDefault(); e.returnValue = ''; } });
+// Valeur d'un champ tarifs lue dans une source ; undefined si absente (jamais écrite comme texte « undefined »)
+function tarifFieldValue(input, src) {
+  let obj = src;
+  for (const k of input.dataset.field.split('.')) { if (obj === undefined || obj === null) return undefined; obj = obj[k]; }
+  if (obj === undefined || obj === null) return undefined;
+  if (input.dataset.text === 'true') return String(obj);
+  return input.dataset.ha2m2 === 'true' ? (obj / 10000).toFixed(4) : obj;
+}
+// Remet les champs du panneau à partir d'une source (valeurs enregistrées)
+function restoreTarifsFrom(src) {
+  const panel = document.getElementById('tarifs-panel');
+  panel.querySelectorAll('[data-field]').forEach(input => {
+    const v = tarifFieldValue(input, src);
+    if (v !== undefined) input.value = v;
+  });
+  panel.querySelectorAll('.rdx-row').forEach(syncRdxRow);
+}
+// Ligne de rendement : synchronise les boutons Fourchette/Moyenne, la case Maxi et la pastille horaire
+function syncRdxRow(row) {
+  const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax');
+  const out = row.querySelector('.rd-heure'), hidden = row.querySelector('.rd-mode');
+  const mode = hidden?.value === 'moyenne' ? 'moyenne' : 'fourchette';
+  row.querySelectorAll('.rdx-seg').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  if (mx) mx.disabled = mode === 'moyenne';
+  if (out) out.textContent = rdxHourText(parseFloat(mn?.value) || 0, parseFloat(mx?.value) || 0, mode, row.dataset.unit || '');
+}
+
 async function loadTarifsPanel() {
   const panel = document.getElementById('tarifs-panel');
   panel.innerHTML = '<div class="state-msg">Chargement…</div>';
 
-  let t = JSON.parse(JSON.stringify(TARIFS_DEFAULTS));
+  let t = deepMerge(TARIFS_DEFAULTS, {});
   try {
     const snap = await db.collection('config').doc('tarifs').get();
-    if (snap.exists) {
-      const data = snap.data();
-      if (data.hydrocurage?.particulier?.base) t = data;
-    }
+    if (snap.exists) t = deepMerge(TARIFS_DEFAULTS, snap.data());
   } catch (e) { console.error('[Firebase] Tarifs load failed:', e.code, e.message); }
+  tarifsBase = deepMerge(t, {});
+  clearTarifsDirty();
 
   const CLIENT_TYPES = [
     { key: 'particulier',   icon: '🏠', label: 'Particulier' },
@@ -385,12 +441,16 @@ async function loadTarifsPanel() {
     </div>`;
 
   panel.innerHTML = `
-    <div class="tarifs-panel-header">
+    <div class="tarifs-panel-header" style="position:sticky;top:0;z-index:20;background:#fff;">
       <div>
         <h2>⚙️ Grille tarifaire</h2>
         <p>Mobilisation + modificateurs partagés tous profils · Prix de prestation par profil client.</p>
       </div>
-      <button id="btn-tarifs-save" class="btn-tarifs-save">💾 Sauvegarder</button>
+      <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;justify-content:flex-end;">
+        <span id="tarifs-status" class="tarifs-status"></span>
+        <span id="tarifs-dirty" hidden style="color:#b45309;font-weight:700;font-size:.8rem;">● Modifications non enregistrées</span>
+        <button id="btn-tarifs-save" class="btn-tarifs-save">💾 Sauvegarder</button>
+      </div>
     </div>
 
     <div class="coeff-bar">
@@ -400,7 +460,7 @@ async function loadTarifsPanel() {
       <input type="number" id="coeff-pct" value="0" min="-50" max="100" step="1" class="coeff-input">
       <span class="coeff-unit">%</span>
       <button id="coeff-apply" class="btn-coeff-apply">Appliquer</button>
-      <button id="coeff-reset" class="btn-coeff-reset">Réinitialiser</button>
+      <button id="coeff-reset" class="btn-coeff-reset" title="Revenir aux valeurs enregistrées">Réinitialiser</button>
     </div>
 
     <div class="tarifs-grid">
@@ -474,7 +534,6 @@ async function loadTarifsPanel() {
         )
       )}
     </div>
-    <div id="tarifs-status" class="tarifs-status" style="margin-top:.75rem"></div>
     <div class="audit-box" style="margin-top:1.25rem;">
       <h3 style="margin:0 0 .4rem;">🧪 Audit des prix</h3>
       <p style="font-size:.85rem;color:var(--gray-600);margin:0 0 .6rem;">Lance une série de scénarios dans l'outil d'estimation, avec les tarifs enregistrés ci-dessus, puis propose des ajustements que tu valides ou refuses.</p>
@@ -485,21 +544,15 @@ async function loadTarifsPanel() {
 
   document.getElementById('btn-tarifs-save')?.addEventListener('click', saveTarifs);
   document.getElementById('btn-audit-run')?.addEventListener('click', runAudit);
+  panel.oninput = panel.onchange = e => { if (e.target?.dataset?.field) markTarifsDirty(); };
   panel.querySelectorAll('.rdx-row').forEach(row => {
-    const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax');
-    const out = row.querySelector('.rd-heure'), hidden = row.querySelector('.rd-mode');
-    const unit = row.dataset.unit || '';
-    const show = () => {
-      const mode = hidden?.value === 'moyenne' ? 'moyenne' : 'fourchette';
-      if (out) out.textContent = rdxHourText(parseFloat(mn.value) || 0, parseFloat(mx.value) || 0, mode, unit);
-    };
-    mn?.addEventListener('input', () => { if (mx && !(parseFloat(mx.value) > 0)) mx.value = mn.value; show(); });
-    mx?.addEventListener('input', show);
+    const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax'), hidden = row.querySelector('.rd-mode');
+    mn?.addEventListener('input', () => { if (mx && !(parseFloat(mx.value) > 0)) mx.value = mn.value; syncRdxRow(row); });
+    mx?.addEventListener('input', () => syncRdxRow(row));
     row.querySelectorAll('.rdx-seg').forEach(btn => btn.addEventListener('click', () => {
-      row.querySelectorAll('.rdx-seg').forEach(b => b.classList.toggle('on', b === btn));
       if (hidden) hidden.value = btn.dataset.mode;
-      if (mx) mx.disabled = btn.dataset.mode === 'moyenne';
-      show();
+      syncRdxRow(row);
+      markTarifsDirty();
     }));
   });
 
@@ -532,32 +585,34 @@ async function loadTarifsPanel() {
         ? newVal.toFixed(4)
         : Math.round(newVal);
     });
+    markTarifsDirty();
   });
 
+  // Réinitialiser : revient aux valeurs enregistrées (pas aux valeurs par défaut du code)
   document.getElementById('coeff-reset')?.addEventListener('click', () => {
     slider.value = 0; pctInput.value = 0; updateSign(0);
-    panel.querySelectorAll('[data-field]').forEach(input => {
-      const keys = input.dataset.field.split('.');
-      let obj = TARIFS_DEFAULTS;
-      try {
-        for (const k of keys) obj = obj[k];
-        input.value = input.dataset.ha2m2 === 'true' ? (obj / 10000).toFixed(4) : obj;
-      } catch {}
-    });
+    restoreTarifsFrom(tarifsBase);
+    if (tarifsBase) clearTarifsDirty();
   });
 }
 
 async function saveTarifs() {
-  const tarifs = JSON.parse(JSON.stringify(TARIFS_DEFAULTS));
+  // Base : valeurs enregistrées + défauts pour les clés absentes ; les champs du panneau écrasent
+  const tarifs = deepMerge(TARIFS_DEFAULTS, tarifsBase || {});
   const panel  = document.getElementById('tarifs-panel');
 
   panel.querySelectorAll('[data-field]').forEach(input => {
-    const keys  = input.dataset.field.split('.');
-    const raw   = parseFloat(input.value) || 0;
-    const value = input.dataset.text === 'true' ? input.value : (input.dataset.ha2m2 === 'true' ? raw * 10000 : raw);
+    const keys = input.dataset.field.split('.');
+    let value;
+    if (input.dataset.text === 'true') {
+      value = keys[keys.length - 1] === 'mode' ? (input.value === 'moyenne' ? 'moyenne' : 'fourchette') : input.value;
+    } else {
+      const raw = parseFloat(input.value) || 0;
+      value = input.dataset.ha2m2 === 'true' ? raw * 10000 : raw;
+    }
     let obj = tarifs;
     for (let i = 0; i < keys.length - 1; i++) {
-      if (obj[keys[i]] === undefined) obj[keys[i]] = {};
+      if (!isPlainObj(obj[keys[i]])) obj[keys[i]] = {};
       obj = obj[keys[i]];
     }
     obj[keys[keys.length - 1]] = value;
@@ -571,7 +626,9 @@ async function saveTarifs() {
   status.textContent = '';
 
   try {
-    await db.collection('config').doc('tarifs').set(tarifs);
+    await db.collection('config').doc('tarifs').set(tarifs, { merge: true });
+    tarifsBase = deepMerge(tarifs, {});
+    clearTarifsDirty();
     status.textContent = '✓ Tarifs sauvegardés. Ils s\'appliquent aux nouvelles estimations immédiatement.';
   } catch (err) {
     status.className   = 'tarifs-status err';
@@ -1614,6 +1671,7 @@ document.querySelectorAll('.fnav-btn[data-status], #btn-real-section, #btn-tarif
 document.getElementById('em-search')?.addEventListener('input', renderEmailList);
 
 function showEmailsSection() {
+  if (!tarifsLeaveOk()) return;
   document.getElementById('emails-section').classList.add('active');
   document.querySelector('.admin-content').style.display = 'none';
   document.getElementById('realisations-panel').classList.remove('active');
@@ -2135,6 +2193,7 @@ document.getElementById('em-map-toggle')?.addEventListener('click', () => {
 let statsDays = 30;
 
 function showStatsSection() {
+  if (!tarifsLeaveOk()) return;
   document.getElementById('emails-section').classList.remove('active');
   document.getElementById('btn-emails-section').classList.remove('active');
   document.getElementById('realisations-panel').classList.remove('active');
@@ -2748,6 +2807,7 @@ document.querySelectorAll('.fnav-btn[data-status]').forEach(btn => {
 });
 
 function showRealisationsSection() {
+  if (!tarifsLeaveOk()) return;
   document.getElementById('realisations-panel').classList.add('active');
   document.querySelector('.admin-content').style.display = 'none';
   const tp = document.getElementById('tarifs-panel');
