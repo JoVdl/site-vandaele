@@ -1794,7 +1794,7 @@ if (mapEl && typeof L !== 'undefined') {
     state.zones.push({ type, layer: e.layer, geojson: e.layer.toGeoJSON(), areaM2 });
     setMode('none');
     syncZones();
-    if (infoBar) infoBar.innerHTML = `✅ Zone ajoutée : <strong>${areaM2.toLocaleString('fr-FR')} m²</strong> · tracez une autre zone si besoin`;
+    if (infoBar) infoBar.innerHTML = '';
   }
 
   const btnSurface = document.getElementById('btn-draw-surface');
