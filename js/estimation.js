@@ -303,6 +303,9 @@ function wzBuild() {
     layout.className = 'wz-layout';
     const main = document.createElement('div'); main.className = 'wz-main';
     layout.append(main);
+    const wb = document.createElement('div');
+    wb.id = 'wz-work'; wb.className = 'wz-work'; wb.hidden = true;
+    main.prepend(wb);
     cf.insertBefore(layout, firstGroup);
     const stop = cf.querySelector('.panel-nav');
     let node = firstGroup;
@@ -349,10 +352,21 @@ function wzShow() {
   if (!wzCurrent || !list.includes(wzCurrent)) wzCurrent = list[0];
   // On masque tout ce qui n'est pas la question en cours ni l'un de ses conteneurs
   const panel = document.getElementById('panel-4');
-  // La carte reste visible pendant la question « Stockage » (le tracé de la zone s'y fait)
+  // La carte reste affichée sous chaque question (une fois l'adresse saisie)
   const mapGroup = document.getElementById('leaflet-map')?.closest('.form-group');
-  const needsMap = !!(mapGroup && wzCurrent.querySelector('[id^="epandage-map-wrap"]:not([hidden])'));
-  mapGroup?.classList.toggle('wz-map-storage', needsMap);
+  const needsMap = !!(mapGroup && document.getElementById('adresse')?.value.trim());
+  const storageNow = !!wzCurrent.querySelector('[id^="epandage-map-wrap"]:not([hidden])');
+  mapGroup?.classList.toggle('wz-map-storage', storageNow);
+  mapGroup?.classList.toggle('wz-map-below', needsMap && !mapGroup.contains(wzCurrent));
+  panel.querySelectorAll('.wz-current').forEach(el => el.classList.remove('wz-current'));
+  wzCurrent.classList.add('wz-current');
+  const banner = document.getElementById('wz-work');
+  const secOf = wzCurrent.closest('.detail-section');
+  const workInfo = secOf ? WORK_INFO[secOf.id] : null;
+  if (banner) {
+    banner.hidden = !workInfo;
+    if (workInfo) { banner.textContent = workInfo.label; banner.style.background = workInfo.color; }
+  }
   panel.querySelectorAll('.wz-off').forEach(el => el.classList.remove('wz-off'));
   panel.querySelectorAll('*').forEach(el => {
     if (el.closest('.wz-nav, .wz-bar, .panel-nav, .wz-side, .wz-squares')) return;
@@ -416,6 +430,7 @@ async function wzLocateAddress() {
 
 function wzStart() {
   wzBuild();
+  orderDetailSections();
   wzCurrent = null;
   document.getElementById('panel-4')?.classList.add('wz-mode');
   wzShow();
@@ -839,16 +854,42 @@ function setBergesMeasure(dist) {
 
 // Zones de travail : un type par travail, une couleur par type. Plusieurs zones par type sont possibles.
 const ZONE_STYLE = {
-  roseaux:    { color: '#16a34a', label: 'Broyage / fauche des roseaux', work: 'broyage-roseaux' },
-  faucardage: { color: '#2563eb', label: 'Faucardage', work: 'faucardage' },
-  forestier:  { color: '#92400e', label: 'Broyage forestier', work: 'broyage-forestier' },
-  depot:      { color: '#f59e0b', label: 'Zone de dépôt des roseaux', work: 'broyage-roseaux' },
+  roseaux:            { color: '#16a34a', label: 'Broyage / fauche des roseaux', work: 'broyage-roseaux' },
+  faucardage:         { color: '#2563eb', label: 'Faucardage', work: 'faucardage' },
+  forestier:          { color: '#92400e', label: 'Broyage forestier', work: 'broyage-forestier' },
+  'roseaux-depot':    { color: '#14532d', label: 'Zone de mise en tas des roseaux', work: 'broyage-roseaux' },
+  'faucardage-depot': { color: '#1e3a8a', label: "Zone d'export du faucardage", work: 'faucardage' },
 };
+// Une zone existe pour un travail seulement si ce travail est sélectionné (et, pour les zones d'export, si l'export est choisi)
 function zoneWorkSelected(t) {
   const z = ZONE_STYLE[t];
-  if (!z) return false;
-  if (t === 'depot') return state.travaux.has('broyage-roseaux') && state.sortieRoseaux === 'export';
-  return state.travaux.has(z.work);
+  if (!z || !state.travaux.has(z.work)) return false;
+  if (t === 'roseaux-depot') return state.sortieRoseaux === 'tas' || state.sortieRoseaux === 'export';
+  if (t === 'faucardage-depot') return state.faucExport === 'export-terrain';
+  return true;
+}
+const isDepotZone = t => t === 'roseaux-depot' || t === 'faucardage-depot';
+// Couleur et nom affichés en haut de la question pour chaque travail
+const WORK_INFO = {
+  'detail-broyage-roseaux':  { label: '🌾 Broyage de roseaux', color: '#16a34a' },
+  'detail-faucardage':       { label: '🌿 Faucardage', color: '#2563eb' },
+  'detail-broyage-forestier':{ label: '🌲 Broyage forestier', color: '#92400e' },
+  'detail-hydrocurage':      { label: '💧 Hydrocurage', color: '#3d9e62' },
+  'detail-curage':           { label: '🚜 Curage mécanique', color: '#3d9e62' },
+  'detail-berges':           { label: '🪨 Défenses de berges', color: '#56B57A' },
+  'detail-diagnostic':       { label: '🔍 Diagnostic', color: '#6b7280' },
+};
+// Les questions suivent l'ordre des travaux affiché à l'étape 3
+function orderDetailSections() {
+  const first = document.getElementById('detail-hydrocurage') || document.querySelector('.detail-section');
+  if (!first) return;
+  const parent = first.parentElement;
+  const infoGroup = document.getElementById('infos-sup')?.closest('.form-group');
+  const anchor = infoGroup && infoGroup.parentElement === parent ? infoGroup : null;
+  document.querySelectorAll('.travaux-grid input[name="travaux"]').forEach(inp => {
+    const sec = document.getElementById('detail-' + inp.value);
+    if (sec && sec.parentElement === parent) parent.insertBefore(sec, anchor);
+  });
 }
 function zoneTypesSelected() { return Object.keys(ZONE_STYLE).filter(zoneWorkSelected); }
 
@@ -865,7 +906,7 @@ function zonesSummaryText() {
     const list = state.zones.filter(z => z.type === t);
     if (!list.length) return null;
     const m2 = list.reduce((x, z) => x + z.areaM2, 0);
-    const val = t === 'depot' ? `${m2.toLocaleString('fr-FR')} m²` : `${(m2 / 10000).toFixed(2).replace('.', ',')} ha`;
+    const val = isDepotZone(t) ? `${m2.toLocaleString('fr-FR')} m²` : `${(m2 / 10000).toFixed(2).replace('.', ',')} ha`;
     return `${ZONE_STYLE[t].label} : ${val} (${list.length} zone${list.length > 1 ? 's' : ''})`;
   }).filter(Boolean).join(' ; ');
 }
@@ -1051,7 +1092,7 @@ const natureTerrainEl = document.getElementById('nature-terrain-hydro');
 if (natureTerrainEl) natureTerrainEl.addEventListener('change', () => { state.natureTerrainHydro = natureTerrainEl.value; });
 
 document.querySelectorAll('input[name="fauc-export"]').forEach(r => {
-  r.addEventListener('change', () => { state.faucExport = r.value; computeEstimation(); });
+  r.addEventListener('change', () => { state.faucExport = r.value; applyMapModeForTravaux(); computeEstimation(); });
 });
 
 const jussieEl = document.getElementById('fauc-jussie');
@@ -1555,7 +1596,7 @@ if (mapEl && typeof L !== 'undefined') {
       if (!items.length) return '';
       const total = items.reduce((x, { z }) => x + z.areaM2, 0);
       const rows = items.map(({ z, i }) => `<div class="zone-row" style="--zc:${ZONE_STYLE[t].color}"><span>${ZONE_STYLE[t].label} · ${z.areaM2.toLocaleString('fr-FR')} m²</span><button type="button" data-zi="${i}" aria-label="Supprimer cette zone">✕</button></div>`).join('');
-      const tot = t === 'depot' ? `${total.toLocaleString('fr-FR')} m²` : `${(total / 10000).toFixed(2).replace('.', ',')} ha`;
+      const tot = isDepotZone(t) ? `${total.toLocaleString('fr-FR')} m²` : `${(total / 10000).toFixed(2).replace('.', ',')} ha`;
       return `<div class="zone-group">${rows}<div class="zone-total">Total : ${tot}</div></div>`;
     }).join('');
   }

@@ -933,6 +933,12 @@
     [hidden] { display: none !important; }
     /* Avant le démarrage, seule la bannière et son bouton sont affichés : pas de grand vide */
     section.section:has(#stepper.not-started) { display: none; }
+    /* Étape Mesures : question en cours mise en évidence, carte sous les questions, bandeau du travail */
+    #panel-4.wz-mode .wz-main { display: flex; flex-direction: column; }
+    #panel-4 .wz-work { color: #fff; font-weight: 800; padding: .55rem .9rem; border-radius: 10px; margin-bottom: .9rem; font-size: .95rem; }
+    #panel-4.wz-mode .wz-current { background: #f0faf4; border-left: 5px solid #2d7a4f; border-radius: 10px; padding: .75rem .9rem; box-shadow: 0 0 0 3px rgba(61,158,98,.12); }
+    #panel-4.wz-mode .wz-map-below { order: 10; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--gray-200); }
+    #panel-4.wz-mode .wz-map-below .map-instruction { display: none; }
     /* Zones de travail */
     #zones-box { margin-bottom: .75rem; }
     .zone-group { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .6rem; }
@@ -1996,7 +2002,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=34"></script>
+<script src="js/estimation.js?v=35"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>
