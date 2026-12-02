@@ -791,6 +791,7 @@
     .epandage-result { background: #dcfce7; border: 1px solid #86efac; border-radius: 7px; padding: .45rem .9rem; font-size: .88rem; color: #15803d; margin-bottom: .5rem; }
     .epandage-no-storage { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: .85rem 1rem; margin-top: 1rem; font-size: .88rem; color: #9a3412; }
     .epandage-no-storage p { margin: .3rem 0 0; color: var(--gray-700); font-size: .85rem; }
+    .stock-type-group { margin-bottom: .85rem; }
     /* ── PANEL 6 – RÉSULTAT & RECONTACT ── */
     .p6-result-box {
       background: linear-gradient(160deg, #0a1f12 0%, #1e5c34 60%, #3d9e62 100%);
@@ -1401,16 +1402,7 @@
                 </div>
               </div>
               <div id="hydro-stock-details">
-                <div class="form-group">
-                  <label for="nature-terrain-hydro">Nature du terrain de stockage</label>
-                  <select id="nature-terrain-hydro">
-                    <option value="pature">Pâture / Prairie</option>
-                    <option value="champ">Champ cultivé</option>
-                    <option value="bois">Bois / Forêt</option>
-                    <option value="friche">Friche / Terrain nu</option>
-                    <option value="autre">Autre</option>
-                  </select>
-                </div>
+                
                 <div class="form-group">
                   <label>Distance approximative du plan d'eau (m)</label>
                   <div class="range-wrap">
@@ -1423,7 +1415,7 @@
                 <!-- ── ÉPANDAGE WIDGET HYDROCURAGE ── -->
                 <div class="epandage-widget">
                   <div class="form-group">
-                    <label>📐 Surface de stockage disponible</label>
+                    <label>📐 Où stocker la vase extraite ?</label>
                     <div class="epandage-info-box">
                       <div class="epandage-row">
                         <span>Volume de vase estimé :</span>
@@ -1436,18 +1428,17 @@
                       <span class="epandage-note">ℹ️ Indicatif — 1,5 m² de stockage par m³ de vase.</span>
                     </div>
 
-                    <div class="radio-group" style="margin-bottom:.85rem;">
-                      <label class="radio-option">
-                        <input type="radio" name="epandage-dispo-hydro" value="oui" checked onchange="document.getElementById('epandage-map-wrap-hydro').hidden=false;document.getElementById('epandage-no-terrain-hydro').hidden=true;" />
-                        <span>J'ai une surface disponible sur mon terrain</span>
-                      </label>
-                      <label class="radio-option">
-                        <input type="radio" name="epandage-dispo-hydro" value="non" onchange="document.getElementById('epandage-map-wrap-hydro').hidden=true;document.getElementById('epandage-no-terrain-hydro').hidden=false;" />
-                        <span>Je n'ai pas de surface disponible</span>
-                      </label>
+                    <div class="radio-group stock-type-group" id="stock-type-hydro-group">
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="pature" onchange="stockTypeChosen('hydro', this.value)" /><span>Prairie / pâture</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="champ" onchange="stockTypeChosen('hydro', this.value)" /><span>Champ cultivé</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="bois" onchange="stockTypeChosen('hydro', this.value)" /><span>Bois / forêt</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="friche" onchange="stockTypeChosen('hydro', this.value)" /><span>Friche / terrain nu</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="autre" onchange="stockTypeChosen('hydro', this.value)" /><span>Autre terrain</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="sac" onchange="stockTypeChosen('hydro', this.value)" /><span>Sac filtrant <em style="color:var(--gray-500); font-weight:400;">(surcoût — en cas de manque de place)</em></span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="none" onchange="stockTypeChosen('hydro', this.value)" /><span>Je n'ai pas de surface disponible</span></label>
                     </div>
 
-                    <div id="epandage-map-wrap-hydro">
+                    <div id="epandage-map-wrap-hydro" hidden>
                       <div class="form-group" style="margin-bottom:.6rem;">
                         <label for="adresse-stockage-hydro">📍 Adresse de la zone de stockage</label>
                         <div style="display:flex;gap:.5rem;">
@@ -1457,21 +1448,28 @@
                         <p class="form-hint">Entrez l'adresse puis cliquez "Localiser" pour recentrer la carte sur la zone de stockage.</p>
                       </div>
                       <div class="epandage-map-btns">
-                        <button type="button" class="btn-epandage-draw" onclick="startEpandageDraw('hydro')">🟠 Tracer la zone de stockage sur la carte</button>
+                        <button type="button" id="epandage-draw-hydro" class="btn-epandage-draw" onclick="startEpandageDraw('hydro')">🟠 Tracer la zone de stockage</button>
+                        <button type="button" id="epandage-add-hydro" class="btn-epandage-draw" hidden onclick="startEpandageDraw('hydro')">➕ Ajouter une zone de stockage</button>
                         <button type="button" class="btn-epandage-reset" onclick="resetEpandageMap('hydro')">🗑️ Effacer</button>
                       </div>
                       <div class="epandage-result" id="epandage-result-hydro" hidden>
-                        ✅ Surface mesurée : <strong id="epandage-surface-hydro-val">–</strong>
+                        ✅ Surface de stockage : <strong id="epandage-surface-hydro-val">–</strong>
                       </div>
                       <div id="epandage-zone-hydro" hidden style="margin-top:.6rem;"></div>
                     </div>
 
+                    <div id="epandage-sac-hydro" hidden class="epandage-no-storage" style="background:#f0f9ff;border-color:#bae6fd;color:#075985;">
+                      <strong>🧵 Sac filtrant</strong>
+                      <p>La vase est déshydratée dans des sacs filtrants posés sur le terrain. Ce procédé entraîne un surcoût, qui dépend du volume : nous vous le chiffrons sur devis.</p>
+                    </div>
+
                     <div id="epandage-no-terrain-hydro" hidden>
                       <div class="epandage-no-storage">
-                        <strong>💡 Pas de surface disponible ?</strong>
-                        <p>Deux solutions possibles :</p>
-                        <p>• <strong>Terrain voisin :</strong> un accord avec un agriculteur ou voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
-                        <p>• <strong>Évacuation par nos soins :</strong> sélectionnez « Évacuation du terrain par nos soins » ci-dessus — nous prenons en charge le transport et le dépôt en centre agréé (surcoût inclus dans l'estimation).</p>
+                        <strong>💡 Pas de surface disponible : quelles alternatives ?</strong>
+                        <p>• <strong>Sac filtrant</strong> (surcoût) : utile en cas de manque de place, à choisir ci-dessus.</p>
+                        <p>• <strong>Terrain voisin</strong> : un accord avec un agriculteur ou un voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
+                        <p>• <strong>Évacuation par nos soins</strong> : nous prenons en charge le transport et le dépôt en centre agréé (surcoût inclus dans l'estimation).
+                          <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseEvacuation('hydro')">Choisir l'évacuation</button></p>
                       </div>
                     </div>
                   </div>
@@ -1510,7 +1508,7 @@
               <div id="curage-epandage-wrap" hidden>
                 <div class="epandage-widget">
                   <div class="form-group">
-                    <label>📐 Surface de stockage disponible</label>
+                    <label>📐 Où stocker la vase extraite ?</label>
                     <div class="epandage-info-box">
                       <div class="epandage-row">
                         <span>Volume de vase estimé :</span>
@@ -1523,18 +1521,17 @@
                       <span class="epandage-note">ℹ️ Indicatif — 1,5 m² de stockage par m³ de vase.</span>
                     </div>
 
-                    <div class="radio-group" style="margin-bottom:.85rem;">
-                      <label class="radio-option">
-                        <input type="radio" name="epandage-dispo-curage" value="oui" checked onchange="document.getElementById('epandage-map-wrap-curage').hidden=false;document.getElementById('epandage-no-terrain-curage').hidden=true;" />
-                        <span>J'ai une surface disponible sur mon terrain</span>
-                      </label>
-                      <label class="radio-option">
-                        <input type="radio" name="epandage-dispo-curage" value="non" onchange="document.getElementById('epandage-map-wrap-curage').hidden=true;document.getElementById('epandage-no-terrain-curage').hidden=false;" />
-                        <span>Je n'ai pas de surface disponible</span>
-                      </label>
+                    <div class="radio-group stock-type-group" id="stock-type-curage-group">
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="pature" onchange="stockTypeChosen('curage', this.value)" /><span>Prairie / pâture</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="champ" onchange="stockTypeChosen('curage', this.value)" /><span>Champ cultivé</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="bois" onchange="stockTypeChosen('curage', this.value)" /><span>Bois / forêt</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="friche" onchange="stockTypeChosen('curage', this.value)" /><span>Friche / terrain nu</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="autre" onchange="stockTypeChosen('curage', this.value)" /><span>Autre terrain</span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="sac" onchange="stockTypeChosen('curage', this.value)" /><span>Sac filtrant <em style="color:var(--gray-500); font-weight:400;">(surcoût — en cas de manque de place)</em></span></label>
+                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="none" onchange="stockTypeChosen('curage', this.value)" /><span>Je n'ai pas de surface disponible</span></label>
                     </div>
 
-                    <div id="epandage-map-wrap-curage">
+                    <div id="epandage-map-wrap-curage" hidden>
                       <div class="form-group" style="margin-bottom:.6rem;">
                         <label for="adresse-stockage-curage">📍 Adresse de la zone de stockage</label>
                         <div style="display:flex;gap:.5rem;">
@@ -1544,21 +1541,28 @@
                         <p class="form-hint">Entrez l'adresse puis cliquez "Localiser" pour recentrer la carte sur la zone de stockage.</p>
                       </div>
                       <div class="epandage-map-btns">
-                        <button type="button" class="btn-epandage-draw" onclick="startEpandageDraw('curage')">🔵 Tracer la zone de stockage sur la carte</button>
+                        <button type="button" id="epandage-draw-curage" class="btn-epandage-draw" onclick="startEpandageDraw('curage')">🟠 Tracer la zone de stockage</button>
+                        <button type="button" id="epandage-add-curage" class="btn-epandage-draw" hidden onclick="startEpandageDraw('curage')">➕ Ajouter une zone de stockage</button>
                         <button type="button" class="btn-epandage-reset" onclick="resetEpandageMap('curage')">🗑️ Effacer</button>
                       </div>
                       <div class="epandage-result" id="epandage-result-curage" hidden>
-                        ✅ Surface mesurée : <strong id="epandage-surface-curage-val">–</strong>
+                        ✅ Surface de stockage : <strong id="epandage-surface-curage-val">–</strong>
                       </div>
                       <div id="epandage-zone-curage" hidden style="margin-top:.6rem;"></div>
                     </div>
 
+                    <div id="epandage-sac-curage" hidden class="epandage-no-storage" style="background:#f0f9ff;border-color:#bae6fd;color:#075985;">
+                      <strong>🧵 Sac filtrant</strong>
+                      <p>La vase est déshydratée dans des sacs filtrants posés sur le terrain. Ce procédé entraîne un surcoût, qui dépend du volume : nous vous le chiffrons sur devis.</p>
+                    </div>
+
                     <div id="epandage-no-terrain-curage" hidden>
                       <div class="epandage-no-storage">
-                        <strong>💡 Pas de surface disponible ?</strong>
-                        <p>Deux solutions possibles :</p>
-                        <p>• <strong>Terrain voisin :</strong> un accord avec un agriculteur ou voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
-                        <p>• <strong>Évacuation par nos soins :</strong> changez la destination ci-dessus — nous prenons en charge le transport et le dépôt en centre agréé (surcoût inclus dans l'estimation).</p>
+                        <strong>💡 Pas de surface disponible : quelles alternatives ?</strong>
+                        <p>• <strong>Sac filtrant</strong> (surcoût) : utile en cas de manque de place, à choisir ci-dessus.</p>
+                        <p>• <strong>Terrain voisin</strong> : un accord avec un agriculteur ou un voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
+                        <p>• <strong>Évacuation par nos soins</strong> : nous prenons en charge le transport et le dépôt en centre agréé (surcoût inclus dans l'estimation).
+                          <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseEvacuation('curage')">Choisir l'évacuation</button></p>
                       </div>
                     </div>
                   </div>
@@ -2045,7 +2049,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=49"></script>
+<script src="js/estimation.js?v=50"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>

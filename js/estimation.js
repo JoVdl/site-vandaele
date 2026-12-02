@@ -160,6 +160,9 @@ const geoPromise = (async () => {
 })();
 
 let currentPanel = 1;
+// Types de terrain de stockage (les autres : sac filtrant, pas de surface)
+const STOCK_TERRAIN = ['pature', 'champ', 'bois', 'friche', 'autre'];
+
 const state = {
   surface: 0,
   perimetre: 0,
@@ -168,7 +171,7 @@ const state = {
   // Hydrocurage
   epaisseurHydro: 30,
   destinationVaseHydro: 'sur-place',
-  natureTerrainHydro: 'pature',
+  natureTerrainHydro: null,
   distanceDepotHydro: 50,
   // Curage mécanique
   profVase: 40,
@@ -181,6 +184,10 @@ const state = {
   epandageSurfaceCurage: null,
   epandageCentroidCurage: null,
   epandageGeojsonCurage: null,
+  stockTypeHydro: null,       // pature | champ | bois | friche | autre | sac | none
+  stockTypeCurage: null,
+  epandageZonesHydro: [],     // zones de stockage tracées : { area, centroid, geojson }
+  epandageZonesCurage: [],
   // Faucardage
   pctFauc: 30,
   surfFaucMesure: null,
@@ -245,9 +252,8 @@ function wzName(el) {
   if (has('#acces')) return 'Accès';
   if (has('#ep-hydrocurage, #prof-vase')) return 'Vase';
   if (has('#pct-curage')) return 'Zone traitée';
-  if (has('#nature-terrain-hydro')) return 'Terrain';
   if (has('#destination-vase, input[name="dest-vase-hydro"]')) return 'Destination';
-  if (has('#adresse-stockage-hydro, #adresse-stockage-curage, input[name^="epandage-dispo"]')) return 'Stockage';
+  if (has('#adresse-stockage-hydro, #adresse-stockage-curage, input[name^="stock-type"]')) return 'Stockage';
   if (has('#dist-depot-hydro')) return 'Distance';
   if (has('#pct-fauc, input[id^="fauc-"]')) return 'Végétation';
   if (has('#lg-berges, input[name="type-berge"]')) return 'Berges';
@@ -271,6 +277,17 @@ function wzValue(el) {
     if (state.geojson?.geometry?.type === 'LineString') return 'Linéaire tracé';
     if (mapKind() === 'zones') { const n = state.zones.filter(z => zoneWorkSelected(z.type)).length; return n ? `${n} zone${n > 1 ? 's' : ''} tracée${n > 1 ? 's' : ''}` : 'À tracer'; }
     return state.geojson ? 'Contour tracé' : 'À tracer';
+  }
+  // Stockage : type de terrain choisi, zones tracées
+  const stockInput = el.querySelector('input[name^="stock-type"]');
+  if (stockInput) {
+    const t = stockInput.name.endsWith('hydro') ? 'hydro' : 'curage';
+    const v = el.querySelector(`input[name="stock-type-${t}"]:checked`)?.value;
+    if (!v) return 'À choisir';
+    if (v === 'sac') return 'Sac filtrant';
+    if (v === 'none') return 'Pas de surface';
+    const n = storageZones(t).length;
+    return n ? `${n} zone${n > 1 ? 's' : ''} tracée${n > 1 ? 's' : ''}` : 'À tracer';
   }
   // Stockage : épandage possible ou non, zone tracée ou non
   if (el.querySelector('[id^="epandage-map-wrap"]')) {
@@ -468,16 +485,19 @@ function updateLayoutMode() {
 // Distance entre le bord du plan d'eau et la zone de stockage, tracée automatiquement sur la carte
 let storageLinkLayer = null;
 function updateStorageDistance(type) {
-  const storage = type === 'hydro' ? state.epandageGeojsonHydro : state.epandageGeojsonCurage;
+  const zones = storageZones(type);
   const pond = state.geojson;
-  if (!storage || !pond || !leafletMap) return;
+  if (!zones.length || !pond || !leafletMap) return;
   const toVertices = g => {
     const ring = g.geometry.type === 'Polygon' ? g.geometry.coordinates[0] : g.geometry.coordinates;
     return ring.map(p => L.latLng(p[1], p[0]));
   };
-  const a = toVertices(pond), b = toVertices(storage);
+  const a = toVertices(pond);
   let best = { d: Infinity, p: null, q: null };
-  a.forEach(p => b.forEach(q => { const d = p.distanceTo(q); if (d < best.d) best = { d, p, q }; }));
+  zones.forEach(z => {
+    const b = toVertices(z.geojson);
+    a.forEach(p => b.forEach(q => { const d = p.distanceTo(q); if (d < best.d) best = { d, p, q }; }));
+  });
   if (!best.p) return;
   const metres = Math.round(best.d);
   state.distanceDepotHydro = metres;
@@ -973,8 +993,8 @@ function updateExportGuide() {
     const anchor = document.querySelector(missing === 'roseaux-depot' ? 'input[name="sortie-roseaux"]' : 'input[name="fauc-export"]')?.closest('.form-group');
     items.push({ key: missing, label: ZONE_STYLE[missing].label.toLowerCase(), anchor, start: () => { showMapForZone(); window._setMapMode?.('zone-' + missing); } });
   }
-  [['hydro', state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place' && !state.epandageGeojsonHydro],
-   ['curage', state.travaux.has('curage') && state.destinationVase === 'sur-place' && !state.epandageGeojsonCurage]].forEach(([type, need]) => {
+  [['hydro', state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place' && needsStorage('hydro')],
+   ['curage', state.travaux.has('curage') && state.destinationVase === 'sur-place' && needsStorage('curage')]].forEach(([type, need]) => {
     const btn = document.querySelector(`button[onclick="startEpandageDraw('${type}')"]`);
     if (btn) btn.classList.toggle('pulse-zone', !!need);
     if (need && btn) items.push({ key: type + '-storage', label: 'zone de stockage de la vase', anchor: btn.closest('.form-group'), start: () => { showMapForZone(); window.startEpandageDraw(type); } });
@@ -1348,6 +1368,8 @@ function computeEstimation() {
         ? `Hydrocurage + évacuation (${vol.toLocaleString('fr')} m³)`
         : `Hydrocurage (${vol.toLocaleString('fr')} m³)`;
       lines.push({ group: curGroup, label: hydLabel, val: fmtRange(cMin, cMax) });
+      if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac')
+        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: 'Sur devis' });
     }
   }
 
@@ -1375,6 +1397,8 @@ function computeEstimation() {
     } else {
       totalMin += cMin; totalMax += cMax;
       lines.push({ group: curGroup, label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin, cMax) });
+    if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac')
+      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: 'Sur devis' });
     }
   }
 
@@ -2077,29 +2101,18 @@ if (mapEl && typeof L !== 'undefined') {
     resetDrawingUI();
     if (currentDrawMode.startsWith('zone-')) { handleZoneCreated(e); return; }
 
-    // Route épandage draws to their own layer
+    // Route épandage draws to their own layer : chaque tracé est une zone, on peut en ajouter
     if (currentDrawMode === 'epandage-hydro' || currentDrawMode === 'epandage-curage') {
       const type = currentDrawMode === 'epandage-hydro' ? 'hydro' : 'curage';
-      const layerGroup = currentDrawMode === 'epandage-hydro' ? epandageHydroLayer : epandageCurageLayer;
-      layerGroup.clearLayers();
+      const layerGroup = type === 'hydro' ? epandageHydroLayer : epandageCurageLayer;
       layerGroup.addLayer(e.layer);
       try {
         const lls = e.layer.getLatLngs()[0];
         const area = Math.round(L.GeometryUtil.geodesicArea(lls));
         const center = e.layer.getBounds().getCenter();
-        if (type === 'hydro') {
-          state.epandageSurfaceHydro  = area;
-          state.epandageCentroidHydro = { lat: center.lat, lng: center.lng };
-          state.epandageGeojsonHydro  = e.layer.toGeoJSON();
-        } else {
-          state.epandageSurfaceCurage  = area;
-          state.epandageCentroidCurage = { lat: center.lat, lng: center.lng };
-          state.epandageGeojsonCurage  = e.layer.toGeoJSON();
-        }
-        const valEl = document.getElementById(`epandage-surface-${type}-val`);
-        const resEl = document.getElementById(`epandage-result-${type}`);
-        if (valEl) valEl.textContent = `${area.toLocaleString('fr-FR')} m² (${(area / 10000).toFixed(2)} ha)`;
-        if (resEl) resEl.hidden = false;
+        storageZones(type).push({ area, centroid: { lat: center.lat, lng: center.lng }, geojson: e.layer.toGeoJSON() });
+        syncStorageState(type);
+        refreshStorageUI(type);
         if (infoBar) infoBar.innerHTML = `✅ Zone de stockage tracée : <strong>${area.toLocaleString('fr-FR')} m²</strong> &nbsp;·&nbsp; <span style="font-size:.85em;">⬇️ Vérification des zones en cours…</span>`;
         checkEpandageZones(type, center.lat, center.lng);
         updateStorageDistance(type);
@@ -2253,22 +2266,86 @@ window.startEpandageDraw = function(type) {
   window._setMapMode?.('epandage-' + type);
 };
 
-window.resetEpandageMap = function(type) {
-  if (type === 'hydro') {
-    epandageHydroLayer?.clearLayers();
-    state.epandageSurfaceHydro  = null;
-    state.epandageCentroidHydro = null;
-    state.epandageGeojsonHydro  = null;
-  } else {
-    epandageCurageLayer?.clearLayers();
-    state.epandageSurfaceCurage  = null;
-    state.epandageCentroidCurage = null;
-    state.epandageGeojsonCurage  = null;
+function storageZones(type) { return type === 'hydro' ? state.epandageZonesHydro : state.epandageZonesCurage; }
+// Un terrain est demandé mais aucune zone n'est encore tracée
+function needsStorage(type) {
+  const v = type === 'hydro' ? state.stockTypeHydro : state.stockTypeCurage;
+  return STOCK_TERRAIN.includes(v) && storageZones(type).length === 0;
+}
+// État global du stockage : surface totale et géométrie unique (MultiPolygon si plusieurs zones)
+function syncStorageState(type) {
+  const zones = storageZones(type);
+  const k = type === 'hydro' ? 'Hydro' : 'Curage';
+  if (!zones.length) {
+    state['epandageSurface' + k] = null; state['epandageCentroid' + k] = null; state['epandageGeojson' + k] = null;
+    return;
   }
-  const resEl = document.getElementById(`epandage-result-${type}`);
-  if (resEl) resEl.hidden = true;
+  const last = zones[zones.length - 1];
+  state['epandageSurface' + k] = zones.reduce((t, z) => t + z.area, 0);
+  state['epandageCentroid' + k] = last.centroid;
+  if (zones.length === 1) {
+    state['epandageGeojson' + k] = last.geojson;
+  } else {
+    state['epandageGeojson' + k] = { type: 'Feature', properties: {}, geometry: {
+      type: 'MultiPolygon', coordinates: zones.map(z => z.geojson.geometry.coordinates) } };
+  }
+}
+// Boutons, résultat et surface affichés selon les zones tracées
+function refreshStorageUI(type) {
+  const zones = storageZones(type);
+  const total = zones.reduce((t, z) => t + z.area, 0);
+  const drawBtn = document.getElementById(`epandage-draw-${type}`);
+  const addBtn  = document.getElementById(`epandage-add-${type}`);
+  const resEl   = document.getElementById(`epandage-result-${type}`);
+  const valEl   = document.getElementById(`epandage-surface-${type}-val`);
+  if (drawBtn) drawBtn.hidden = zones.length > 0;   // déjà tracée : plus de bouton « tracer »
+  if (addBtn)  addBtn.hidden  = zones.length === 0;  // on propose d'en ajouter une autre
+  if (resEl)   resEl.hidden   = zones.length === 0;
+  if (valEl)   valEl.textContent = zones.length
+    ? `${total.toLocaleString('fr-FR')} m² (${(total / 10000).toFixed(2)} ha)` + (zones.length > 1 ? ` · ${zones.length} zones` : '')
+    : '–';
+  window._updateExportGuide?.();
+}
+
+// Choix du type de stockage : terrain → carte et tracé tout de suite ; sac filtrant ; pas de surface
+window.stockTypeChosen = function(type, value) {
+  if (type === 'hydro') { state.stockTypeHydro = value; state.natureTerrainHydro = value; }
+  else state.stockTypeCurage = value;
+  const isTerrain = STOCK_TERRAIN.includes(value);
+  const wrap = document.getElementById(`epandage-map-wrap-${type}`);
+  const sac  = document.getElementById(`epandage-sac-${type}`);
+  const none = document.getElementById(`epandage-no-terrain-${type}`);
+  if (wrap) wrap.hidden = !isTerrain;
+  if (sac)  sac.hidden  = value !== 'sac';
+  if (none) none.hidden = value !== 'none';
+  if (isTerrain) {
+    refreshStorageUI(type);
+    if (!storageZones(type).length) window.startEpandageDraw(type);
+  }
+  computeEstimation();
+  window._updateExportGuide?.();
+};
+
+// Pas de surface : passer à l'évacuation par nos soins
+window.chooseEvacuation = function(type) {
+  if (type === 'hydro') {
+    const r = document.querySelector('input[name="dest-vase-hydro"][value="evacuation"]');
+    if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
+  } else {
+    const sel = document.getElementById('destination-vase');
+    if (sel) { sel.value = 'evacuation'; sel.dispatchEvent(new Event('change')); }
+  }
+};
+
+window.resetEpandageMap = function(type) {
+  (type === 'hydro' ? epandageHydroLayer : epandageCurageLayer)?.clearLayers();
+  storageZones(type).length = 0;
+  syncStorageState(type);
+  if (storageLinkLayer) { storageLinkLayer.remove(); storageLinkLayer = null; }
+  document.getElementById('storage-distance')?.remove();
   const zoneEl = document.getElementById(`epandage-zone-${type}`);
   if (zoneEl) { zoneEl.hidden = true; zoneEl.innerHTML = ''; }
+  refreshStorageUI(type);
 };
 
 function ensureAccompagnementCheckbox() {
@@ -2510,7 +2587,7 @@ function buildDetails() {
       epaisseur_cm:          state.epaisseurHydro,
       volume_m3:             vol,
       destination_vase:      state.destinationVaseHydro,
-      nature_terrain:        state.destinationVaseHydro === 'sur-place' ? state.natureTerrainHydro : null,
+      nature_terrain:        state.destinationVaseHydro === 'sur-place' ? (state.stockTypeHydro || null) : null,
       distance_depot_m:      state.destinationVaseHydro === 'sur-place' ? state.distanceDepotHydro : null,
       epandage_surface_m2:   state.destinationVaseHydro === 'sur-place' ? state.epandageSurfaceHydro : null,
     };
@@ -2680,7 +2757,7 @@ async function submitEstimation(recontact) {
       return {
         'Hydrocurage – épaisseur vase estimée (cm)': state.epaisseurHydro,
         'Hydrocurage – volume estimé (m³)': vol,
-        'Hydrocurage – destination vase': state.destinationVaseHydro === 'evacuation' ? 'Évacuation par nos soins' : `Stockage sur terrain (${state.natureTerrainHydro}, ${state.distanceDepotHydro} m)`,
+        'Hydrocurage – destination vase': state.destinationVaseHydro === 'evacuation' ? 'Évacuation par nos soins' : `Stockage sur terrain (${state.stockTypeHydro || 'type non précisé'}, ${state.distanceDepotHydro} m)`,
         ...(state.destinationVaseHydro === 'sur-place' ? {
           'Hydrocurage – terrain de stockage disponible': dispoHydro === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
           ...(state.epandageSurfaceHydro ? { 'Hydrocurage – surface de stockage mesurée (m²)': state.epandageSurfaceHydro } : {}),
