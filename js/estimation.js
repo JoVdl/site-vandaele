@@ -1328,6 +1328,21 @@ function accMod(t, acces) {
 
 // Sacs filtrants : nombre à prévoir pour un volume de vase (usage interne : fiche de demande et simulateur)
 let lastEstSacs = null;
+// Bassin de décantation creusé à la pelle (hydrocurage, stockage sur un terrain)
+// HYPOTHÈSES à valider : mobilisation pelle, tarif pelle/h, volume du bassin par rapport à la vase
+const BASSIN_DEF = { mobilisation: { min: 600, max: 1200 }, tauxPelleH: { min: 75, max: 95 }, volumeFacteur: 1 };
+let lastEstBassin = null;
+function bassinEstimate(volHydroM3) {
+  const b = { ...BASSIN_DEF, ...((TARIFS.hydrocurage || {}).bassin || {}) };
+  const rd = (TARIFS.temps?.rendements || {}).bassin || {};
+  const rMin = rd.jourMin ?? rd.jour ?? 100, rMax = rd.jourMax ?? rMin;   // m³ par journée
+  const j = TARIFS.temps?.heuresJour || 7;
+  const vB = Math.round(volHydroM3 * b.volumeFacteur);
+  const hMin = rMax > 0 ? vB / rMax * j : 0;   // meilleur cas : rendement maxi
+  const hMax = rMin > 0 ? vB / rMin * j : 0;
+  return { vB, hMin, hMax, mob: b.mobilisation,
+    cost: { min: hMin * b.tauxPelleH.min, max: hMax * b.tauxPelleH.max } };
+}
 function sacsEstimate(volM3) {
   const sf = exportParams().sacFiltrant;
   const L = sf.longueurM, C = sf.circonferenceM;
@@ -1343,6 +1358,7 @@ function sacsEstimate(volM3) {
 
 function computeEstimation() {
   lastEstSacs = null;
+  lastEstBassin = null;
   const acces = state.acces || 'moyen';
   const lines = [];
   let totalMin = 0, totalMax = 0;
@@ -1390,6 +1406,15 @@ function computeEstimation() {
         ? `Hydrocurage + évacuation (${vol.toLocaleString('fr')} m³)`
         : `Hydrocurage (${vol.toLocaleString('fr')} m³)`;
       lines.push({ group: curGroup, label: hydLabel, val: fmtRange(cMin, cMax) });
+      // Bassin de décantation : systématique quand la vase est stockée sur un terrain
+      if (destHydro === 'sur-place' && STOCK_TERRAIN.includes(state.stockTypeHydro)) {
+        const bs = bassinEstimate(vol);
+        lastEstBassin = bs;
+        const fH = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
+        lines.push({ group: curGroup, label: 'Mobilisation pelle (bassin de décantation)', val: fmtRange(bs.mob.min, bs.mob.max) });
+        lines.push({ group: curGroup, label: `Création du bassin de décantation à la pelle (≈ ${bs.vB.toLocaleString('fr')} m³ · ${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bs.cost.min, bs.cost.max) });
+        totalMin += bs.mob.min + bs.cost.min; totalMax += bs.mob.max + bs.cost.max;
+      }
       if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
         const sa = sacsEstimate(vol);
         lastEstSacs = Object.assign(lastEstSacs || {}, { hydro: sa });

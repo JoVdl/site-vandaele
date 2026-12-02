@@ -162,6 +162,7 @@ function stopListener() {
 const RENDEMENT_LIST = [
   { key: 'hydro', label: 'Curage par aspiration (hydrocurage)', unit: 'm³', jour: 150 },
   { key: 'curage', label: 'Curage mécanique', unit: 'm³', jour: 100 },
+  { key: 'bassin', label: 'Création de bassin de décantation (pelle)', unit: 'm³', jour: 100 },
   { key: 'broyageSans', label: 'Broyage roseaux sans ramassage', unit: 'ha', jour: 0.6 },
   { key: 'forestier', label: 'Broyage forestier', unit: 'ha', jour: 0.6 },
   { key: 'broyageRamassage', label: 'Broyage roseaux avec ramassage', unit: 'ha', jour: 0.4 },
@@ -175,7 +176,7 @@ const RENDEMENT_LIST = [
 ];
 const JOUR_HEURES = 7;
 const RDX_GROUPS = [
-  { title: '🧪 Curage', keys: ['hydro', 'curage'] },
+  { title: '🧪 Curage', keys: ['hydro', 'curage', 'bassin'] },
   { title: '🌿 Végétation', keys: ['broyageSans', 'broyageRamassage', 'forestier', 'faucSans', 'faucRamassage'] },
   { title: '🪨 Défenses de berges', keys: ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'] },
 ];
@@ -268,6 +269,7 @@ const TARIFS_DEFAULTS = {
     mobilisation:  { min: 800,  max: 2000 },
     moyen:         20,
     difficile:     40,
+    bassin:        { mobilisation: { min: 600, max: 1200 }, tauxPelleH: { min: 75, max: 95 }, volumeFacteur: 1 },
     particulier:   { base: { min: 15, max: 30 }, evacuation: { min: 8,  max: 15 } },
     professionnel: { base: { min: 15, max: 30 }, evacuation: { min: 8,  max: 15 } },
     collectivite:  { base: { min: 17, max: 33 }, evacuation: { min: 9,  max: 17 } },
@@ -517,7 +519,10 @@ async function loadTarifsPanel() {
       ${card('💧 Hydrocurage',
         base('hydrocurage.mobilisation', '🚛 Mobilisation pompe', '€', t.hydrocurage.mobilisation) +
         mod('hydrocurage.moyen',     'Accès moyen',     t.hydrocurage.moyen     ?? 20) +
-        mod('hydrocurage.difficile', 'Accès difficile', t.hydrocurage.difficile ?? 40),
+        mod('hydrocurage.difficile', 'Accès difficile', t.hydrocurage.difficile ?? 40) +
+        base('hydrocurage.bassin.mobilisation', 'Bassin : mobilisation pelle', '€', t.hydrocurage?.bassin?.mobilisation) +
+        base('hydrocurage.bassin.tauxPelleH', 'Bassin : pelle et chauffeur', '€/h', t.hydrocurage?.bassin?.tauxPelleH) +
+        `<div class="tg-row"><span class="tg-label">Bassin : volume par rapport à la vase <span class="tg-unit">×</span></span><input type="number" step="0.1" min="0" data-field="hydrocurage.bassin.volumeFacteur" value="${t.hydrocurage?.bassin?.volumeFacteur ?? 1}"></div>`,
         tabs('hydrocurage', (svc, cl) =>
           base(`${svc}.${cl}.base`,       'Prestation',       '€/m³', tc(svc,cl).base) +
           base(`${svc}.${cl}.evacuation`, 'Suppl. évacuation','€/m³', tc(svc,cl).evacuation)
@@ -3987,7 +3992,7 @@ const AUDIT_RUNNER = `function (sc) {
   state.exportDist = {};
   state.chantierKm = sc.km;
   computeEstimation();
-  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax, sacs: typeof lastEstSacs !== 'undefined' ? lastEstSacs : null,
+  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax, sacs: typeof lastEstSacs !== 'undefined' ? lastEstSacs : null, bassin: typeof lastEstBassin !== 'undefined' ? lastEstBassin : null,
     lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })) };
 }`;
 function numsOf(v) { return (String(v).replace(/[\s  ]/g, '').match(/\d+/g) || []).map(Number); }
@@ -4047,6 +4052,10 @@ function auditTime(sc, T) {
   if (sc.works.includes('hydrocurage')) {
     const vol = sc.pond * 10000 * sc.depth / 100;
     add(h, hours(vol, 'hydro'));
+    // Bassin de décantation à la pelle, quand la vase est stockée sur un terrain
+    if (sc.destH === 'sur-place' && ['pature', 'champ', 'bois', 'friche', 'autre'].includes(sc.stockHydro)) {
+      add(h, hours(vol * (T.hydrocurage?.bassin?.volumeFacteur ?? 1), 'bassin'));
+    }
     if (sc.destH === 'evacuation') add(h, rot(vol));
   }
   if (sc.works.includes('curage')) {

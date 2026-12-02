@@ -149,6 +149,7 @@ function simuRenderPrix() {
   const sc = simuRead();
   const works = sc.works.filter(w => SIMU_PRIX[w]);
   const sacSel = sc.stockHydro === 'sac' || sc.stockCurage === 'sac';
+  const bassinSel = sc.works.includes('hydrocurage') && ['pature', 'champ', 'bois', 'friche', 'autre'].includes(sc.stockHydro);
   const fld = (path, ha) => `<input type="number" inputmode="decimal" step="${ha ? '0.0001' : '1'}" min="0" value="${simuShow(simuGet(path), ha)}" data-price="${path}" data-ha="${ha ? 1 : 0}">`;
   const body = works.map(w => {
     const d = SIMU_PRIX[w];
@@ -163,8 +164,13 @@ function simuRenderPrix() {
     + `<div class="sm-prow"><span>Prix par sac <em>€ · ${simuTva(prof)}</em></span>${fld('export.sacFiltrant.prixSac.min')}<i>–</i>${fld('export.sacFiltrant.prixSac.max')}</div>`
     + `<div class="sm-prow one"><span>Longueur d'un sac plein <em>m</em></span>${fld('export.sacFiltrant.longueurM')}</div>`
     + `<div class="sm-prow one"><span>Circonférence d'un sac plein <em>m</em></span>${fld('export.sacFiltrant.circonferenceM')}</div>` : '';
+  const bassinBlock = bassinSel ? `<div class="sm-sub">Bassin de décantation (pelle)</div>`
+    + `<div class="sm-prow"><span>Mobilisation pelle <em>€ · tous profils</em></span>${fld('hydrocurage.bassin.mobilisation.min')}<i>–</i>${fld('hydrocurage.bassin.mobilisation.max')}</div>`
+    + `<div class="sm-prow"><span>Pelle et chauffeur <em>€/h · tous profils</em></span>${fld('hydrocurage.bassin.tauxPelleH.min')}<i>–</i>${fld('hydrocurage.bassin.tauxPelleH.max')}</div>`
+    + `<div class="sm-prow one"><span>Volume du bassin / vase <em>×</em></span>${fld('hydrocurage.bassin.volumeFacteur')}</div>` : '';
   box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · ${simuTva(prof)}</div>
     ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
+    ${bassinBlock}
     ${sacBlock}
     <div id="simu-prix-status"></div>`;
 }
@@ -233,6 +239,8 @@ function simuRead() {
   // Quand hydrocurage et curage sont cochés ensemble, l'estimation utilise les réglages du curage (comme dans l'outil)
   // « Sacs filtrants » = stockage sur place avec sacs : on le transmet à part
   const plain = v => (v === 'sac' ? 'sur-place' : v);
+  // Sur place = stockage sur un terrain (pâture par défaut) : le bassin de décantation s'ajoute
+  const stockHydroOf = v => (v === 'sac' ? 'sac' : v === 'sur-place' ? 'pature' : null);
   return {
     name: 'Simulation',
     profile: pick('s-profile') || 'particulier',
@@ -248,7 +256,7 @@ function simuRead() {
     profVase: val('cu-cm'), pctCurage: val('cu-pct'),
     destH: plain(both ? pick('s-destc') : pick('s-desth')) || 'sur-place',
     destC: plain(pick('s-destc')) || 'sur-place',
-    stockHydro: (both ? pick('s-destc') : pick('s-desth')) === 'sac' ? 'sac' : null,
+    stockHydro: stockHydroOf(both ? pick('s-destc') : pick('s-desth')),
     stockCurage: pick('s-destc') === 'sac' ? 'sac' : null,
   };
 }
@@ -300,7 +308,7 @@ function simuRateHtml(r, time, tva) {
 // Quel rendement sert à quel groupe de l'estimation
 const SIMU_RATE_GROUP = {
   faucSans: 'faucardage', faucRamassage: 'faucardage',
-  hydro: 'hydro', curage: 'curage', forestier: 'forestier',
+  hydro: 'hydro', curage: 'curage', forestier: 'forestier', bassin: 'hydro',
   broyageSans: 'roseaux', broyageRamassage: 'roseaux',
   enrochement: 'berges', palplanche: 'berges', gabion: 'berges', vegetal: 'berges', retalutage: 'berges',
 };
@@ -308,6 +316,13 @@ function simuRatesOfGroup(time, g) {
   const sub = {};
   Object.entries(time.rates || {}).forEach(([k, v]) => { if (SIMU_RATE_GROUP[k] === g) sub[k] = v; });
   return Object.keys(sub).length ? auditRatesTxt(sub) : '';
+}
+
+// Bassin de décantation : volume et heures de pelle, pour l'équipe
+function simuBassinHtml(r) {
+  if (!r.bassin) return '';
+  const f = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
+  return `<div class="sm-note" style="background:#f0fdf4;color:#14532d;">🕳️ Bassin de décantation (interne) : ≈ ${r.bassin.vB} m³ à creuser · ${f(r.bassin.hMin)} à ${f(r.bassin.hMax)} h de pelle</div>`;
 }
 
 // Sacs filtrants : nombre, capacité, tissu et coût, pour l'équipe (pas pour le client)
@@ -337,6 +352,7 @@ function simuResultHtml(r, time, sc) {
       ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}${['Gratuit', 'Sur devis'].includes(l.val) ? '' : ' ' + tva}</b></div>`).join('')}`).join('');
   return `
     ${simuSacsHtml(r, tva)}
+    ${simuBassinHtml(r)}
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
     <div class="sm-total">
       <div class="sm-lbl">Estimation</div>
