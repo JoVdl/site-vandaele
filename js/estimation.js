@@ -433,6 +433,8 @@ async function wzLocateAddress() {
     const feat = (await res.json()).features?.[0];
     if (feat) {
       const [lng, lat] = feat.geometry.coordinates;
+      selectedCoords = [lng, lat]; // position du chantier, pour le calcul du déplacement
+      computeEstimation();
       leafletMap.setView([lat, lng], 16);
       leafletMap.invalidateSize();
     }
