@@ -58,8 +58,9 @@ function simuBuild() {
       <div class="sm-title">Travaux</div>
       ${simuWork('faucardage', '🌿 Faucardage', true,
         simuPair('fa-ha', 'Surface', 'ha', 0, 5, 0.05, 1) +
-        '<div class="sm-sub">Export</div>' +
-        simuPills('s-fexp', [['sur-place', 'Sur place'], ['export-terrain', 'Mise en tas'], ['export-complet', 'Export complet']], 'sur-place') +
+        '<div class="sm-sub">Ramassage</div>' +
+        simuPills('s-ram', [['non', 'Sans ramassage'], ['oui', 'Avec ramassage (export complet)']], 'non') +
+        '<div class="fa-tas">' + simuPills('s-tas', [['non', 'Laisser sur place'], ['oui', 'Mettre en tas sur le terrain']], 'non') + '</div>' +
         '<label class="sm-check"><input type="checkbox" id="fa-jussie"><span>Présence de jussie</span></label>')}
       ${simuWork('forestier', '🌲 Broyage forestier', false,
         simuPair('bf-ha', 'Surface', 'ha', 0, 10, 0.1, 1) +
@@ -110,7 +111,7 @@ function simuRead() {
     acces: pick('s-acces') || 'moyen',
     km: on('s-km-on') ? val('s-km') : null,
     works,
-    faucHa: val('fa-ha'), fexp: pick('s-fexp') || 'sur-place', jussie: on('fa-jussie'), pct: 30,
+    faucHa: val('fa-ha'), fexp: pick('s-ram') === 'oui' ? 'export-complet' : (pick('s-tas') === 'oui' ? 'export-terrain' : 'sur-place'), jussie: on('fa-jussie'), pct: 30,
     forest: val('bf-ha'), dens: pick('s-dens') || 'moyenne',
     roseaux: val('br-ha'), sortie: pick('s-sortie') || 'broyage',
     lg: val('be-ml'), berge: document.getElementById('be-type')?.value || 'enrochement',
@@ -194,6 +195,7 @@ function simuOnInput(e) {
     other.forEach(o => { if (o !== el) o.value = el.value; });
   }
   if (el.id === 's-km-on') el.closest('.sm-check').nextElementSibling.hidden = !el.checked;
+  if (el.name === 's-ram') document.querySelector('.fa-tas').hidden = el.value === 'oui';
   if (el.id && el.id.startsWith('w-')) {
     const card = el.closest('.sm-work');
     card.classList.toggle('on', el.checked);
