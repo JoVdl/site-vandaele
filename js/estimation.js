@@ -919,6 +919,9 @@ function applyMapModeForTravaux() {
   }
   const btnBerges = document.getElementById('btn-draw-berges');
   if (btnBerges) btnBerges.style.display = state.travaux.has('berges') ? '' : 'none';
+  // Surface / périmètre du contour ne concernent que le plan d'eau
+  const surfRow = document.getElementById('surface')?.closest('.form-row');
+  if (surfRow) surfRow.hidden = kind !== 'pond';
   renderZoneButtons();
   window._zonesRefresh?.();
   if (kind === 'linear') window._setMapMode?.('berges');
