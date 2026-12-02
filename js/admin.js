@@ -1374,9 +1374,18 @@ function estimationGroupsHtml(lines) {
   }
   const order = [];
   lines.forEach(l => { if (!order.includes(l.group)) order.push(l.group); });
+  // Montant d'une ligne « 600 € – 1 500 € » (ou « Gratuit ») : fourchette min / max
+  const rangeOf = v => {
+    if (/Gratuit/i.test(v)) return [0, 0];
+    const n = (String(v).replace(/[\s\u00a0\u202f]/g, '').match(/\d+/g) || []).map(Number);
+    return n.length >= 2 ? [n[0], n[1]] : n.length ? [n[0], n[0]] : [0, 0];
+  };
+  const fmtEur = x => Math.round(x).toLocaleString('fr-FR') + ' €';
   return order.map(g => {
     const meta = ESTIM_GROUP_META[g] || { label: 'Travaux', color: '#6b7280' };
-    const rows = lines.filter(l => l.group === g).map(l => `
+    const gl = lines.filter(l => l.group === g);
+    const sub = gl.reduce((acc, l) => { const [a, b] = rangeOf(l.val); acc.min += a; acc.max += b; return acc; }, { min: 0, max: 0 });
+    const rows = gl.map(l => `
       <div class="result-line" style="display:flex;justify-content:space-between;gap:.8rem;padding:.3rem 0;border-bottom:1px solid var(--gray-100);font-size:.83rem;">
         <span style="color:var(--gray-600);">${esc(l.label)}</span>
         <span style="font-weight:600;color:var(--gray-800);white-space:nowrap;">${esc(l.val)}</span>
@@ -1384,6 +1393,10 @@ function estimationGroupsHtml(lines) {
     return `<div style="margin-bottom:.85rem;">
       <div style="font-weight:800;padding:.2rem 0 .2rem .6rem;margin-bottom:.3rem;border-left:4px solid ${meta.color};color:var(--gray-800);">${meta.label}</div>
       ${rows}
+      <div style="display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0 0;font-size:.85rem;">
+        <span style="font-weight:700;color:${meta.color};">Sous-total ${meta.label.replace(/^\S+\s/, '')}</span>
+        <span style="font-weight:800;color:var(--gray-800);white-space:nowrap;">${fmtEur(sub.min)} – ${fmtEur(sub.max)}</span>
+      </div>
     </div>`;
   }).join('');
 }
