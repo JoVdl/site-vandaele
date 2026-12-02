@@ -1299,7 +1299,7 @@ const EXPORT_DEF = {
   tauxHoraire: { min: 75, max: 95 },              // € HT / h, pelle et chauffeur
   coutRotation: { min: 150, max: 220 },           // € HT par rotation de camion (aller-retour, chargement exclu)
   depotM3: { min: 12, max: 20 },                  // € HT / m³ de dépôt en filière
-  sacFiltrant: { volumeParSacM3: 5, prixSac: { min: 0, max: 0 } }, // HYPOTHÈSE à valider : m³ de vase par sac ; prix € par sac (0 = sur devis)
+  sacFiltrant: { longueurM: 10, circonferenceM: 2.5, prixSac: { min: 0, max: 0 } }, // HYPOTHÈSE à valider : dimensions d'un sac plein ; prix € par sac (0 = sur devis)
 };
 function exportParams() {
   const e = TARIFS.export || {};
@@ -1330,7 +1330,15 @@ function accMod(t, acces) {
 let lastEstSacs = null;
 function sacsEstimate(volM3) {
   const sf = exportParams().sacFiltrant;
-  return { n: volM3 > 0 ? Math.ceil(volM3 / sf.volumeParSacM3) : 0, volM3: Math.round(volM3), prix: sf.prixSac };
+  const L = sf.longueurM, C = sf.circonferenceM;
+  const volParSac = C * C / (4 * Math.PI) * L;   // sac plein : section circulaire de circonférence C
+  const n = volM3 > 0 ? Math.ceil(volM3 / volParSac) : 0;
+  return {
+    n, volM3: Math.round(volM3), volParSac: Math.round(volParSac * 10) / 10,
+    capaciteM3: Math.round(n * volParSac), geotextileM2: Math.round(n * C * L),
+    longueurM: L, circonferenceM: C, prix: sf.prixSac,
+    cout: sf.prixSac.max > 0 ? { min: n * sf.prixSac.min, max: n * sf.prixSac.max } : null,
+  };
 }
 
 function computeEstimation() {
@@ -1385,8 +1393,8 @@ function computeEstimation() {
       if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
         const sa = sacsEstimate(vol);
         lastEstSacs = Object.assign(lastEstSacs || {}, { hydro: sa });
-        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.prix.max > 0 ? fmtRange(sa.n * sa.prix.min, sa.n * sa.prix.max) : 'Sur devis' });
-        if (sa.prix.max > 0) { totalMin += sa.n * sa.prix.min; totalMax += sa.n * sa.prix.max; }
+        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? fmtRange(sa.cout.min, sa.cout.max) : 'Sur devis' });
+        if (sa.cout) { totalMin += sa.cout.min; totalMax += sa.cout.max; }
       }
     }
   }
@@ -1419,8 +1427,8 @@ function computeEstimation() {
     if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac') {
       const sa = sacsEstimate(volM3);
       lastEstSacs = Object.assign(lastEstSacs || {}, { curage: sa });
-      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.prix.max > 0 ? fmtRange(sa.n * sa.prix.min, sa.n * sa.prix.max) : 'Sur devis' });
-      if (sa.prix.max > 0) { totalMin += sa.n * sa.prix.min; totalMax += sa.n * sa.prix.max; }
+      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? fmtRange(sa.cout.min, sa.cout.max) : 'Sur devis' });
+      if (sa.cout) { totalMin += sa.cout.min; totalMax += sa.cout.max; }
     }
   }
 

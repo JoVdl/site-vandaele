@@ -262,7 +262,7 @@ const TARIFS_DEFAULTS = {
     tauxHoraire: { min: 75, max: 95 },
     coutRotation: { min: 150, max: 220 },
     depotM3: { min: 12, max: 20 },
-    sacFiltrant: { volumeParSacM3: 5, prixSac: { min: 0, max: 0 } },
+    sacFiltrant: { longueurM: 10, circonferenceM: 2.5, prixSac: { min: 0, max: 0 } },
   },
   hydrocurage: {
     mobilisation:  { min: 800,  max: 2000 },
@@ -510,7 +510,8 @@ async function loadTarifsPanel() {
         base('export.tauxHoraire', 'Pelle et chauffeur', '€/h', t.export?.tauxHoraire) +
         base('export.coutRotation', 'Camion (par rotation)', '€', t.export?.coutRotation) +
         base('export.depotM3', 'Dépôt en filière', '€/m³', t.export?.depotM3) +
-        `<div class="tg-row"><span class="tg-label">Sac filtrant : volume de vase par sac <span class="tg-unit">m³</span></span><input type="number" step="0.5" min="0" data-field="export.sacFiltrant.volumeParSacM3" value="${t.export?.sacFiltrant?.volumeParSacM3 ?? 5}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Sac filtrant : longueur d'un sac plein <span class="tg-unit">m</span></span><input type="number" step="0.5" min="0" data-field="export.sacFiltrant.longueurM" value="${t.export?.sacFiltrant?.longueurM ?? 10}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Sac filtrant : circonférence d'un sac plein <span class="tg-unit">m</span></span><input type="number" step="0.1" min="0" data-field="export.sacFiltrant.circonferenceM" value="${t.export?.sacFiltrant?.circonferenceM ?? 2.5}"></div>` +
         base('export.sacFiltrant.prixSac', 'Sac filtrant : prix par sac (0 = sur devis)', '€/sac', t.export?.sacFiltrant?.prixSac)
       )}
       ${card('💧 Hydrocurage',

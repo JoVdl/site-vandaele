@@ -146,7 +146,9 @@ function simuRenderPrix() {
   const box = document.getElementById('simu-prix');
   if (!box) return;
   const prof = document.querySelector('input[name="s-profile"]:checked')?.value || 'particulier';
-  const works = simuRead().works.filter(w => SIMU_PRIX[w]);
+  const sc = simuRead();
+  const works = sc.works.filter(w => SIMU_PRIX[w]);
+  const sacSel = sc.stockHydro === 'sac' || sc.stockCurage === 'sac';
   const fld = (path, ha) => `<input type="number" inputmode="decimal" step="${ha ? '0.0001' : '1'}" min="0" value="${simuShow(simuGet(path), ha)}" data-price="${path}" data-ha="${ha ? 1 : 0}">`;
   const body = works.map(w => {
     const d = SIMU_PRIX[w];
@@ -157,8 +159,13 @@ function simuRenderPrix() {
       rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? simuModDefaut(w, k)}" data-price="${w}.${k}" data-ha="0"></div>`));
     return `<div class="sm-sub">${d.label}</div>${rows.join('')}`;
   }).join('');
+  const sacBlock = sacSel ? `<div class="sm-sub">Sacs filtrants</div>`
+    + `<div class="sm-prow"><span>Prix par sac <em>€ · ${simuTva(prof)}</em></span>${fld('export.sacFiltrant.prixSac.min')}<i>–</i>${fld('export.sacFiltrant.prixSac.max')}</div>`
+    + `<div class="sm-prow one"><span>Longueur d'un sac plein <em>m</em></span>${fld('export.sacFiltrant.longueurM')}</div>`
+    + `<div class="sm-prow one"><span>Circonférence d'un sac plein <em>m</em></span>${fld('export.sacFiltrant.circonferenceM')}</div>` : '';
   box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · ${simuTva(prof)}</div>
     ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
+    ${sacBlock}
     <div id="simu-prix-status"></div>`;
 }
 // Modification d'un prix : moteur mis à jour tout de suite, enregistrement différé dans la grille
@@ -303,11 +310,16 @@ function simuRatesOfGroup(time, g) {
   return Object.keys(sub).length ? auditRatesTxt(sub) : '';
 }
 
-// Quantité de sacs filtrants : pour l'équipe, pas pour le client
-function simuSacsHtml(r) {
+// Sacs filtrants : nombre, capacité, tissu et coût, pour l'équipe (pas pour le client)
+function simuSacsHtml(r, tva) {
   if (!r.sacs) return '';
-  const parts = Object.entries(r.sacs).map(([k, v]) => `${v.n} sac${v.n > 1 ? 's' : ''} (≈ ${v.volM3} m³ de vase, ${k === 'hydro' ? 'hydrocurage' : 'curage'})`);
-  return parts.length ? `<div class="sm-note" style="background:#f0fdf4;color:#14532d;">🧵 Sacs filtrants à prévoir (interne) : ${esc(parts.join(' · '))}</div>` : '';
+  const parts = Object.entries(r.sacs).map(([k, v]) => {
+    const quoi = k === 'hydro' ? 'Hydrocurage' : 'Curage';
+    const cout = v.cout ? `${auditEur(v.cout.min)} – ${auditEur(v.cout.max)} ${tva}` : 'sur devis';
+    return `<div style="margin-top:.25rem;"><strong>${quoi}</strong> : ${v.n} sac${v.n > 1 ? 's' : ''} de ${v.longueurM} m × ${v.circonferenceM} m (≈ ${v.volParSac} m³ chacun)<br>
+      Capacité : ${v.capaciteM3} m³ pour ${v.volM3} m³ de vase · Tissu : ≈ ${v.geotextileM2} m² · Coût : ${cout}</div>`;
+  });
+  return parts.length ? `<div class="sm-note" style="background:#f0fdf4;color:#14532d;"><div style="font-weight:700;">🧵 Sacs filtrants à prévoir (interne)</div>${parts.join('')}</div>` : '';
 }
 
 function simuResultHtml(r, time, sc) {
@@ -324,7 +336,7 @@ function simuResultHtml(r, time, sc) {
       ${simuRatesOfGroup(time, g) ? `<div class="sm-grp-rate">Rendement : ${esc(simuRatesOfGroup(time, g))}</div>` : ''}
       ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}${['Gratuit', 'Sur devis'].includes(l.val) ? '' : ' ' + tva}</b></div>`).join('')}`).join('');
   return `
-    ${simuSacsHtml(r)}
+    ${simuSacsHtml(r, tva)}
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
     <div class="sm-total">
       <div class="sm-lbl">Estimation</div>
@@ -362,7 +374,7 @@ function simuOnInput(e) {
   }
   if (el.id === 's-km-on') el.closest('.sm-check').nextElementSibling.hidden = !el.checked;
   if (el.name === 's-ram') document.querySelector('.fa-dest').hidden = el.value === 'non';
-  if (el.name === 's-profile' || (el.id && el.id.startsWith('w-'))) simuRenderPrix();
+  if (el.name === 's-profile' || el.name === 's-desth' || el.name === 's-destc' || (el.id && el.id.startsWith('w-'))) simuRenderPrix();
   if (el.id && el.id.startsWith('w-')) {
     const card = el.closest('.sm-work');
     card.classList.toggle('on', el.checked);
