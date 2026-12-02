@@ -34,8 +34,18 @@ const loginScreen = document.getElementById('login-screen');
 const dashboard   = document.getElementById('dashboard');
 const detailPane  = document.getElementById('detail-pane');
 
+// Identifiant (UID) du seul compte autorisé à utiliser l'admin : Firebase Console > Authentication > Users
+const ADMIN_UID = 'VOTRE_UID_ADMIN';
+
 auth.onAuthStateChanged(user => {
   document.body.style.visibility = 'visible';
+  if (user && user.uid !== ADMIN_UID) {
+    // Compte connecté mais non autorisé : on le déconnecte et on le signale
+    auth.signOut();
+    const err = document.getElementById('login-error');
+    if (err) { err.textContent = 'Ce compte n’a pas accès à l’administration.'; err.hidden = false; }
+    return;
+  }
   if (user) {
     loginScreen.hidden = true;
     dashboard.hidden   = false;

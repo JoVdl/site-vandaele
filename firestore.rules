@@ -8,10 +8,18 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Seul le compte admin peut lire, modifier ou supprimer. Tout autre compte Firebase est refusé.
+    // Remplacer VOTRE_UID_ADMIN par l'identifiant du compte admin :
+    // Firebase Console > Authentication > Users > colonne « Identifiant utilisateur ».
+    function estAdmin() {
+      return request.auth != null && request.auth.uid == 'VOTRE_UID_ADMIN';
+    }
+
     // Tarifs partagés avec l'outil d'estimation
     match /config/{doc} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if estAdmin();
     }
 
     // Mesure d'audience (js/stats.js) : le site ajoute une ligne par page vue.
@@ -36,7 +44,7 @@ service cloud.firestore {
         && (!('systeme' in request.resource.data) || (request.resource.data.systeme is string && request.resource.data.systeme.size() <= 20))
         && (!('ecran' in request.resource.data) || (request.resource.data.ecran is string && request.resource.data.ecran.size() <= 20))
         && (!('defilement' in request.resource.data) || (request.resource.data.defilement is int && request.resource.data.defilement >= 0 && request.resource.data.defilement <= 100));
-      allow read, update, delete: if request.auth != null;
+      allow read, update, delete: if estAdmin();
     }
 
     match /demandes/{demandeId} {
@@ -45,10 +53,10 @@ service cloud.firestore {
       allow create: if true;
 
       // Seuls les utilisateurs connectés (admin) peuvent lire et modifier
-      allow read, update: if request.auth != null;
+      allow read, update: if estAdmin();
 
       // Seul l'admin connecté peut supprimer
-      allow delete: if request.auth != null;
+      allow delete: if estAdmin();
     }
 
     match /abandons/{sessionId} {
@@ -58,17 +66,17 @@ service cloud.firestore {
       allow update: if true;
 
       // Seul l'admin peut lire et supprimer
-      allow read, delete: if request.auth != null;
+      allow read, delete: if estAdmin();
     }
 
     // Portfolio chantiers géré depuis l'admin
     match /realisations/{realId} {
-      allow read, write, delete: if request.auth != null;
+      allow read, write, delete: if estAdmin();
     }
 
     // Mails clients synchronisés depuis la boîte Orange (écrits par la routine)
     match /emails-contacts/{mailId} {
-      allow read, update, delete: if request.auth != null;
+      allow read, update, delete: if estAdmin();
     }
   }
 }
@@ -91,6 +99,13 @@ service cloud.firestore {
 // 5. Créer votre compte admin :
 //    Authentication > Users > Ajouter un utilisateur
 //    → Entrez votre email + mot de passe
+//    → Copier l'identifiant utilisateur (UID) et le mettre à la place de VOTRE_UID_ADMIN
+//      ci-dessus, et dans js/admin.js (constante ADMIN_UID)
+//
+// 5 bis. Interdire la création de comptes par les visiteurs :
+//    Authentication > Settings > User actions > désactiver la création de comptes
+//    (sinon n'importe qui peut créer un compte et ce compte passe les règles
+//    s'il n'était pas filtré par UID)
 //
 // 6. Récupérer la config Firebase :
 //    Paramètres du projet (⚙️) > Vos applications > Ajouter une application Web
