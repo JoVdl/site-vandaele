@@ -322,6 +322,9 @@ document.getElementById('btn-tarifs')?.addEventListener('click', () => {
 // ── Tarifs : état (valeurs enregistrées, modifications non enregistrées) ──
 let tarifsBase = null;   // dernières valeurs enregistrées (fusionnées avec les défauts)
 let tarifsDirty = false; // modifications non enregistrées dans le panneau
+let tarifsEditSeq = 0;   // compteur des modifications (détecte une frappe pendant une sauvegarde)
+let tarifsSaveTimer = null;
+let tarifsSaving = false;
 const isPlainObj = x => x && typeof x === 'object' && !Array.isArray(x);
 const cloneJson = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 // Fusion profonde : les valeurs de b remplacent celles de a ; les clés absentes de b viennent de a
@@ -334,7 +337,23 @@ function deepMerge(a, b) {
 }
 function markTarifsDirty() {
   tarifsDirty = true;
+  tarifsEditSeq++;
   document.getElementById('tarifs-dirty')?.removeAttribute('hidden');
+}
+// Enregistrement automatique : 0,9 s après la dernière modification
+function scheduleTarifsSave() {
+  clearTimeout(tarifsSaveTimer);
+  tarifsSaveTimer = setTimeout(() => saveTarifs({ auto: true }), 900);
+}
+// Met à jour le formulaire pour les champs changés ailleurs (audit), sans toucher aux autres saisies
+function refreshTarifFields(nested, paths) {
+  const panel = document.getElementById('tarifs-panel');
+  if (!panel || panel.hidden) return;
+  panel.querySelectorAll('[data-field]').forEach(input => {
+    if (!paths.has(input.dataset.field)) return;
+    const v = tarifFieldValue(input, nested);
+    if (v !== undefined) input.value = v;
+  });
 }
 function clearTarifsDirty() {
   tarifsDirty = false;
@@ -433,7 +452,7 @@ async function loadTarifsPanel() {
   // helpers to get per-client value safely
   const tc = (svc, client) => (t[svc]?.[client]) ?? (TARIFS_DEFAULTS[svc]?.[client]) ?? {};
 
-  const card = (title, shared, tabsFn) => `
+  const card = (title, shared, tabsFn = '') => `
     <div class="tg-card">
       <div class="tg-title">${title}</div>
       ${shared}
@@ -542,9 +561,9 @@ async function loadTarifsPanel() {
       <div id="audit-results" style="margin-top:.75rem;"></div>
     </div>`;
 
-  document.getElementById('btn-tarifs-save')?.addEventListener('click', saveTarifs);
+  document.getElementById('btn-tarifs-save')?.addEventListener('click', () => saveTarifs());
   document.getElementById('btn-audit-run')?.addEventListener('click', runAudit);
-  panel.oninput = panel.onchange = e => { if (e.target?.dataset?.field) markTarifsDirty(); };
+  panel.oninput = panel.onchange = e => { if (e.target?.dataset?.field) { markTarifsDirty(); scheduleTarifsSave(); } };
   panel.querySelectorAll('.rdx-row').forEach(row => {
     const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax'), hidden = row.querySelector('.rd-mode');
     mn?.addEventListener('input', () => { if (mx && !(parseFloat(mx.value) > 0)) mx.value = mn.value; syncRdxRow(row); });
@@ -553,6 +572,7 @@ async function loadTarifsPanel() {
       if (hidden) hidden.value = btn.dataset.mode;
       syncRdxRow(row);
       markTarifsDirty();
+      scheduleTarifsSave();
     }));
   });
 
@@ -586,6 +606,7 @@ async function loadTarifsPanel() {
         : Math.round(newVal);
     });
     markTarifsDirty();
+    scheduleTarifsSave();
   });
 
   // Réinitialiser : revient aux valeurs enregistrées (pas aux valeurs par défaut du code)
@@ -596,11 +617,23 @@ async function loadTarifsPanel() {
   });
 }
 
-async function saveTarifs() {
+async function saveTarifs(opts = {}) {
+  const auto   = !!opts.auto;
+  const panel  = document.getElementById('tarifs-panel');
+  const btn    = document.getElementById('btn-tarifs-save');
+  const status = document.getElementById('tarifs-status');
+  if (tarifsSaving) { scheduleTarifsSave(); return; }
+
+  // Un champ vide ne doit jamais être enregistré comme 0
+  if ([...panel.querySelectorAll('input[type="number"][data-field]')].some(i => i.value.trim() === '')) {
+    status.className = auto ? 'tarifs-status' : 'tarifs-status err';
+    status.textContent = auto ? 'Champ vide : enregistrement en attente…' : 'Un champ est vide : remplis-le avant d\'enregistrer.';
+    return;
+  }
+
+  const seq = tarifsEditSeq;
   // Base : valeurs enregistrées + défauts pour les clés absentes ; les champs du panneau écrasent
   const tarifs = deepMerge(TARIFS_DEFAULTS, tarifsBase || {});
-  const panel  = document.getElementById('tarifs-panel');
-
   panel.querySelectorAll('[data-field]').forEach(input => {
     const keys = input.dataset.field.split('.');
     let value;
@@ -618,25 +651,27 @@ async function saveTarifs() {
     obj[keys[keys.length - 1]] = value;
   });
 
-  const btn    = document.getElementById('btn-tarifs-save');
-  const status = document.getElementById('tarifs-status');
+  tarifsSaving = true;
   btn.disabled    = true;
   btn.textContent = 'Sauvegarde…';
   status.className = 'tarifs-status';
-  status.textContent = '';
+  status.textContent = auto ? 'Enregistrement…' : '';
 
   try {
     await db.collection('config').doc('tarifs').set(tarifs, { merge: true });
     tarifsBase = deepMerge(tarifs, {});
-    clearTarifsDirty();
-    status.textContent = '✓ Tarifs sauvegardés. Ils s\'appliquent aux nouvelles estimations immédiatement.';
+    if (tarifsEditSeq === seq) clearTarifsDirty();
+    status.textContent = '✓ Enregistré' + (auto ? ' automatiquement' : '') + ' · les nouvelles estimations utilisent ces tarifs.';
   } catch (err) {
     status.className   = 'tarifs-status err';
     status.textContent = 'Erreur : ' + err.message;
+  } finally {
+    tarifsSaving = false;
+    btn.disabled    = false;
+    btn.textContent = '💾 Sauvegarder';
   }
-
-  btn.disabled    = false;
-  btn.textContent = '💾 Sauvegarder';
+  // Modifié pendant l'envoi : on renvoie
+  if (tarifsEditSeq !== seq) scheduleTarifsSave();
 }
 
 // ── STATS ────────────────────────────────────────────────────
@@ -4063,6 +4098,15 @@ async function applyAuditProposals() {
   const status = document.getElementById('audit-status');
   try {
     await db.collection('config').doc('tarifs').update(update);
+    // Met aussi à jour le formulaire et la base locale, sinon l'enregistrement suivant écraserait l'audit
+    const nested = {};
+    Object.keys(update).forEach(path => {
+      const ks = path.split('.'); let o = nested;
+      ks.slice(0, -1).forEach(k => { if (!isPlainObj(o[k])) o[k] = {}; o = o[k]; });
+      o[ks[ks.length - 1]] = update[path];
+    });
+    tarifsBase = deepMerge(tarifsBase || {}, nested);
+    refreshTarifFields(nested, new Set(Object.keys(update)));
     status.textContent = `✓ ${chosen.length} proposition(s) enregistrée(s) dans la base de tarifs. Les prochaines estimations les utilisent.`;
     document.getElementById('audit-results').innerHTML = '';
   } catch (err) {
