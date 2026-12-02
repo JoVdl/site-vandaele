@@ -1623,11 +1623,12 @@
                 </div>
               </div>
               <div class="form-group">
-                <label class="radio-option">
-                  <input type="checkbox" id="avec-ramassage" />
-                  <span>Avec ramassage et export des roseaux broyés <em style="color:var(--gray-500); font-weight:400;">(+60 à 80 % du coût)</em></span>
-                </label>
-                <p class="form-hint">Sans ramassage : les roseaux broyés restent sur place et se décomposent. Avec ramassage : export complet par nos soins.</p>
+                <label>Que devient le roseau ?</label>
+                <div class="radio-group">
+                  <label class="radio-option"><input type="radio" name="sortie-roseaux" value="broyage" checked /> <span>Broyage seul : la matière reste sur place</span></label>
+                  <label class="radio-option"><input type="radio" name="sortie-roseaux" value="tas" /> <span>Fauche avec ramassage et mise en tas à proximité</span></label>
+                  <label class="radio-option"><input type="radio" name="sortie-roseaux" value="export" /> <span>Fauche avec ramassage, mise en tas, puis export total de la zone</span></label>
+                </div>
               </div>
             </div>
 
@@ -1983,7 +1984,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=29"></script>
+<script src="js/estimation.js?v=30"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>

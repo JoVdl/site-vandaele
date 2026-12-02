@@ -194,7 +194,7 @@ const TARIFS_DEFAULTS = {
     mobilisation:  { min: 500,  max: 1200 },
     moyen:         30,
     difficile:     60,
-    ramassage:     80,
+    ramassage:     60,
     particulier:   { base: { min: 500, max: 800 } },
     professionnel: { base: { min: 500, max: 800 } },
     collectivite:  { base: { min: 550, max: 880 } },
@@ -349,7 +349,8 @@ async function loadTarifsPanel() {
       )}
       ${card('🌾 Broyage roseaux',
         base('broyage-roseaux.mobilisation', '🚛 Mobilisation bateau', '€', t['broyage-roseaux'].mobilisation) +
-        mod('broyage-roseaux.ramassage', 'Avec ramassage',  t['broyage-roseaux'].ramassage ?? 80) +
+        mod('broyage-roseaux.ramassage', 'Fauche, ramassage et mise en tas', t['broyage-roseaux'].ramassage ?? 60) +
+        mod('broyage-roseaux.exportTotal', 'Export total de la zone', t['broyage-roseaux'].exportTotal ?? 100) +
         mod('broyage-roseaux.moyen',     'Accès moyen',     t['broyage-roseaux'].moyen     ?? 30) +
         mod('broyage-roseaux.difficile', 'Accès difficile', t['broyage-roseaux'].difficile ?? 60),
         tabs('broyage-roseaux', (svc, cl) =>
@@ -876,7 +877,7 @@ function renderDetailPane(d) {
     }
     if (details['broyage-roseaux']) {
       detailRows += drow('Broyage roseaux', `${details['broyage-roseaux'].surface_ha} ha`);
-      detailRows += drow('Avec ramassage', details['broyage-roseaux'].avec_ramassage ? 'Oui' : 'Non');
+      detailRows += drow('Devenir des roseaux', ({ broyage: 'Broyage seul, sur place', tas: 'Fauche, ramassage et mise en tas', export: 'Fauche, ramassage, mise en tas et export total' })[details['broyage-roseaux'].devenir] || (details['broyage-roseaux'].avec_ramassage ? 'Avec ramassage' : 'Broyage seul'));
     }
 
     contentHtml = `

@@ -78,7 +78,8 @@ let TARIFS = {
     mobilisation:  { min: 500,  max: 1200 },
     moyen:         30,
     difficile:     60,
-    ramassage:     80,
+    ramassage:     60,  // fauche avec ramassage et mise en tas à proximité (%) — à confirmer
+    exportTotal:   100, // fauche, ramassage, mise en tas puis export total de la zone (%) — à confirmer
     particulier:   { base: { min: 500, max: 800 } },
     professionnel: { base: { min: 500, max: 800 } },
     collectivite:  { base: { min: 550, max: 880 } },
@@ -194,6 +195,7 @@ const state = {
   // Broyage roseaux
   surfBroyageRoseaux: 1.0,
   avecRamassage: false,
+  sortieRoseaux: 'broyage', // broyage | tas | export
   // Profil client
   typeClient: 'particulier',
   // Zone de travaux
@@ -978,8 +980,9 @@ document.querySelectorAll('input[name="densite-broyage"]').forEach(r => {
   r.addEventListener('change', () => { state.densiteBroyage = r.value; computeEstimation(); });
 });
 
-const ramassageEl = document.getElementById('avec-ramassage');
-if (ramassageEl) ramassageEl.addEventListener('change', () => { state.avecRamassage = ramassageEl.checked; computeEstimation(); });
+document.querySelectorAll('input[name="sortie-roseaux"]').forEach(r => {
+  r.addEventListener('change', () => { state.sortieRoseaux = r.value; state.avecRamassage = r.value !== 'broyage'; computeEstimation(); });
+});
 
 // ── CALCUL ESTIMATION ─────────────────────────────────────────
 function accMod(t, acces) {
@@ -1111,11 +1114,13 @@ function computeEstimation() {
     const tc = tc_('broyage-roseaux');
     addMobi(t);
     const surf = state.surfBroyageRoseaux;
-    const m = accMod(t, acces) * (state.avecRamassage ? (1 + (t.ramassage || 0) / 100) : 1);
+    const sortie = state.sortieRoseaux;
+    const pct = sortie === 'export' ? (t.exportTotal ?? 100) : sortie === 'tas' ? (t.ramassage ?? 60) : 0;
+    const m = accMod(t, acces) * (1 + pct / 100);
     const cMin = surf * tc.base.min * m;
     const cMax = surf * tc.base.max * m;
     totalMin += cMin; totalMax += cMax;
-    const label = state.avecRamassage ? 'Roseaux + ramassage' : 'Broyage roseaux';
+    const label = sortie === 'export' ? 'Roseaux fauchés, ramassage et export total' : sortie === 'tas' ? 'Roseaux fauchés, ramassage et mise en tas' : 'Broyage roseaux';
     lines.push({ label: `${label} (${surf.toLocaleString('fr')} ha)`, val: fmtRange(cMin, cMax) });
   }
 
@@ -2024,7 +2029,7 @@ function buildDetails() {
   if (state.travaux.has('broyage-forestier'))
     d['broyage-forestier'] = { surface_ha: state.surfBroyageForestier, densite: state.densiteBroyage };
   if (state.travaux.has('broyage-roseaux'))
-    d['broyage-roseaux'] = { surface_ha: state.surfBroyageRoseaux, avec_ramassage: state.avecRamassage };
+    d['broyage-roseaux'] = { surface_ha: state.surfBroyageRoseaux, avec_ramassage: state.avecRamassage, devenir: state.sortieRoseaux };
   if (state.demandeAccompagnement) d.demandeAccompagnement = true;
   return d;
 }
@@ -2196,7 +2201,7 @@ async function submitEstimation(recontact) {
     } : {}),
     ...(state.travaux.has('broyage-roseaux') ? {
       'Broyage roseaux – surface (ha)':    state.surfBroyageRoseaux,
-      'Broyage roseaux – avec ramassage':  state.avecRamassage ? 'Oui' : 'Non',
+      'Broyage roseaux – devenir des roseaux': ({ broyage: 'Broyage seul, sur place', tas: 'Fauche, ramassage et mise en tas', export: 'Fauche, ramassage, mise en tas et export total' })[state.sortieRoseaux] || state.sortieRoseaux,
     } : {}),
     ...(state.infosSup ? { 'Informations complémentaires': state.infosSup } : {}),
   };
