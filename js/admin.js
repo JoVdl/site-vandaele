@@ -149,6 +149,16 @@ function stopListener() {
 
 // ── GRILLE TARIFAIRE ─────────────────────────────────────────
 const TARIFS_DEFAULTS = {
+  temps: {
+    heuresJour: 8,
+    faucardageHaJour: 0.4,
+    forestierHaJour: 0.6,
+    roseauxHaJour: 0.8,
+    bergesMlH: { enrochement: 6, palplanche: 5, gabion: 6, vegetal: 8, retalutage: 12, conseil: 6 },
+    hydroM3Jour: 150,
+    curageM3Jour: 100,
+    rotationH: 1.5,
+  },
   export: {
     volumeParHa: { roseaux: 80, faucardage: 60 },
     camionM3: 20,
@@ -308,6 +318,20 @@ async function loadTarifsPanel() {
     </div>
 
     <div class="tarifs-grid">
+      ${card('⏱ Temps de travail',
+        `<div class="tg-row"><span class="tg-label">Heures de travail par jour <span class="tg-unit">h</span></span><input type="number" class="tg-input" data-field="temps.heuresJour" value="${t.temps?.heuresJour ?? 8}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Faucardage <span class="tg-unit">ha/jour</span></span><input type="number" step="0.1" class="tg-input" data-field="temps.faucardageHaJour" value="${t.temps?.faucardageHaJour ?? 0.4}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Broyage forestier <span class="tg-unit">ha/jour</span></span><input type="number" step="0.1" class="tg-input" data-field="temps.forestierHaJour" value="${t.temps?.forestierHaJour ?? 0.6}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Broyage roseaux <span class="tg-unit">ha/jour</span></span><input type="number" step="0.1" class="tg-input" data-field="temps.roseauxHaJour" value="${t.temps?.roseauxHaJour ?? 0.8}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Berges enrochement <span class="tg-unit">ml/h</span></span><input type="number" class="tg-input" data-field="temps.bergesMlH.enrochement" value="${t.temps?.bergesMlH?.enrochement ?? 6}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Berges palplanches <span class="tg-unit">ml/h</span></span><input type="number" class="tg-input" data-field="temps.bergesMlH.palplanche" value="${t.temps?.bergesMlH?.palplanche ?? 5}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Berges gabions <span class="tg-unit">ml/h</span></span><input type="number" class="tg-input" data-field="temps.bergesMlH.gabion" value="${t.temps?.bergesMlH?.gabion ?? 6}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Berges génie végétal <span class="tg-unit">ml/h</span></span><input type="number" class="tg-input" data-field="temps.bergesMlH.vegetal" value="${t.temps?.bergesMlH?.vegetal ?? 8}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Berges reprofilage <span class="tg-unit">ml/h</span></span><input type="number" class="tg-input" data-field="temps.bergesMlH.retalutage" value="${t.temps?.bergesMlH?.retalutage ?? 12}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Hydrocurage <span class="tg-unit">m³/jour</span></span><input type="number" class="tg-input" data-field="temps.hydroM3Jour" value="${t.temps?.hydroM3Jour ?? 150}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Curage mécanique <span class="tg-unit">m³/jour</span></span><input type="number" class="tg-input" data-field="temps.curageM3Jour" value="${t.temps?.curageM3Jour ?? 100}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Un aller-retour de camion <span class="tg-unit">h</span></span><input type="number" step="0.1" class="tg-input" data-field="temps.rotationH" value="${t.temps?.rotationH ?? 1.5}"></div>`
+      )}
       ${card('🚚 Export des matières',
         `<div class="tg-row"><span class="tg-label">Volume foisonné faucardage <span class="tg-unit">m³/ha</span></span><input type="number" class="tg-input" data-field="export.volumeParHa.faucardage" value="${t.export?.volumeParHa?.faucardage ?? 60}"></div>` +
         `<div class="tg-row"><span class="tg-label">Volume foisonné roseaux <span class="tg-unit">m³/ha</span></span><input type="number" class="tg-input" data-field="export.volumeParHa.roseaux" value="${t.export?.volumeParHa?.roseaux ?? 80}"></div>` +
@@ -3754,6 +3778,40 @@ function auditLeaves(obj, prefix, out) {
   return out;
 }
 // Propositions : prix professionnels HT = prix particulier ÷ 1,2, là où les deux sont identiques
+// Temps de travail d'un cas : heures sur le chantier, puis jours selon la journée de travail
+function auditTime(sc, T) {
+  const tp = Object.assign({}, TARIFS_DEFAULTS.temps, T.temps || {}, { bergesMlH: Object.assign({}, TARIFS_DEFAULTS.temps.bergesMlH, (T.temps || {}).bergesMlH || {}) });
+  const ex = Object.assign({}, TARIFS_DEFAULTS.export, T.export || {}, { volumeParHa: Object.assign({}, TARIFS_DEFAULTS.export.volumeParHa, (T.export || {}).volumeParHa || {}) });
+  const manut = ex.tauxManutentionM3H, camion = ex.camionM3, j = tp.heuresJour || 8;
+  const rot = m3 => Math.ceil(m3 / camion) * tp.rotationH;
+  let h = 0;
+  const fauc = sc.faucHa;
+  if (sc.works.includes('faucardage')) {
+    h += fauc / tp.faucardageHaJour * j;
+    const vol = fauc * ex.volumeParHa.faucardage;
+    if (sc.fexp === 'export-terrain') h += vol / manut;
+    if (sc.fexp === 'export-complet') h += vol / manut + rot(vol);
+  }
+  if (sc.works.includes('broyage-forestier')) h += sc.forest / tp.forestierHaJour * j;
+  if (sc.works.includes('broyage-roseaux')) {
+    h += sc.roseaux / tp.roseauxHaJour * j;
+    const vol = sc.roseaux * ex.volumeParHa.roseaux;
+    if (sc.sortie === 'tas' || sc.sortie === 'export') h += vol / manut;
+    if (sc.sortie === 'export') h += rot(vol);
+  }
+  if (sc.works.includes('berges')) h += sc.lg / (tp.bergesMlH[sc.berge] || tp.bergesMlH.enrochement);
+  if (sc.works.includes('hydrocurage')) {
+    const vol = sc.pond * 10000 * sc.depth / 100;
+    h += vol / tp.hydroM3Jour * j;
+    if (sc.destH === 'evacuation') h += rot(vol);
+  }
+  if (sc.works.includes('curage')) {
+    const vol = sc.pond * 10000 * 0.5;
+    h += vol / tp.curageM3Jour * j;
+    if (sc.destC === 'evacuation' || sc.destC === 'valorisation') h += rot(vol);
+  }
+  return { heures: h, jours: h / j, heuresJour: j };
+}
 function auditProposals(T) {
   const props = [];
   Object.keys(T).forEach(svc => {
@@ -3788,6 +3846,7 @@ async function runAudit() {
     const results = scen.map(sc => { try { return run(sc); } catch (e) { return { name: sc.name, profile: sc.profile, error: String(e) }; } });
     const T = JSON.parse(JSON.stringify(w.eval('TARIFS')));
     const props = auditProposals(T);
+    results.forEach((r, i) => { if (!r.error) r.time = auditTime(scen[i], T); });
     const alerts = [];
     const zeros = results.filter(r => r.lines && r.lines.some(l => /Gratuit/.test(l.val) && !/Diagnostic/.test(l.label)));
     if (zeros.length) alerts.push(`${zeros.length} scénario(s) avec une ligne gratuite (à vérifier).`);
@@ -3836,6 +3895,7 @@ const AUDIT_FAM = [
 const AUDIT_PROF_LABEL = { particulier: 'Particulier', professionnel: 'Professionnel', collectivite: 'Collectivité', association: 'Association' };
 const famOf = n => AUDIT_FAM.find(f => f.test(n)) || { key: 'autre', label: 'Autre', color: '#6b7280' };
 function auditEur(x) { return Math.round(x).toLocaleString('fr-FR') + ' €'; }
+function fmtAuditH(h) { return h >= 10 ? Math.round(h) + ' h' : (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; }
 function renderAuditView(results, props, alerts) {
   const ok = results.filter(r => !r.error);
   const famMax = {};
@@ -3852,6 +3912,7 @@ function renderAuditView(results, props, alerts) {
       <div class="au-top"><b>${esc(r.name)}</b><span class="au-prof">${AUDIT_PROF_LABEL[r.profile] || r.profile}</span></div>
       <div class="au-track"><div class="au-range" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;"></div></div>
       <div class="au-amt">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)}</div>
+      ${r.time ? `<div class="au-time">⏱ ${fmtAuditH(r.time.heures)} · ${r.time.jours.toFixed(1).replace('.', ',')} j · <b>${auditEur((r.min + r.max) / 2 / Math.max(r.time.jours, 0.01))}/jour</b></div>` : ''}
       ${cam ? `<div class="au-badge">🚚 ${esc(cam)}</div>` : ''}
       ${gratuit ? `<div class="au-warn">⚠ Ligne gratuite</div>` : ''}
       <ul class="au-lines">${(r.lines || []).map(l => `<li><span>${esc(l.label)}</span><b class="${/Gratuit/.test(l.val) ? 'au-zero' : ''}">${esc(l.val)}</b></li>`).join('')}</ul>
@@ -3890,6 +3951,9 @@ function renderAuditView(results, props, alerts) {
       .au-why{color:var(--gray-500);font-size:.74rem;line-height:1.35} .au-muted{color:var(--gray-500)}
       .au-note{background:#f8fafc;border:1px solid var(--gray-200);border-radius:10px;padding:.6rem .75rem;margin-top:.7rem;font-size:.8rem;color:var(--gray-600)}
       .au-h{font-size:.95rem;font-weight:800;margin:.9rem 0 .4rem;color:var(--gray-800)}
+      .au-time{margin-top:.3rem;font-size:.76rem;color:#1e3a8a;background:#eff6ff;border-radius:6px;padding:.15rem .45rem;display:inline-block}
+      .au-syn{width:100%;border-collapse:collapse;background:#fff;font-size:.8rem} .au-syn th,.au-syn td{padding:.4rem .5rem;border-bottom:1px solid var(--gray-100);text-align:left}
+      .au-syn th{background:var(--gray-50,#f9fafb);color:var(--gray-600);font-weight:700}
     </style>
     <div class="au-kpis">
       <div class="au-kpi"><b>${results.length}</b><span>cas calculés</span></div>
@@ -3900,6 +3964,18 @@ function renderAuditView(results, props, alerts) {
     <div class="au-h">Propositions d'ajustement (coche celles à enregistrer)</div>
     <div class="au-props">${propCards}</div>
     ${props.length ? '<button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.6rem;">Enregistrer les propositions cochées</button>' : ''}
+    <div class="au-h">Synthèse par travail : temps et rentabilité par jour</div>
+    <table class="au-syn">
+      <tr><th>Travail</th><th>Cas</th><th>Heures (médiane)</th><th>€ / jour (médiane)</th><th>€ / jour (min – max)</th></tr>
+      ${AUDIT_FAM.concat([{ key: 'autre', label: 'Autre' }]).map(f => {
+        const xs = ok.filter(r => famOf(r.name).key === f.key && r.time);
+        if (!xs.length) return '';
+        const perDay = xs.map(r => (r.min + r.max) / 2 / Math.max(r.time.jours, 0.01)).sort((a, b) => a - b);
+        const hrs = xs.map(r => r.time.heures).sort((a, b) => a - b);
+        const med = a => a[Math.floor(a.length / 2)];
+        return `<tr><td><b style="color:${f.color || '#6b7280'};">${f.label}</b></td><td>${xs.length}</td><td>${fmtAuditH(med(hrs))}</td><td><b>${auditEur(med(perDay))}</b></td><td>${auditEur(perDay[0])} – ${auditEur(perDay[perDay.length - 1])}</td></tr>`;
+      }).join('')}
+    </table>
     <div class="au-h">Cas par cas</div>
     <div class="au-fbar">${famBtns}
       <select class="au-prof-sel" style="font-size:.78rem;border:1px solid var(--gray-300);border-radius:8px;padding:.2rem .4rem;">
