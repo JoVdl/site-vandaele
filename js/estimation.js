@@ -1696,9 +1696,14 @@ if (mapEl && typeof L !== 'undefined') {
   function setAccessPoint(ll) {
     state.accesPoint = { lat: ll.lat, lng: ll.lng };
     accessLayer.clearLayers();
-    L.marker(ll, { icon: L.divIcon({ className: 'acces-pin-wrap', html: '<div class="acces-pin">🚪 Accès</div>', iconAnchor: [30, 12] }) }).addTo(accessLayer);
+    const marker = L.marker(ll, { draggable: true, icon: L.divIcon({ className: 'acces-pin-wrap', html: '<div class="acces-pin">🚪 Accès</div>', iconAnchor: [30, 12] }) });
+    marker.on('dragend', ev => {
+      const p = ev.target.getLatLng();
+      state.accesPoint = { lat: p.lat, lng: p.lng };
+    });
+    marker.addTo(accessLayer);
     const st = document.getElementById('acces-point-status');
-    if (st) st.textContent = "✅ Point d'accès placé (vous pouvez le déplacer en cliquant à nouveau).";
+    if (st) st.textContent = "✅ Point d'accès placé. Vous pouvez le glisser sur la carte pour le déplacer.";
     const btn = document.getElementById('btn-acces-point');
     if (btn) btn.textContent = "📍 Déplacer le point d'accès";
     if (infoBar && infoBar.innerHTML.startsWith('📍')) infoBar.innerHTML = '';
