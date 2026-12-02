@@ -3993,7 +3993,8 @@ function auditTime(sc, T) {
     return { mn, mx };
   };
   // Heures pour une quantité : meilleur cas = rendement maxi, moins bon cas = rendement mini
-  const hours = (qty, key) => { const r = rd(key); return { min: qty / r.mx * j, max: qty / r.mn * j }; };
+  const usedRates = {};
+  const hours = (qty, key) => { const r = rd(key); usedRates[key] = r; return { min: qty / r.mx * j, max: qty / r.mn * j }; };
   const add = (acc, h) => { acc.min += h.min; acc.max += h.max; return acc; };
   const fixed = h => ({ min: h, max: h });
   const manut = ex.tauxManutentionM3H, camion = ex.camionM3, rotH = tp.rotationH ?? 1.5;
@@ -4026,7 +4027,7 @@ function auditTime(sc, T) {
     if (sc.destC === 'evacuation' || sc.destC === 'valorisation') add(h, rot(vol));
   }
   const mid = (h.min + h.max) / 2;
-  return { heuresMin: h.min, heuresMax: h.max, heures: mid, joursMin: h.min / j, joursMax: h.max / j, jours: mid / j, heuresJour: j };
+  return { heuresMin: h.min, heuresMax: h.max, heures: mid, joursMin: h.min / j, joursMax: h.max / j, jours: mid / j, heuresJour: j, rates: usedRates };
 }
 const AUDIT_SVC_LABEL = { faucardage: 'Faucardage', 'broyage-forestier': 'Broyage forestier', 'broyage-roseaux': 'Broyage de roseaux', berges: 'Défenses de berges', hydrocurage: 'Hydrocurage', curage: 'Curage mécanique' };
 const AUDIT_UNIT = { faucardage: '€/ha', 'broyage-forestier': '€/ha', 'broyage-roseaux': '€/ha', berges: '€/ml', hydrocurage: '€/m³', curage: '€/m³' };
@@ -4073,7 +4074,10 @@ async function runAudit() {
     const results = scen.map(sc => { try { return run(sc); } catch (e) { return { name: sc.name, profile: sc.profile, error: String(e) }; } });
     const T = JSON.parse(JSON.stringify(w.eval('TARIFS')));
     const props = auditProposals(T);
-    results.forEach((r, i) => { if (!r.error) r.time = auditTime(scen[i], T); });
+    // Temps de travail : tarifs enregistrés lus directement (pas la copie de l'iframe, qui peut ne pas être chargée)
+    let Ttemps = deepMerge(TARIFS_DEFAULTS, {});
+    try { const snap = await db.collection('config').doc('tarifs').get(); if (snap.exists) Ttemps = deepMerge(TARIFS_DEFAULTS, snap.data()); } catch (e) { console.error('[Audit] lecture tarifs :', e); }
+    results.forEach((r, i) => { if (!r.error) r.time = auditTime(scen[i], Ttemps); });
     const alerts = [];
     const zeros = results.filter(r => r.lines && r.lines.some(l => /Gratuit/.test(l.val) && !/Diagnostic/.test(l.label)));
     if (zeros.length) alerts.push(`${zeros.length} scénario(s) avec une ligne gratuite (à vérifier).`);
@@ -4130,6 +4134,19 @@ const AUDIT_FAM = [
 ];
 const AUDIT_PROF_LABEL = { particulier: 'Particulier', professionnel: 'Professionnel', collectivite: 'Collectivité', association: 'Association' };
 const famOf = n => AUDIT_FAM.find(f => f.test(n)) || { key: 'autre', label: 'Autre', color: '#6b7280' };
+// Une valeur, ou une fourchette si mini et maxi diffèrent
+function auditRange(a, b, f) { return Math.abs(a - b) < 0.05 ? f((a + b) / 2) : f(a) + ' – ' + f(b); }
+// Rendements utilisés pour le calcul de temps, lisibles (ex. « Faucardage sans ramassage 0,5 ha/jour »)
+function auditRatesTxt(rates) {
+  const f = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
+  const parts = Object.entries(rates || {}).map(([k, v]) => {
+    const rl = RENDEMENT_LIST.find(x => x.key === k);
+    const name = rl ? rl.label : k;
+    const val = Math.abs(v.mn - v.mx) < 1e-9 ? f(v.mn) : f(v.mn) + ' à ' + f(v.mx);
+    return `${name} ${val} ${rl ? rl.unit : ''}/jour`;
+  });
+  return parts.length ? parts.join(' · ') : '—';
+}
 function auditEur(x) { return Math.round(x).toLocaleString('fr-FR') + ' €'; }
 function fmtAuditH(h) { return h >= 10 ? Math.round(h) + ' h' : (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; }
 function renderAuditView(results, props, alerts) {
@@ -4148,7 +4165,7 @@ function renderAuditView(results, props, alerts) {
       <div class="au-top"><b>${esc(r.name)}</b><span class="au-prof">${AUDIT_PROF_LABEL[r.profile] || r.profile}</span></div>
       <div class="au-track"><div class="au-range" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;"></div></div>
       <div class="au-amt">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)}</div>
-      ${r.time ? `<div class="au-time">⏱ ${fmtAuditH(r.time.heuresMin)} – ${fmtAuditH(r.time.heuresMax)} · ${r.time.joursMin.toFixed(1).replace('.', ',')} – ${r.time.joursMax.toFixed(1).replace('.', ',')} j · <b>${auditEur((r.min + r.max) / 2 / Math.max(r.time.jours, 0.01))}/jour</b></div>` : ''}
+      ${r.time ? `<div class="au-time">⏱ ${auditRange(r.time.heuresMin, r.time.heuresMax, fmtAuditH)} · ${auditRange(r.time.joursMin, r.time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')} · <b>${auditEur((r.min + r.max) / 2 / Math.max(r.time.jours, 0.01))}/jour</b></div><div style="font-size:.7rem;color:var(--gray-600);margin-top:.2rem;">Rendement utilisé : ${auditRatesTxt(r.time.rates)}</div>` : ''}
       ${cam ? `<div class="au-badge">🚚 ${esc(cam)}</div>` : ''}
       ${gratuit ? `<div class="au-warn">⚠ Ligne gratuite</div>` : ''}
       <ul class="au-lines">${(r.lines || []).map(l => `<li><span>${esc(l.label)}</span><b class="${/Gratuit/.test(l.val) ? 'au-zero' : ''}">${esc(l.val)}</b></li>`).join('')}</ul>
