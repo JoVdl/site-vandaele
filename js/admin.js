@@ -149,6 +149,11 @@ function stopListener() {
 
 // ── GRILLE TARIFAIRE ─────────────────────────────────────────
 const TARIFS_DEFAULTS = {
+  deplacement: {
+    routeFactor: 1.3,
+    franchiseKm: 50,
+    tarifKm: { min: 1.8, max: 2.5 },
+  },
   temps: {
     heuresJour: 8,
     faucardageHaJour: 0.4,
@@ -318,6 +323,11 @@ async function loadTarifsPanel() {
     </div>
 
     <div class="tarifs-grid">
+      ${card('🚐 Déplacement depuis le dépôt (Tortefontaine)',
+        `<div class="tg-row"><span class="tg-label">Distance par la route <span class="tg-unit">× vol d'oiseau</span></span><input type="number" step="0.1" class="tg-input" data-field="deplacement.routeFactor" value="${t.deplacement?.routeFactor ?? 1.3}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Rayon sans facturation <span class="tg-unit">km</span></span><input type="number" class="tg-input" data-field="deplacement.franchiseKm" value="${t.deplacement?.franchiseKm ?? 50}"></div>` +
+        base('deplacement.tarifKm', 'Par km facturé (aller-retour)', '€/km', t.deplacement?.tarifKm)
+      )}
       ${card('⏱ Temps de travail',
         `<div class="tg-row"><span class="tg-label">Heures de travail par jour <span class="tg-unit">h</span></span><input type="number" class="tg-input" data-field="temps.heuresJour" value="${t.temps?.heuresJour ?? 8}"></div>` +
         `<div class="tg-row"><span class="tg-label">Faucardage <span class="tg-unit">ha/jour</span></span><input type="number" step="0.1" class="tg-input" data-field="temps.faucardageHaJour" value="${t.temps?.faucardageHaJour ?? 0.4}"></div>` +
@@ -3735,7 +3745,7 @@ const AUDIT_PROFILES = ['particulier', 'professionnel', 'collectivite', 'associa
 function auditScenarios() {
   const sc = [];
   const add = (name, o) => sc.push(Object.assign({ name, acces: 'moyen', works: [], pct: 30, jussie: false, fexp: 'sur-place', dens: 'moyenne',
-    sortie: 'broyage', lg: 0, berge: 'enrochement', depth: 50, destH: 'sur-place', pond: 0.5, destC: 'sur-place', forest: 1, roseaux: 1, faucHa: 1 }, o));
+    sortie: 'broyage', lg: 0, berge: 'enrochement', depth: 50, destH: 'sur-place', pond: 0.5, destC: 'sur-place', forest: 1, roseaux: 1, faucHa: 1, km: null }, o));
   // volumes de vase (m³) : le plan d'eau est dimensionné pour obtenir ce volume à 50 cm
   const VOLS = [200, 500, 1000, 2500];
   const HA_FAUC = [0.05, 0.2, 0.5, 2], HA_FOREST = [0.05, 0.2, 0.5, 1, 4], HA_ROS = [0.1, 0.5, 1, 3];
@@ -3755,6 +3765,9 @@ function auditScenarios() {
       add(`Curage ${v} m³, ${d}`, { profile: p, works: ['curage'], pond: v / 5000, destC: d })));
     add('Marais : faucardage + forestier + roseaux (export)', { profile: p, works: ['faucardage', 'broyage-forestier', 'broyage-roseaux'],
       faucHa: 0.8, forest: 1.5, roseaux: 1.2, fexp: 'export-terrain', sortie: 'export' });
+    add('Chantier éloigné (400 km) : faucardage 2 ha', { profile: p, works: ['faucardage'], faucHa: 2, fexp: 'sur-place', km: 400 });
+    add('Chantier éloigné (400 km) : hydrocurage 1000 m³', { profile: p, works: ['hydrocurage'], pond: 0.2, depth: 50, destH: 'sur-place', km: 400 });
+    add('Chantier éloigné (400 km) : broyage forestier 1 ha', { profile: p, works: ['broyage-forestier'], forest: 1, dens: 'moyenne', km: 400 });
     add('Petit chantier : berges 20 ml + broyage 0,1 ha', { profile: p, works: ['berges', 'broyage-forestier'], lg: 20, berge: 'vegetal', forest: 0.1 });
   });
   return sc;
@@ -3770,6 +3783,7 @@ const AUDIT_RUNNER = `function (sc) {
   state.surfFaucMesure = sc.faucHa; state.surfBroyageForestier = sc.forest; state.surfBroyageMesure = sc.forest;
   state.surfBroyageRoseaux = sc.roseaux; state.surfRoseauxMesure = sc.roseaux;
   state.exportDist = {};
+  state.chantierKm = sc.km;
   computeEstimation();
   return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax,
     lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })) };

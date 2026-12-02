@@ -1237,6 +1237,33 @@ document.querySelectorAll('input[name="sortie-roseaux"]').forEach(r => {
 });
 
 // ── CALCUL ESTIMATION ─────────────────────────────────────────
+// ── DÉPLACEMENT : mobilisation indexée sur la distance au dépôt de Tortefontaine ──
+// Hypothèses de départ, à valider dans l'admin (tarifs « Déplacement »).
+const DEPOT_POS = { lat: 50.317867, lng: 1.915533 };
+const DEPLACEMENT_DEF = {
+  routeFactor: 1.3,                  // distance par la route ≈ 1,3 × distance à vol d'oiseau
+  franchiseKm: 50,                   // pas de facturation dans un rayon de 50 km
+  tarifKm: { min: 1.8, max: 2.5 },   // € HT par km (aller-retour compté)
+};
+function haversineKm(a, b) {
+  const R = 6371, toRad = x => x * Math.PI / 180;
+  const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+// Distance à vol d'oiseau du chantier au dépôt : adresse saisie, sinon contour tracé
+function distanceDepotKm() {
+  if (state.chantierKm != null) return state.chantierKm; // utilisé par l'audit des prix
+  const p = selectedCoords ? { lat: selectedCoords[1], lng: selectedCoords[0] } : (state.lat ? { lat: state.lat, lng: state.lng } : null);
+  return p ? haversineKm(DEPOT_POS, p) : 0;
+}
+function deplacementCost() {
+  const p = { ...DEPLACEMENT_DEF, ...(TARIFS.deplacement || {}), tarifKm: { ...DEPLACEMENT_DEF.tarifKm, ...((TARIFS.deplacement || {}).tarifKm || {}) } };
+  const km = distanceDepotKm();
+  const billKm = Math.max(0, km * p.routeFactor - p.franchiseKm);
+  return { km: Math.round(km * p.routeFactor), billKm, min: billKm * 2 * p.tarifKm.min, max: billKm * 2 * p.tarifKm.max };
+}
+
 // ── EXPORT DES MATIÈRES : volume, camions et coût ──
 // Hypothèses de départ, à valider dans l'admin (tarifs « Export »).
 const EXPORT_DEF = {
@@ -1283,6 +1310,11 @@ function computeEstimation() {
     totalMin += t.mobilisation.min;
     totalMax += t.mobilisation.max;
     lines.push({ group: curGroup, label: 'Mobilisation du matériel', val: fmtRange(t.mobilisation.min, t.mobilisation.max) });
+    const dep = deplacementCost();
+    if (dep.billKm > 0) {
+      totalMin += dep.min; totalMax += dep.max;
+      lines.push({ group: curGroup, label: `Déplacement depuis Tortefontaine (≈ ${dep.km.toLocaleString('fr-FR')} km de route, aller-retour)`, val: fmtRange(dep.min, dep.max) });
+    }
   }
 
   const tc_ = svc => TARIFS[svc][state.typeClient] ?? TARIFS[svc].particulier;
