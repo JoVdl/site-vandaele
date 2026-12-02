@@ -110,7 +110,6 @@ function simuBuild() {
         simuPills('s-destc', [['sur-place', 'Sur place'], ['evacuation', 'Évacuation'], ['valorisation', 'Valorisation']], 'sur-place'))}
       ${simuWork('diagnostic', '🔍 Diagnostic', false, '<div class="sm-note" style="background:#f9fafb;color:var(--gray-600)">Sans surface à régler.</div>')}
     </div>
-    <div class="sm-block" id="simu-prix"></div>
     <button type="button" class="sm-reset" id="simu-reset">↺ Remettre les valeurs de départ</button>`;
   simuRenderPrix();
 }
@@ -136,6 +135,13 @@ function simuPriceStatus(msg, err) {
   el.textContent = msg;
   el.className = err ? 'err' : '';
 }
+// Valeurs de la grille quand le pourcentage n'est pas enregistré (mêmes défauts que la grille tarifaire)
+function simuModDefaut(w, k) {
+  if (k === 'exportComplet') return 60;
+  const broyage = w.startsWith('broyage');
+  if (k === 'difficile') return broyage ? 60 : 40;
+  return broyage ? 30 : 20;
+}
 function simuRenderPrix() {
   const box = document.getElementById('simu-prix');
   if (!box) return;
@@ -148,7 +154,7 @@ function simuRenderPrix() {
     d.leaves.forEach(([k, label, unit, ha]) =>
       rows.push(`<div class="sm-prow"><span>${label} <em>${unit}</em></span>${fld(`${w}.${prof}.${k}.min`, ha)}<i>–</i>${fld(`${w}.${prof}.${k}.max`, ha)}</div>`));
     d.mods.forEach(([k, label]) =>
-      rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? 0}" data-price="${w}.${k}" data-ha="0"></div>`));
+      rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? simuModDefaut(w, k)}" data-price="${w}.${k}" data-ha="0"></div>`));
     return `<div class="sm-sub">${d.label}</div>${rows.join('')}`;
   }).join('');
   box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)}</div>
@@ -276,6 +282,19 @@ function simuRateHtml(r, time) {
       <div>Taux journalier (journée de ${jour} h) : <b>${auditEur(h1 * jour)} – ${auditEur(h2 * jour)} / jour</b></div>
     </div>`;
 }
+// Quel rendement sert à quel groupe de l'estimation
+const SIMU_RATE_GROUP = {
+  faucSans: 'faucardage', faucRamassage: 'faucardage',
+  hydro: 'hydro', curage: 'curage', forestier: 'forestier',
+  broyageSans: 'roseaux', broyageRamassage: 'roseaux',
+  enrochement: 'berges', palplanche: 'berges', gabion: 'berges', vegetal: 'berges', retalutage: 'berges',
+};
+function simuRatesOfGroup(time, g) {
+  const sub = {};
+  Object.entries(time.rates || {}).forEach(([k, v]) => { if (SIMU_RATE_GROUP[k] === g) sub[k] = v; });
+  return Object.keys(sub).length ? auditRatesTxt(sub) : '';
+}
+
 function simuResultHtml(r, time, sc) {
   const groups = new Map();
   (r.lines || []).forEach(l => {
@@ -286,6 +305,7 @@ function simuResultHtml(r, time, sc) {
   const both = sc.works.includes('hydrocurage') && sc.works.includes('curage');
   const body = [...groups.entries()].map(([g, lines]) => `
       <div class="sm-grp">${SIMU_GROUP_LABEL[g] || esc(g)}</div>
+      ${simuRatesOfGroup(time, g) ? `<div class="sm-grp-rate">Rendement : ${esc(simuRatesOfGroup(time, g))}</div>` : ''}
       ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}</b></div>`).join('')}`).join('');
   return `
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
@@ -295,7 +315,6 @@ function simuResultHtml(r, time, sc) {
     </div>
     <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
     ${simuRateHtml(r, time)}
-    <div class="sm-rates">Rendements : ${esc(auditRatesTxt(time.rates))}</div>
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
 
