@@ -3736,21 +3736,26 @@ function auditScenarios() {
   const sc = [];
   const add = (name, o) => sc.push(Object.assign({ name, acces: 'moyen', works: [], pct: 30, jussie: false, fexp: 'sur-place', dens: 'moyenne',
     sortie: 'broyage', lg: 0, berge: 'enrochement', depth: 50, destH: 'sur-place', pond: 0.5, destC: 'sur-place', forest: 1, roseaux: 1, faucHa: 1 }, o));
+  // volumes de vase (m³) : le plan d'eau est dimensionné pour obtenir ce volume à 50 cm
+  const VOLS = [200, 500, 1000, 2500];
+  const HA_FAUC = [0.05, 0.2, 0.5, 2], HA_FOREST = [0.05, 0.2, 0.5, 1, 4], HA_ROS = [0.1, 0.5, 1, 3];
+  const ML = [20, 30, 50, 200, 800];
   AUDIT_PROFILES.forEach(p => {
-    [0.5, 2].forEach(h => ['sur-place', 'export-terrain', 'export-complet'].forEach(e =>
+    HA_FAUC.forEach(h => ['sur-place', 'export-terrain', 'export-complet'].forEach(e =>
       add(`Faucardage ${h} ha, ${e}`, { profile: p, works: ['faucardage'], faucHa: h, fexp: e })));
-    [0.5, 2].forEach(h => ['legere', 'moyenne', 'dense'].forEach(d =>
+    HA_FOREST.forEach(h => ['legere', 'moyenne', 'dense'].forEach(d =>
       add(`Broyage forestier ${h} ha, ${d}`, { profile: p, works: ['broyage-forestier'], forest: h, dens: d })));
-    [1, 3].forEach(h => ['broyage', 'tas', 'export'].forEach(so =>
+    HA_ROS.forEach(h => ['broyage', 'tas', 'export'].forEach(so =>
       add(`Broyage roseaux ${h} ha, ${so}`, { profile: p, works: ['broyage-roseaux'], roseaux: h, sortie: so })));
-    [50, 300].forEach(l => ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'].forEach(t =>
+    ML.forEach(l => ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'].forEach(t =>
       add(`Berges ${l} ml, ${t}`, { profile: p, works: ['berges'], lg: l, berge: t })));
-    [0.5, 1.5].forEach(h => ['sur-place', 'evacuation'].forEach(d =>
-      add(`Hydrocurage ${h} ha, ${d}`, { profile: p, works: ['hydrocurage'], pond: h, destH: d })));
-    ['sur-place', 'evacuation', 'valorisation'].forEach(d =>
-      add(`Curage 1 ha, ${d}`, { profile: p, works: ['curage'], pond: 1, destC: d }));
+    VOLS.forEach(v => ['sur-place', 'evacuation'].forEach(d =>
+      add(`Hydrocurage ${v} m³, ${d}`, { profile: p, works: ['hydrocurage'], pond: v / 5000, depth: 50, destH: d })));
+    VOLS.forEach(v => ['sur-place', 'evacuation', 'valorisation'].forEach(d =>
+      add(`Curage ${v} m³, ${d}`, { profile: p, works: ['curage'], pond: v / 5000, destC: d })));
     add('Marais : faucardage + forestier + roseaux (export)', { profile: p, works: ['faucardage', 'broyage-forestier', 'broyage-roseaux'],
       faucHa: 0.8, forest: 1.5, roseaux: 1.2, fexp: 'export-terrain', sortie: 'export' });
+    add('Petit chantier : berges 20 ml + broyage 0,1 ha', { profile: p, works: ['berges', 'broyage-forestier'], lg: 20, berge: 'vegetal', forest: 0.1 });
   });
   return sc;
 }
