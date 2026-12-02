@@ -1145,12 +1145,13 @@ function computeEstimation() {
   const lines = [];
   let totalMin = 0, totalMax = 0;
   let hasTravaux = false;
+  let curGroup = null; // travail en cours de calcul : sert à regrouper les lignes
 
   function addMobi(t) {
     if (!t?.mobilisation) return;
     totalMin += t.mobilisation.min;
     totalMax += t.mobilisation.max;
-    lines.push({ label: 'Mobilisation du matériel', val: fmtRange(t.mobilisation.min, t.mobilisation.max) });
+    lines.push({ group: curGroup, label: 'Mobilisation du matériel', val: fmtRange(t.mobilisation.min, t.mobilisation.max) });
   }
 
   const tc_ = svc => TARIFS[svc][state.typeClient] ?? TARIFS[svc].particulier;
@@ -1159,7 +1160,7 @@ function computeEstimation() {
   let curageAlt = null;
   // HYDROCURAGE
   if (state.travaux.has('hydrocurage')) {
-    hasTravaux = true;
+    hasTravaux = true; curGroup = 'hydro';
     const t = TARIFS.hydrocurage;
     const tc = tc_('hydrocurage');
     if (!bothCurage()) addMobi(t);
@@ -1181,13 +1182,13 @@ function computeEstimation() {
       const hydLabel = destHydro === 'evacuation'
         ? `Hydrocurage + évacuation (${vol.toLocaleString('fr')} m³)`
         : `Hydrocurage (${vol.toLocaleString('fr')} m³)`;
-      lines.push({ label: hydLabel, val: fmtRange(cMin, cMax) });
+      lines.push({ group: curGroup, label: hydLabel, val: fmtRange(cMin, cMax) });
     }
   }
 
   // CURAGE MÉCANIQUE
   if (state.travaux.has('curage')) {
-    hasTravaux = true;
+    hasTravaux = true; curGroup = 'curage';
     const t = TARIFS.curage;
     const tc = tc_('curage');
     addMobi(t);
@@ -1205,32 +1206,36 @@ function computeEstimation() {
     if (curageAlt) {
       const minAll = Math.min(curageAlt.min, cMin), maxAll = Math.max(curageAlt.max, cMax);
       totalMin += minAll; totalMax += maxAll;
-      lines.push({ label: `Curage de l'étang (~${Math.round(volM3).toLocaleString('fr')} m³, méthode choisie par nos soins)`, val: fmtRange(minAll, maxAll) });
+      lines.push({ group: curGroup, label: `Curage de l'étang (~${Math.round(volM3).toLocaleString('fr')} m³, méthode choisie par nos soins)`, val: fmtRange(minAll, maxAll) });
     } else {
       totalMin += cMin; totalMax += cMax;
-      lines.push({ label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin, cMax) });
+      lines.push({ group: curGroup, label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin, cMax) });
     }
   }
 
   // FAUCARDAGE
   if (state.travaux.has('faucardage')) {
-    hasTravaux = true;
+    hasTravaux = true; curGroup = 'faucardage';
     const t = TARIFS.faucardage;
     const tc = tc_('faucardage');
     addMobi(t);
     const surf = state.surfFaucMesure ?? ((state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100));
-    const exportSurcharge = state.faucExport === 'export-complet' ? (t.exportComplet ?? 60)
-      : state.faucExport === 'export-terrain' ? (t.exportTerrain ?? 0) : 0;
-    const m = accMod(t, acces) * (1 + exportSurcharge / 100);
-    const cMin = surf * tc.base.min * m;
-    const cMax = surf * tc.base.max * m;
-    totalMin += cMin; totalMax += cMax;
-    lines.push({ label: `Faucardage (~${surf.toFixed(2)} ha)`, val: fmtRange(cMin, cMax) });
+    const m = accMod(t, acces);
+    const bMin = surf * tc.base.min * m;
+    const bMax = surf * tc.base.max * m;
+    totalMin += bMin; totalMax += bMax;
+    lines.push({ group: curGroup, label: `Faucardage (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
+    if (state.faucExport !== 'sur-place') {
+      const pct = state.faucExport === 'export-complet' ? (t.exportComplet ?? 60) : (t.exportTerrain ?? 0);
+      const eMin = bMin * pct / 100, eMax = bMax * pct / 100;
+      totalMin += eMin; totalMax += eMax;
+      lines.push({ group: curGroup, label: state.faucExport === 'export-complet' ? 'Export complet hors du terrain' : 'Export sur un point du terrain', val: fmtRange(eMin, eMax) });
+    }
   }
 
   // DÉFENSES DE BERGES
   if (state.travaux.has('berges')) {
-    hasTravaux = true;
+    hasTravaux = true; curGroup = 'berges';
     const t = TARIFS.berges;
     const tc = tc_('berges');
     addMobi(t);
@@ -1239,12 +1244,12 @@ function computeEstimation() {
     const cMin = lg * tp.min;
     const cMax = lg * tp.max;
     totalMin += cMin; totalMax += cMax;
-    lines.push({ label: `Défenses berges (${lg.toLocaleString('fr')} ml)`, val: fmtRange(cMin, cMax) });
+    lines.push({ group: curGroup, label: `Défenses berges (${lg.toLocaleString('fr')} ml)`, val: fmtRange(cMin, cMax) });
   }
 
   // BROYAGE FORESTIER
   if (state.travaux.has('broyage-forestier')) {
-    hasTravaux = true;
+    hasTravaux = true; curGroup = 'forestier';
     const t = TARIFS['broyage-forestier'];
     const tc = tc_('broyage-forestier');
     addMobi(t);
@@ -1253,30 +1258,40 @@ function computeEstimation() {
     const cMin = surf * tp.min;
     const cMax = surf * tp.max;
     totalMin += cMin; totalMax += cMax;
-    lines.push({ label: `Broyage forestier (${surf.toLocaleString('fr')} ha)`, val: fmtRange(cMin, cMax) });
+    lines.push({ group: curGroup, label: `Broyage forestier (${surf.toLocaleString('fr')} ha)`, val: fmtRange(cMin, cMax) });
   }
 
   // BROYAGE DE ROSEAUX
   if (state.travaux.has('broyage-roseaux')) {
-    hasTravaux = true;
+    hasTravaux = true; curGroup = 'roseaux';
     const t = TARIFS['broyage-roseaux'];
     const tc = tc_('broyage-roseaux');
     addMobi(t);
     const surf = state.surfBroyageRoseaux;
     const sortie = state.sortieRoseaux;
-    const pct = sortie === 'export' ? (t.exportTotal ?? 100) : sortie === 'tas' ? (t.ramassage ?? 60) : 0;
-    const m = accMod(t, acces) * (1 + pct / 100);
-    const cMin = surf * tc.base.min * m;
-    const cMax = surf * tc.base.max * m;
-    totalMin += cMin; totalMax += cMax;
-    const label = sortie === 'export' ? 'Roseaux fauchés, ramassage et export total' : sortie === 'tas' ? 'Roseaux fauchés, ramassage et mise en tas' : 'Broyage roseaux';
-    lines.push({ label: `${label} (${surf.toLocaleString('fr')} ha)`, val: fmtRange(cMin, cMax) });
+    const m = accMod(t, acces);
+    const bMin = surf * tc.base.min * m;
+    const bMax = surf * tc.base.max * m;
+    totalMin += bMin; totalMax += bMax;
+    lines.push({ group: curGroup, label: sortie === 'broyage' ? `Broyage des roseaux (${surf.toLocaleString('fr')} ha)` : `Fauche des roseaux (${surf.toLocaleString('fr')} ha)`, val: fmtRange(bMin, bMax) });
+    if (sortie === 'tas' || sortie === 'export') {
+      const rp = t.ramassage ?? 60;
+      const rMin = bMin * rp / 100, rMax = bMax * rp / 100;
+      totalMin += rMin; totalMax += rMax;
+      lines.push({ group: curGroup, label: 'Ramassage et mise en tas à proximité', val: fmtRange(rMin, rMax) });
+    }
+    if (sortie === 'export') {
+      const ep = Math.max(0, (t.exportTotal ?? 100) - (t.ramassage ?? 60));
+      const eMin = bMin * ep / 100, eMax = bMax * ep / 100;
+      totalMin += eMin; totalMax += eMax;
+      lines.push({ group: curGroup, label: 'Export total de la zone', val: fmtRange(eMin, eMax) });
+    }
   }
 
   // DIAGNOSTIC
   if (state.travaux.has('diagnostic')) {
-    hasTravaux = true;
-    lines.push({ label: 'Diagnostic & visite technique', val: 'Gratuit' });
+    hasTravaux = true; curGroup = 'diagnostic';
+    lines.push({ group: curGroup, label: 'Diagnostic & visite technique', val: 'Gratuit' });
   }
 
   const isTtcNote = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
@@ -1292,12 +1307,29 @@ function computeEstimation() {
     return;
   }
 
-  linesEl.innerHTML = lines.map(l =>
-    `<div class="result-line">
-      <span class="result-line-label">${l.label}</span>
-      <span class="result-line-val">${l.val}</span>
-    </div>`
-  ).join('');
+  const GROUP_META = {
+    hydro:      { label: '💧 Hydrocurage', color: '#3d9e62' },
+    curage:     { label: '🚜 Curage mécanique', color: '#3d9e62' },
+    faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
+    berges:     { label: '🪨 Défenses de berges', color: '#56B57A' },
+    forestier:  { label: '🌲 Broyage forestier', color: '#92400e' },
+    roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#16a34a' },
+    diagnostic: { label: '🔍 Diagnostic', color: '#6b7280' },
+  };
+  const groupOrder = [];
+  lines.forEach(l => { if (!groupOrder.includes(l.group)) groupOrder.push(l.group); });
+  linesEl.innerHTML = groupOrder.map(g => {
+    const meta = GROUP_META[g] || { label: 'Travaux', color: '#6b7280' };
+    const rows = lines.filter(l => l.group === g).map(l =>
+      `<div class="result-line">
+        <span class="result-line-label">${l.label}</span>
+        <span class="result-line-val">${l.val}</span>
+      </div>`).join('');
+    return `<div class="result-group">
+      <div class="result-group-title" style="border-left:4px solid ${meta.color};">${meta.label}</div>
+      ${rows}
+    </div>`;
+  }).join('');
 
   lastEstMin = totalMin;
   lastEstMax = totalMax;
