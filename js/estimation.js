@@ -360,6 +360,12 @@ function wzShow() {
   mapGroup?.classList.toggle('wz-map-below', needsMap && !mapGroup.contains(wzCurrent));
   panel.querySelectorAll('.wz-current').forEach(el => el.classList.remove('wz-current'));
   wzCurrent.classList.add('wz-current');
+  // Barre réduite de la carte (quand elle n'est pas la question en cours) et boutons Précédent/Suivant dans la question en cours
+  const mapBar = document.getElementById('map-tools-toggle');
+  const belowNow = !!mapGroup && mapGroup.classList.contains('wz-map-below');
+  if (mapBar) { mapBar.hidden = !belowNow; if (belowNow) mapBar.textContent = mapSummaryText(); }
+  const navEl = document.getElementById('wz-nav');
+  if (navEl) wzCurrent.appendChild(navEl);
   const banner = document.getElementById('wz-work');
   const secOf = wzCurrent.closest('.detail-section');
   const workInfo = secOf ? WORK_INFO[secOf.id] : null;
@@ -922,6 +928,19 @@ function renderZoneButtons() {
   box.style.display = types.length ? '' : 'none';
   box.innerHTML = types.map(t => `<button type="button" class="map-tab" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${ZONE_STYLE[t].label}</button>`).join('');
   box.querySelectorAll('button[data-zone]').forEach(btn => { btn.onclick = () => window._setMapMode?.('zone-' + btn.dataset.zone); });
+}
+
+// Résumé affiché dans la barre réduite de la carte
+function mapSummaryText() {
+  const kind = mapKind();
+  if (kind === 'linear') return `🗺️ Linéaire de berges${state.lgMesure ? ' : ' + state.lgMesure + ' ml' : ''} · Modifier`;
+  if (kind === 'zones') {
+    const list = state.zones.filter(z => zoneWorkSelected(z.type));
+    if (!list.length) return '🗺️ Aucune zone tracée · Tracer';
+    const ha = list.filter(z => !isDepotZone(z.type)).reduce((x, z) => x + z.areaM2, 0) / 10000;
+    return `🗺️ ${list.length} zone${list.length > 1 ? 's' : ''} tracée${list.length > 1 ? 's' : ''}${ha ? ' · ' + ha.toFixed(2).replace('.', ',') + ' ha' : ''} · Modifier`;
+  }
+  return state.geojson ? "🗺️ Plan d'eau tracé · Modifier" : "🗺️ Plan d'eau à tracer · Tracer";
 }
 
 // Surface de faucardage mesurée (remplace le % de couverture)
@@ -1600,6 +1619,9 @@ if (mapEl && typeof L !== 'undefined') {
       return `<div class="zone-group">${rows}<div class="zone-total">Total : ${tot}</div></div>`;
     }).join('');
   }
+  document.getElementById('map-tools-toggle')?.addEventListener('click', () => {
+    document.getElementById('leaflet-map')?.closest('.form-group')?.classList.toggle('map-tools-open');
+  });
   document.getElementById('zones-list')?.addEventListener('click', e => {
     const btn = e.target.closest('button[data-zi]');
     if (!btn) return;
