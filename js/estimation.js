@@ -911,17 +911,40 @@ function mapKind() {
   return 'pond';
 }
 
+// Guide vers la zone d'export ou de stockage encore à tracer
+function updateExportGuide() {
+  const missing = zoneTypesSelected().filter(isDepotZone).find(t => !state.zones.some(z => z.type === t));
+  state.guideZone = missing || null;
+  renderZoneButtons();
+  const grp = document.getElementById('leaflet-map')?.closest('.form-group');
+  const info = document.getElementById('map-info-bar');
+  if (missing) {
+    grp?.classList.add('map-tools-open');
+    if (info) info.innerHTML = `👉 Tracez sur la carte : <strong>${ZONE_STYLE[missing].label.toLowerCase()}</strong>`;
+  } else if (info && info.innerHTML.startsWith('👉')) {
+    info.innerHTML = '';
+  }
+  // Zone de stockage de la vase (curage ou hydrocurage, sur place) : le bouton de la question clignote tant qu'elle n'est pas tracée
+  [['hydro', state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place' && !state.epandageGeojsonHydro],
+   ['curage', state.travaux.has('curage') && state.destinationVase === 'sur-place' && !state.epandageGeojsonCurage]].forEach(([type, need]) => {
+    const btn = document.querySelector(`button[onclick="startEpandageDraw('${type}')"]`);
+    if (btn) btn.classList.toggle('pulse-zone', !!need);
+  });
+}
+window._updateExportGuide = updateExportGuide;
+
 function zonesSummaryText() {
   return zoneTypesSelected().map(t => {
     const list = state.zones.filter(z => z.type === t);
     if (!list.length) return null;
     const m2 = list.reduce((x, z) => x + z.areaM2, 0);
     const val = isDepotZone(t) ? `${m2.toLocaleString('fr-FR')} m²` : `${(m2 / 10000).toFixed(2).replace('.', ',')} ha`;
-    return `${ZONE_STYLE[t].label} : ${val} (${list.length} zone${list.length > 1 ? 's' : ''})`;
+    const dist = isDepotZone(t) && state.exportDist?.[t] ? ` · distance ${state.exportDist[t].toLocaleString('fr-FR')} m` : '';
+    return `${ZONE_STYLE[t].label} : ${val} (${list.length} zone${list.length > 1 ? 's' : ''})${dist}`;
   }).filter(Boolean).join(' ; ');
 }
 function zonesPayloadJson() {
-  return JSON.stringify(state.zones.filter(z => zoneWorkSelected(z.type)).map(z => ({ type: z.type, area_m2: z.areaM2, geojson: z.geojson })));
+  return JSON.stringify({ zones: state.zones.filter(z => zoneWorkSelected(z.type)).map(z => ({ type: z.type, area_m2: z.areaM2, geojson: z.geojson })), distances_m: state.exportDist || {} });
 }
 
 // Boutons « Tracer … » : un par type de zone sélectionné
@@ -930,7 +953,7 @@ function renderZoneButtons() {
   if (!box) return;
   const types = zoneTypesSelected();
   box.style.display = types.length ? '' : 'none';
-  box.innerHTML = types.map(t => `<button type="button" class="map-tab" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${ZONE_STYLE[t].label}</button>`).join('');
+  box.innerHTML = types.map(t => `<button type="button" class="map-tab${state.guideZone === t ? ' pulse-zone' : ''}" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${ZONE_STYLE[t].label}</button>`).join('');
   box.querySelectorAll('button[data-zone]').forEach(btn => { btn.onclick = () => window._setMapMode?.('zone-' + btn.dataset.zone); });
 }
 
@@ -988,6 +1011,7 @@ function applyMapModeForTravaux() {
   if (surfRow) surfRow.hidden = kind !== 'pond';
   renderZoneButtons();
   window._zonesRefresh?.();
+  updateExportGuide();
   if (kind === 'linear') window._setMapMode?.('berges');
   else if (kind === 'pond') window._setMapMode?.('surface');
   else window._setMapMode?.('none');
@@ -1607,6 +1631,30 @@ if (mapEl && typeof L !== 'undefined') {
 
   // ── ZONES DE TRAVAIL : plusieurs zones par type, chacune calculée et ajoutée ──
   const zonesLayer = new L.FeatureGroup().addTo(map);
+  const exportLinkLayer = new L.FeatureGroup().addTo(map);
+  // Pointillé entre la zone de travail et la zone d'export la plus proche, avec la distance
+  function drawExportLinks() {
+    exportLinkLayer.clearLayers();
+    state.exportDist = {};
+    const verts = layer => { const raw = layer.getLatLngs(); return Array.isArray(raw[0]) ? raw[0] : raw; };
+    [['roseaux-depot', 'roseaux'], ['faucardage-depot', 'faucardage']].forEach(([dt, st]) => {
+      if (!zoneWorkSelected(dt)) return;
+      const deps = state.zones.filter(z => z.type === dt);
+      const srcs = state.zones.filter(z => z.type === st);
+      if (!deps.length || !srcs.length) return;
+      let best = null;
+      srcs.forEach(sz => verts(sz.layer).forEach(p => deps.forEach(dz => verts(dz.layer).forEach(q => {
+        const d = p.distanceTo(q);
+        if (!best || d < best.d) best = { d, p, q };
+      }))));
+      if (!best) return;
+      const m = Math.round(best.d);
+      state.exportDist[dt] = m;
+      L.polyline([best.p, best.q], { color: ZONE_STYLE[dt].color, weight: 3, dashArray: '6 6' })
+        .bindTooltip(`${m.toLocaleString('fr-FR')} m`, { permanent: true, direction: 'center', className: 'zone-tip' })
+        .addTo(exportLinkLayer);
+    });
+  }
   const drawZone = new L.Draw.Polygon(map, {
     allowIntersection: false, showArea: true, metric: true, feet: false,
     shapeOptions: { color: '#16a34a', weight: 2 },
@@ -1636,8 +1684,10 @@ if (mapEl && typeof L !== 'undefined') {
       if (t === 'faucardage') setFaucMeasure(list.length ? ha : null);
       else if (zoneWorkSelected(t) || list.length === 0) setSurfaceMeasure(t, list.length ? ha : null);
     });
+    drawExportLinks();
     renderZonesList();
     window._renderLegend?.();
+    window._updateExportGuide?.();
   }
   window._zonesRefresh = syncZones;
   function renderZonesList() {
@@ -1652,7 +1702,8 @@ if (mapEl && typeof L !== 'undefined') {
       const total = items.reduce((x, { z }) => x + z.areaM2, 0);
       const rows = items.map(({ z, i }) => `<div class="zone-row" style="--zc:${ZONE_STYLE[t].color}"><span>${ZONE_STYLE[t].label} · ${z.areaM2.toLocaleString('fr-FR')} m²</span><button type="button" data-zi="${i}" aria-label="Supprimer cette zone">✕</button></div>`).join('');
       const tot = isDepotZone(t) ? `${total.toLocaleString('fr-FR')} m²` : `${(total / 10000).toFixed(2).replace('.', ',')} ha`;
-      return `<div class="zone-group">${rows}<div class="zone-total">Total : ${tot}</div></div>`;
+      const dist = isDepotZone(t) && state.exportDist?.[t] != null ? `<div class="zone-total">Distance zone de travail → export : ${state.exportDist[t].toLocaleString('fr-FR')} m</div>` : '';
+      return `<div class="zone-group">${rows}<div class="zone-total">Total : ${tot}</div>${dist}</div>`;
     }).join('');
   }
   document.getElementById('map-tools-toggle')?.addEventListener('click', () => {
@@ -1684,6 +1735,11 @@ if (mapEl && typeof L !== 'undefined') {
   const btnReset   = document.getElementById('btn-draw-reset');
   const btnFinish  = document.getElementById('btn-draw-finish');
   const infoBar    = document.getElementById('map-info-bar');
+  // Effacer, Terminer et le message sont posés sur la carte pour libérer de la place
+  const overlay = document.getElementById('map-overlay-ctrls');
+  if (overlay) { overlay.appendChild(btnReset); overlay.appendChild(btnFinish); }
+  const mapBox = document.getElementById('leaflet-map')?.parentElement;
+  if (infoBar && mapBox) mapBox.appendChild(infoBar);
 
   function setMode(mode) {
     drawPolygon.disable();
