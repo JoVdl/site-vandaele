@@ -1237,6 +1237,34 @@ document.querySelectorAll('input[name="sortie-roseaux"]').forEach(r => {
 });
 
 // ── CALCUL ESTIMATION ─────────────────────────────────────────
+// ── EXPORT DES MATIÈRES : volume, camions et coût ──
+// Hypothèses de départ, à valider dans l'admin (tarifs « Export »).
+const EXPORT_DEF = {
+  volumeParHa: { roseaux: 80, faucardage: 60 },   // m³ de matière coupée par hectare (volume foisonné)
+  camionM3: 20,                                   // capacité d'un camion benne (m³)
+  tauxManutentionM3H: 30,                         // m³ chargés ou mis en tas par heure
+  tauxHoraire: { min: 75, max: 95 },              // € HT / h, pelle et chauffeur
+  coutRotation: { min: 150, max: 220 },           // € HT par rotation de camion (aller-retour, chargement exclu)
+  depotM3: { min: 12, max: 20 },                  // € HT / m³ de dépôt en filière
+};
+function exportParams() {
+  const e = TARIFS.export || {};
+  return { ...EXPORT_DEF, ...e,
+    volumeParHa: { ...EXPORT_DEF.volumeParHa, ...(e.volumeParHa || {}) },
+    tauxHoraire: { ...EXPORT_DEF.tauxHoraire, ...(e.tauxHoraire || {}) },
+    coutRotation: { ...EXPORT_DEF.coutRotation, ...(e.coutRotation || {}) },
+    depotM3: { ...EXPORT_DEF.depotM3, ...(e.depotM3 || {}) } };
+}
+// mode 'tas' : mise en tas sur place (manutention seule) ; mode 'total' : manutention + transport + dépôt
+function exportCost(volM3, mode) {
+  const p = exportParams();
+  const rot = Math.ceil(volM3 / p.camionM3);
+  const hand = { min: volM3 / p.tauxManutentionM3H * p.tauxHoraire.min, max: volM3 / p.tauxManutentionM3H * p.tauxHoraire.max };
+  if (mode !== 'total') return { volM3, rot, hand, trans: { min: 0, max: 0 }, dep: { min: 0, max: 0 } };
+  const trans = { min: rot * p.coutRotation.min, max: rot * p.coutRotation.max };
+  const dep = { min: volM3 * p.depotM3.min, max: volM3 * p.depotM3.max };
+  return { volM3, rot, hand, trans, dep };
+}
 function accMod(t, acces) {
   if (acces === 'difficile') return 1 + (t.difficile || 0) / 100;
   if (acces === 'moyen')     return 1 + (t.moyen     || 0) / 100;
@@ -1328,11 +1356,18 @@ function computeEstimation() {
     const bMax = surf * tc.base.max * m;
     totalMin += bMin; totalMax += bMax;
     lines.push({ group: curGroup, label: `Faucardage (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
-    if (state.faucExport !== 'sur-place') {
-      const pct = state.faucExport === 'export-complet' ? (t.exportComplet ?? 60) : (t.exportTerrain ?? 0);
-      const eMin = bMin * pct / 100, eMax = bMax * pct / 100;
-      totalMin += eMin; totalMax += eMax;
-      lines.push({ group: curGroup, label: state.faucExport === 'export-complet' ? 'Export complet hors du terrain' : 'Export sur un point du terrain', val: fmtRange(eMin, eMax) });
+    if (state.faucExport === 'export-terrain' || state.faucExport === 'export-complet') {
+      const vol = surf * exportParams().volumeParHa.faucardage;
+      const ec = exportCost(vol, state.faucExport === 'export-complet' ? 'total' : 'tas');
+      if (state.faucExport === 'export-terrain') {
+        totalMin += ec.hand.min; totalMax += ec.hand.max;
+        lines.push({ group: curGroup, label: `Mise en tas sur un point du terrain (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
+      } else {
+        totalMin += ec.hand.min + ec.trans.min + ec.dep.min; totalMax += ec.hand.max + ec.trans.max + ec.dep.max;
+        lines.push({ group: curGroup, label: `Chargement et mise en tas (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
+        lines.push({ group: curGroup, label: `Transport : ${ec.rot} camion${ec.rot > 1 ? 's' : ''} de ${exportParams().camionM3} m³`, val: fmtRange(ec.trans.min, ec.trans.max) });
+        lines.push({ group: curGroup, label: `Dépôt en filière (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.dep.min, ec.dep.max) });
+      }
     }
   }
 
@@ -1378,16 +1413,15 @@ function computeEstimation() {
     totalMin += bMin; totalMax += bMax;
     lines.push({ group: curGroup, label: sortie === 'broyage' ? `Broyage des roseaux (${surf.toLocaleString('fr')} ha)` : `Fauche des roseaux (${surf.toLocaleString('fr')} ha)`, val: fmtRange(bMin, bMax) });
     if (sortie === 'tas' || sortie === 'export') {
-      const rp = t.ramassage ?? 60;
-      const rMin = bMin * rp / 100, rMax = bMax * rp / 100;
-      totalMin += rMin; totalMax += rMax;
-      lines.push({ group: curGroup, label: 'Ramassage et mise en tas à proximité', val: fmtRange(rMin, rMax) });
-    }
-    if (sortie === 'export') {
-      const ep = Math.max(0, (t.exportTotal ?? 100) - (t.ramassage ?? 60));
-      const eMin = bMin * ep / 100, eMax = bMax * ep / 100;
-      totalMin += eMin; totalMax += eMax;
-      lines.push({ group: curGroup, label: 'Export total de la zone', val: fmtRange(eMin, eMax) });
+      const vol = surf * exportParams().volumeParHa.roseaux;
+      const ec = exportCost(vol, sortie === 'export' ? 'total' : 'tas');
+      totalMin += ec.hand.min; totalMax += ec.hand.max;
+      lines.push({ group: curGroup, label: `${sortie === 'export' ? 'Ramassage et mise en tas' : 'Ramassage et mise en tas à proximité'} (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
+      if (sortie === 'export') {
+        totalMin += ec.trans.min + ec.dep.min; totalMax += ec.trans.max + ec.dep.max;
+        lines.push({ group: curGroup, label: `Transport : ${ec.rot} camion${ec.rot > 1 ? 's' : ''} de ${exportParams().camionM3} m³`, val: fmtRange(ec.trans.min, ec.trans.max) });
+        lines.push({ group: curGroup, label: `Dépôt en filière (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.dep.min, ec.dep.max) });
+      }
     }
   }
 

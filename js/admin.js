@@ -149,6 +149,14 @@ function stopListener() {
 
 // ── GRILLE TARIFAIRE ─────────────────────────────────────────
 const TARIFS_DEFAULTS = {
+  export: {
+    volumeParHa: { roseaux: 80, faucardage: 60 },
+    camionM3: 20,
+    tauxManutentionM3H: 30,
+    tauxHoraire: { min: 75, max: 95 },
+    coutRotation: { min: 150, max: 220 },
+    depotM3: { min: 12, max: 20 },
+  },
   hydrocurage: {
     mobilisation:  { min: 800,  max: 2000 },
     moyen:         20,
@@ -300,6 +308,15 @@ async function loadTarifsPanel() {
     </div>
 
     <div class="tarifs-grid">
+      ${card('🚚 Export des matières',
+        `<div class="tg-row"><span class="tg-label">Volume foisonné faucardage <span class="tg-unit">m³/ha</span></span><input type="number" class="tg-input" data-field="export.volumeParHa.faucardage" value="${t.export?.volumeParHa?.faucardage ?? 60}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Volume foisonné roseaux <span class="tg-unit">m³/ha</span></span><input type="number" class="tg-input" data-field="export.volumeParHa.roseaux" value="${t.export?.volumeParHa?.roseaux ?? 80}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Capacité du camion benne <span class="tg-unit">m³</span></span><input type="number" class="tg-input" data-field="export.camionM3" value="${t.export?.camionM3 ?? 20}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Chargement / mise en tas <span class="tg-unit">m³/h</span></span><input type="number" class="tg-input" data-field="export.tauxManutentionM3H" value="${t.export?.tauxManutentionM3H ?? 30}"></div>` +
+        base('export.tauxHoraire', 'Pelle et chauffeur', '€/h', t.export?.tauxHoraire) +
+        base('export.coutRotation', 'Camion (par rotation)', '€', t.export?.coutRotation) +
+        base('export.depotM3', 'Dépôt en filière', '€/m³', t.export?.depotM3)
+      )}
       ${card('💧 Hydrocurage',
         base('hydrocurage.mobilisation', '🚛 Mobilisation pompe', '€', t.hydrocurage.mobilisation) +
         mod('hydrocurage.moyen',     'Accès moyen',     t.hydrocurage.moyen     ?? 20) +
@@ -322,7 +339,6 @@ async function loadTarifsPanel() {
         base('faucardage.mobilisation', '🚛 Mobilisation bateau', '€', t.faucardage.mobilisation) +
         mod('faucardage.moyen',     'Accès moyen',     t.faucardage.moyen     ?? 20) +
         mod('faucardage.difficile', 'Accès difficile', t.faucardage.difficile ?? 40) +
-        mod('faucardage.exportTerrain', 'Export sur un point du terrain', t.faucardage.exportTerrain ?? 0) +
         mod('faucardage.exportComplet', 'Export complet hors du terrain', t.faucardage.exportComplet ?? 60),
         tabs('faucardage', (svc, cl) =>
           base(`${svc}.${cl}.base`, 'Prestation', '€/m²', tc(svc,cl).base, true)
@@ -349,8 +365,6 @@ async function loadTarifsPanel() {
       )}
       ${card('🌾 Broyage roseaux',
         base('broyage-roseaux.mobilisation', '🚛 Mobilisation bateau', '€', t['broyage-roseaux'].mobilisation) +
-        mod('broyage-roseaux.ramassage', 'Fauche, ramassage et mise en tas', t['broyage-roseaux'].ramassage ?? 60) +
-        mod('broyage-roseaux.exportTotal', 'Export total de la zone', t['broyage-roseaux'].exportTotal ?? 100) +
         mod('broyage-roseaux.moyen',     'Accès moyen',     t['broyage-roseaux'].moyen     ?? 30) +
         mod('broyage-roseaux.difficile', 'Accès difficile', t['broyage-roseaux'].difficile ?? 60),
         tabs('broyage-roseaux', (svc, cl) =>
@@ -358,9 +372,17 @@ async function loadTarifsPanel() {
         )
       )}
     </div>
-    <div id="tarifs-status" class="tarifs-status" style="margin-top:.75rem"></div>`;
+    <div id="tarifs-status" class="tarifs-status" style="margin-top:.75rem"></div>
+    <div class="audit-box" style="margin-top:1.25rem;">
+      <h3 style="margin:0 0 .4rem;">🧪 Audit des prix</h3>
+      <p style="font-size:.85rem;color:var(--gray-600);margin:0 0 .6rem;">Lance une série de scénarios dans l'outil d'estimation, avec les tarifs enregistrés ci-dessus, puis propose des ajustements que tu valides ou refuses.</p>
+      <button type="button" class="btn-coeff-apply" id="btn-audit-run">Lancer l'audit</button>
+      <div id="audit-status" style="font-size:.85rem;margin-top:.5rem;"></div>
+      <div id="audit-results" style="margin-top:.75rem;"></div>
+    </div>`;
 
   document.getElementById('btn-tarifs-save')?.addEventListener('click', saveTarifs);
+  document.getElementById('btn-audit-run')?.addEventListener('click', runAudit);
 
   // Tab switching
   panel.querySelectorAll('.tg-tab-btn').forEach(btn => {
@@ -3668,3 +3690,144 @@ document.getElementById('doc-modal-print').addEventListener('click', () => {
   win.focus();
   setTimeout(() => win.print(), 400);
 });
+
+
+// ── AUDIT DES PRIX ────────────────────────────────────────────
+// Scénarios exécutés dans l'outil d'estimation (fenêtre cachée), avec les tarifs enregistrés.
+const AUDIT_PROFILES = ['particulier', 'professionnel', 'collectivite', 'association'];
+function auditScenarios() {
+  const sc = [];
+  const add = (name, o) => sc.push(Object.assign({ name, acces: 'moyen', works: [], pct: 30, jussie: false, fexp: 'sur-place', dens: 'moyenne',
+    sortie: 'broyage', lg: 0, berge: 'enrochement', depth: 50, destH: 'sur-place', pond: 0.5, destC: 'sur-place', forest: 1, roseaux: 1, faucHa: 1 }, o));
+  AUDIT_PROFILES.forEach(p => {
+    [0.5, 2].forEach(h => ['sur-place', 'export-terrain', 'export-complet'].forEach(e =>
+      add(`Faucardage ${h} ha, ${e}`, { profile: p, works: ['faucardage'], faucHa: h, fexp: e })));
+    [0.5, 2].forEach(h => ['legere', 'moyenne', 'dense'].forEach(d =>
+      add(`Broyage forestier ${h} ha, ${d}`, { profile: p, works: ['broyage-forestier'], forest: h, dens: d })));
+    [1, 3].forEach(h => ['broyage', 'tas', 'export'].forEach(so =>
+      add(`Broyage roseaux ${h} ha, ${so}`, { profile: p, works: ['broyage-roseaux'], roseaux: h, sortie: so })));
+    [50, 300].forEach(l => ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'].forEach(t =>
+      add(`Berges ${l} ml, ${t}`, { profile: p, works: ['berges'], lg: l, berge: t })));
+    [0.5, 1.5].forEach(h => ['sur-place', 'evacuation'].forEach(d =>
+      add(`Hydrocurage ${h} ha, ${d}`, { profile: p, works: ['hydrocurage'], pond: h, destH: d })));
+    ['sur-place', 'evacuation', 'valorisation'].forEach(d =>
+      add(`Curage 1 ha, ${d}`, { profile: p, works: ['curage'], pond: 1, destC: d }));
+    add('Marais : faucardage + forestier + roseaux (export)', { profile: p, works: ['faucardage', 'broyage-forestier', 'broyage-roseaux'],
+      faucHa: 0.8, forest: 1.5, roseaux: 1.2, fexp: 'export-terrain', sortie: 'export' });
+  });
+  return sc;
+}
+// Exécuté dans la fenêtre de l'outil d'estimation
+const AUDIT_RUNNER = `function (sc) {
+  state.travaux = new Set(sc.works); state.typeClient = sc.profile; state.acces = sc.acces;
+  state.pctFauc = sc.pct; state.faucJussie = sc.jussie; state.faucExport = sc.fexp;
+  state.densiteBroyage = sc.dens; state.sortieRoseaux = sc.sortie; state.avecRamassage = sc.sortie !== 'broyage';
+  state.lgBerges = sc.lg; state.typeBerge = sc.berge; state.lgMesure = null;
+  state.epaisseurHydro = sc.depth; state.destinationVaseHydro = sc.destH; state.destinationVase = sc.destC;
+  state.profVase = 50; state.pctCurage = 100; state.surface = sc.pond;
+  state.surfFaucMesure = sc.faucHa; state.surfBroyageForestier = sc.forest; state.surfBroyageMesure = sc.forest;
+  state.surfBroyageRoseaux = sc.roseaux; state.surfRoseauxMesure = sc.roseaux;
+  state.exportDist = {};
+  computeEstimation();
+  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax,
+    lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })) };
+}`;
+function numsOf(v) { return (String(v).replace(/[\s  ]/g, '').match(/\d+/g) || []).map(Number); }
+function auditLeaves(obj, prefix, out) {
+  if (obj && typeof obj === 'object') {
+    if (typeof obj.min === 'number' && typeof obj.max === 'number') { out.push({ path: prefix, min: obj.min, max: obj.max }); return out; }
+    Object.keys(obj).forEach(k => auditLeaves(obj[k], prefix ? prefix + '.' + k : k, out));
+  }
+  return out;
+}
+// Propositions : prix professionnels HT = prix particulier ÷ 1,2, là où les deux sont identiques
+function auditProposals(T) {
+  const props = [];
+  Object.keys(T).forEach(svc => {
+    const part = T[svc]?.particulier, pro = T[svc]?.professionnel;
+    if (!part || !pro || typeof part !== 'object') return;
+    auditLeaves(part, '', []).forEach(leaf => {
+      const cur = leaf.path.split('.').reduce((o, k) => o?.[k], pro);
+      if (!cur || cur.min !== leaf.min || cur.max !== leaf.max) return;
+      const r = v => (v < 100 ? Math.round(v / 1.2 * 10) / 10 : Math.round(v / 1.2));
+      props.push({ path: `${svc}.professionnel${leaf.path ? '.' + leaf.path : ''}`, current: `${cur.min} – ${cur.max}`, proposed: { min: r(leaf.min), max: r(leaf.max) },
+        reason: 'Professionnel identique au particulier alors que les tarifs annoncent un prix HT (TVA 20 % en plus) : prix HT = prix particulier ÷ 1,2.' });
+    });
+  });
+  return props;
+}
+async function runAudit() {
+  const status = document.getElementById('audit-status');
+  const out = document.getElementById('audit-results');
+  const btn = document.getElementById('btn-audit-run');
+  btn.disabled = true; status.textContent = 'Chargement de l’outil d’estimation…'; out.innerHTML = '';
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden;';
+  frame.src = 'estimation.html';
+  document.body.appendChild(frame);
+  try {
+    await new Promise((res, rej) => { frame.onload = res; setTimeout(() => rej(new Error('délai dépassé')), 20000); });
+    await new Promise(r => setTimeout(r, 2000));
+    const w = frame.contentWindow;
+    const run = w.eval('(' + AUDIT_RUNNER + ')');
+    const scen = auditScenarios();
+    status.textContent = `${scen.length} scénarios calculés…`;
+    const results = scen.map(sc => { try { return run(sc); } catch (e) { return { name: sc.name, profile: sc.profile, error: String(e) }; } });
+    const T = JSON.parse(JSON.stringify(w.eval('TARIFS')));
+    const props = auditProposals(T);
+    const alerts = [];
+    const zeros = results.filter(r => r.lines && r.lines.some(l => /Gratuit/.test(l.val) && !/Diagnostic/.test(l.label)));
+    if (zeros.length) alerts.push(`${zeros.length} scénario(s) avec une ligne gratuite (à vérifier).`);
+    const byName = {};
+    results.forEach(r => { (byName[r.name] = byName[r.name] || {})[r.profile] = r; });
+    const samePro = Object.values(byName).filter(g => g.particulier && g.professionnel && g.particulier.min === g.professionnel.min && g.particulier.max === g.professionnel.max).length;
+    if (samePro) alerts.push(`Particulier et professionnel identiques dans ${samePro} scénario(s) sur ${Object.keys(byName).length}.`);
+    status.textContent = `Audit terminé : ${results.length} calculs, ${results.filter(r => r.error).length} erreur(s).`;
+    out.innerHTML = `
+      ${alerts.length ? `<div style="background:#fef3c7;color:#92400e;padding:.5rem .7rem;border-radius:8px;margin-bottom:.6rem;">${alerts.map(esc).join('<br>')}</div>` : ''}
+      <h4 style="margin:.6rem 0 .3rem;">Propositions d'ajustement</h4>
+      ${props.length ? `
+        <div style="max-height:260px;overflow:auto;border:1px solid var(--gray-200);border-radius:8px;padding:.4rem;">
+        ${props.map((p, i) => `<label style="display:flex;gap:.5rem;align-items:flex-start;padding:.35rem 0;border-bottom:1px solid var(--gray-100);font-size:.82rem;">
+          <input type="checkbox" class="audit-prop" data-i="${i}" checked>
+          <span><b>${esc(p.path)}</b> : ${esc(p.current)} → <b>${p.proposed.min} – ${p.proposed.max}</b><br><span style="color:var(--gray-500);">${esc(p.reason)}</span></span>
+        </label>`).join('')}
+        </div>
+        <button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.5rem;">Enregistrer les propositions cochées</button>
+      ` : '<p style="font-size:.85rem;color:var(--gray-500);">Aucune proposition chiffrée à ce stade.</p>'}
+      <h4 style="margin:.9rem 0 .3rem;">À décider (pas de chiffre à valider ici)</h4>
+      <ul style="font-size:.84rem;color:var(--gray-700);margin:0 0 .6rem 1rem;">
+        <li>Mobilisation : comptée une fois par travail. Faut-il une seule mobilisation par chantier ?</li>
+        <li>Curage : évacuer et valoriser coûtent la même chose. Confirmer si la valorisation doit être moins chère.</li>
+        <li>Export : les volumes et les coûts de camion sont des hypothèses (section « Export des matières »), à valider sur tes chantiers.</li>
+      </ul>
+      <details><summary style="cursor:pointer;font-size:.85rem;">Détail des ${results.length} calculs</summary>
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.4rem;">
+          <tr><th style="text-align:left">Scénario</th><th style="text-align:left">Profil</th><th style="text-align:right">Total</th></tr>
+          ${results.map(r => `<tr style="border-top:1px solid var(--gray-100);"><td>${esc(r.name)}</td><td>${esc(r.profile)}</td><td style="text-align:right;white-space:nowrap;">${r.error ? esc(r.error) : esc(Math.round(r.min).toLocaleString('fr') + ' – ' + Math.round(r.max).toLocaleString('fr') + ' €')}</td></tr>`).join('')}
+        </table>
+      </details>`;
+    window._auditProps = props;
+    document.getElementById('btn-audit-apply')?.addEventListener('click', applyAuditProposals);
+  } catch (err) {
+    status.textContent = 'Audit impossible : ' + (err.message || err);
+  } finally {
+    frame.remove();
+    btn.disabled = false;
+  }
+}
+async function applyAuditProposals() {
+  const props = window._auditProps || [];
+  const chosen = Array.from(document.querySelectorAll('.audit-prop:checked')).map(c => props[+c.dataset.i]).filter(Boolean);
+  if (!chosen.length) return;
+  const update = {};
+  chosen.forEach(p => { update[p.path] = p.proposed; });
+  const status = document.getElementById('audit-status');
+  try {
+    await db.collection('config').doc('tarifs').update(update);
+    status.textContent = `✓ ${chosen.length} proposition(s) enregistrée(s) dans la base de tarifs. Les prochaines estimations les utilisent.`;
+    document.getElementById('audit-results').innerHTML = '';
+  } catch (err) {
+    status.textContent = 'Enregistrement impossible : ' + (err.message || err);
+  }
+}
