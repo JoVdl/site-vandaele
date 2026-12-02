@@ -947,13 +947,22 @@ function zonesPayloadJson() {
   return JSON.stringify({ zones: state.zones.filter(z => zoneWorkSelected(z.type)).map(z => ({ type: z.type, area_m2: z.areaM2, geojson: z.geojson })), distances_m: state.exportDist || {} });
 }
 
-// Boutons « Tracer … » : un par type de zone sélectionné
+// Boutons « Tracer … » regroupés par travail : la zone d'export est dans le bloc de son travail
+const ZONE_GROUPS = [
+  { title: '🌾 Broyage de roseaux', color: '#16a34a', types: [['roseaux', 'Zone de travail'], ['roseaux-depot', 'Zone de mise en tas']] },
+  { title: '🌿 Faucardage', color: '#2563eb', types: [['faucardage', 'Zone de travail'], ['faucardage-depot', "Zone d'export"]] },
+  { title: '🌲 Broyage forestier', color: '#92400e', types: [['forestier', 'Zone de travail']] },
+];
 function renderZoneButtons() {
   const box = document.getElementById('zone-buttons');
   if (!box) return;
   const types = zoneTypesSelected();
   box.style.display = types.length ? '' : 'none';
-  box.innerHTML = types.map(t => `<button type="button" class="map-tab${state.guideZone === t ? ' pulse-zone' : ''}" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${ZONE_STYLE[t].label}</button>`).join('');
+  box.innerHTML = ZONE_GROUPS.map(g => {
+    const btns = g.types.filter(([t]) => types.includes(t)).map(([t, label]) =>
+      `<button type="button" class="map-tab zb-btn${state.guideZone === t ? ' pulse-zone' : ''}" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${label}</button>`).join('');
+    return btns ? `<div class="zb-group" style="border-color:${g.color};"><div class="zb-title" style="color:${g.color};">${g.title}</div><div class="zb-btns">${btns}</div></div>` : '';
+  }).join('');
   box.querySelectorAll('button[data-zone]').forEach(btn => { btn.onclick = () => window._setMapMode?.('zone-' + btn.dataset.zone); });
 }
 

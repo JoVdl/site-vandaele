@@ -947,6 +947,12 @@
     #zone-buttons { gap: .35rem; margin-bottom: .5rem; }
     #zone-buttons .map-tab { padding: .3rem .65rem; font-size: .78rem; }
     #panel-4 .wz-current .wz-nav { margin-top: .9rem; }
+    /* Boutons de zones regroupés par travail */
+    #zone-buttons { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .5rem; }
+    .zb-group { border: 2px solid; border-radius: 10px; padding: .4rem .55rem .5rem; background: #fff; }
+    .zb-title { font-size: .8rem; font-weight: 800; margin-bottom: .3rem; }
+    .zb-btns { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .zb-btn { font-size: .78rem; padding: .3rem .6rem; }
     /* Commandes et messages posés sur la carte (gain de place) */
     .map-overlay-ctrls { position: absolute; right: 8px; bottom: 8px; z-index: 600; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     .map-overlay-ctrls .map-tab { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: .3rem .6rem; font-size: .8rem; }
@@ -2023,7 +2029,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=39"></script>
+<script src="js/estimation.js?v=40"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>
