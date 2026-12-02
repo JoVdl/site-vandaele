@@ -101,13 +101,13 @@ function simuBuild() {
         simuPair('hy-ha', 'Surface du plan d’eau', 'ha', 0, 2, 0.01, 0.5) +
         simuPair('hy-cm', 'Épaisseur de vase', 'cm', 10, 100, 5, 30) +
         '<div class="sm-sub">Destination de la vase</div>' +
-        simuPills('s-desth', [['sur-place', 'Sur place'], ['evacuation', 'Évacuation']], 'sur-place'))}
+        simuPills('s-desth', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation']], 'sur-place'))}
       ${simuWork('curage', '🚜 Curage mécanique', false,
         simuPair('cu-ha', 'Surface', 'ha', 0, 2, 0.01, 0.5) +
         simuPair('cu-cm', 'Profondeur de curage', 'cm', 10, 100, 5, 50) +
         simuPair('cu-pct', 'Part du plan d’eau curée', '%', 10, 100, 5, 100) +
         '<div class="sm-sub">Destination de la vase</div>' +
-        simuPills('s-destc', [['sur-place', 'Sur place'], ['evacuation', 'Évacuation'], ['valorisation', 'Valorisation']], 'sur-place'))}
+        simuPills('s-destc', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation'], ['valorisation', 'Valorisation']], 'sur-place'))}
       ${simuWork('diagnostic', '🔍 Diagnostic', false, '<div class="sm-note" style="background:#f9fafb;color:var(--gray-600)">Sans surface à régler.</div>')}
     </div>
     <button type="button" class="sm-reset" id="simu-reset">↺ Remettre les valeurs de départ</button>`;
@@ -224,6 +224,8 @@ function simuRead() {
   if (on('w-diagnostic')) works.push('diagnostic');
   const both = on('w-hydro') && on('w-curage');
   // Quand hydrocurage et curage sont cochés ensemble, l'estimation utilise les réglages du curage (comme dans l'outil)
+  // « Sacs filtrants » = stockage sur place avec sacs : on le transmet à part
+  const plain = v => (v === 'sac' ? 'sur-place' : v);
   return {
     name: 'Simulation',
     profile: pick('s-profile') || 'particulier',
@@ -237,8 +239,10 @@ function simuRead() {
     pond: on('w-curage') ? val('cu-ha') : val('hy-ha'),
     depth: both ? val('cu-cm') : val('hy-cm'),
     profVase: val('cu-cm'), pctCurage: val('cu-pct'),
-    destH: both ? (pick('s-destc') || 'sur-place') : (pick('s-desth') || 'sur-place'),
-    destC: pick('s-destc') || 'sur-place',
+    destH: plain(both ? pick('s-destc') : pick('s-desth')) || 'sur-place',
+    destC: plain(pick('s-destc')) || 'sur-place',
+    stockHydro: (both ? pick('s-destc') : pick('s-desth')) === 'sac' ? 'sac' : null,
+    stockCurage: pick('s-destc') === 'sac' ? 'sac' : null,
   };
 }
 
@@ -299,6 +303,13 @@ function simuRatesOfGroup(time, g) {
   return Object.keys(sub).length ? auditRatesTxt(sub) : '';
 }
 
+// Quantité de sacs filtrants : pour l'équipe, pas pour le client
+function simuSacsHtml(r) {
+  if (!r.sacs) return '';
+  const parts = Object.entries(r.sacs).map(([k, v]) => `${v.n} sac${v.n > 1 ? 's' : ''} (≈ ${v.volM3} m³ de vase, ${k === 'hydro' ? 'hydrocurage' : 'curage'})`);
+  return parts.length ? `<div class="sm-note" style="background:#f0fdf4;color:#14532d;">🧵 Sacs filtrants à prévoir (interne) : ${esc(parts.join(' · '))}</div>` : '';
+}
+
 function simuResultHtml(r, time, sc) {
   const groups = new Map();
   (r.lines || []).forEach(l => {
@@ -311,8 +322,9 @@ function simuResultHtml(r, time, sc) {
   const body = [...groups.entries()].map(([g, lines]) => `
       <div class="sm-grp">${SIMU_GROUP_LABEL[g] || esc(g)}</div>
       ${simuRatesOfGroup(time, g) ? `<div class="sm-grp-rate">Rendement : ${esc(simuRatesOfGroup(time, g))}</div>` : ''}
-      ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}${l.val === 'Gratuit' ? '' : ' ' + tva}</b></div>`).join('')}`).join('');
+      ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}${['Gratuit', 'Sur devis'].includes(l.val) ? '' : ' ' + tva}</b></div>`).join('')}`).join('');
   return `
+    ${simuSacsHtml(r)}
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
     <div class="sm-total">
       <div class="sm-lbl">Estimation</div>

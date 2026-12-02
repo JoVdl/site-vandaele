@@ -262,6 +262,7 @@ const TARIFS_DEFAULTS = {
     tauxHoraire: { min: 75, max: 95 },
     coutRotation: { min: 150, max: 220 },
     depotM3: { min: 12, max: 20 },
+    sacFiltrant: { volumeParSacM3: 5, prixSac: { min: 0, max: 0 } },
   },
   hydrocurage: {
     mobilisation:  { min: 800,  max: 2000 },
@@ -508,7 +509,9 @@ async function loadTarifsPanel() {
         `<div class="tg-row"><span class="tg-label">Chargement / mise en tas <span class="tg-unit">m³/h</span></span><input type="number" class="tg-input" data-field="export.tauxManutentionM3H" value="${t.export?.tauxManutentionM3H ?? 30}"></div>` +
         base('export.tauxHoraire', 'Pelle et chauffeur', '€/h', t.export?.tauxHoraire) +
         base('export.coutRotation', 'Camion (par rotation)', '€', t.export?.coutRotation) +
-        base('export.depotM3', 'Dépôt en filière', '€/m³', t.export?.depotM3)
+        base('export.depotM3', 'Dépôt en filière', '€/m³', t.export?.depotM3) +
+        `<div class="tg-row"><span class="tg-label">Sac filtrant : volume de vase par sac <span class="tg-unit">m³</span></span><input type="number" step="0.5" min="0" data-field="export.sacFiltrant.volumeParSacM3" value="${t.export?.sacFiltrant?.volumeParSacM3 ?? 5}"></div>` +
+        base('export.sacFiltrant.prixSac', 'Sac filtrant : prix par sac (0 = sur devis)', '€/sac', t.export?.sacFiltrant?.prixSac)
       )}
       ${card('💧 Hydrocurage',
         base('hydrocurage.mobilisation', '🚛 Mobilisation pompe', '€', t.hydrocurage.mobilisation) +
@@ -1081,6 +1084,7 @@ function renderDetailPane(d) {
     let detailRows = '';
     if (details.hydrocurage) {
       detailRows += drow('Hydrocurage', `Épaisseur : ${details.hydrocurage.epaisseur_cm ?? '–'} cm · Volume : ${details.hydrocurage.volume_m3 ?? details.hydrocurage.longueur_ml ?? '–'} m³`);
+      if (details.hydrocurage.sacs_nombre) detailRows += drow('Sacs filtrants à prévoir (interne)', `${details.hydrocurage.sacs_nombre} sacs · ≈ ${details.hydrocurage.sacs_volume_m3} m³ de vase`);
       if (details.hydrocurage.destination_vase === 'sur-place') {
         if (details.hydrocurage.epandage_surface_m2) {
           const s = details.hydrocurage.epandage_surface_m2;
@@ -1095,6 +1099,7 @@ function renderDetailPane(d) {
     if (details.curage) {
       detailRows += drow('Curage – prof. vase', `${details.curage.prof_vase_cm} cm`);
       detailRows += drow('Curage – surface concernée', `${details.curage.pct_surface} %`);
+      if (details.curage.sacs_nombre) detailRows += drow('Sacs filtrants à prévoir (interne)', `${details.curage.sacs_nombre} sacs · ≈ ${details.curage.sacs_volume_m3} m³ de vase`);
       detailRows += drow('Destination de la vase', destMap[details.curage.destination_vase] || details.curage.destination_vase);
       if (details.curage.destination_vase === 'sur-place') {
         if (details.curage.epandage_surface_m2) {
@@ -3974,13 +3979,14 @@ const AUDIT_RUNNER = `function (sc) {
   state.densiteBroyage = sc.dens; state.sortieRoseaux = sc.sortie; state.avecRamassage = sc.sortie !== 'broyage';
   state.lgBerges = sc.lg; state.typeBerge = sc.berge; state.lgMesure = null;
   state.epaisseurHydro = sc.depth; state.destinationVaseHydro = sc.destH; state.destinationVase = sc.destC;
+  state.stockTypeHydro = sc.stockHydro ?? null; state.stockTypeCurage = sc.stockCurage ?? null;
   state.profVase = sc.profVase ?? 50; state.pctCurage = sc.pctCurage ?? 100; state.surface = sc.pond;
   state.surfFaucMesure = sc.faucHa; state.surfBroyageForestier = sc.forest; state.surfBroyageMesure = sc.forest;
   state.surfBroyageRoseaux = sc.roseaux; state.surfRoseauxMesure = sc.roseaux;
   state.exportDist = {};
   state.chantierKm = sc.km;
   computeEstimation();
-  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax,
+  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax, sacs: lastEstSacs,
     lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })) };
 }`;
 function numsOf(v) { return (String(v).replace(/[\s  ]/g, '').match(/\d+/g) || []).map(Number); }

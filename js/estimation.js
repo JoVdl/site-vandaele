@@ -1223,6 +1223,8 @@ const destVaseEl = document.getElementById('destination-vase');
 if (destVaseEl) destVaseEl.addEventListener('change', () => {
   state.destinationVase = destVaseEl.value;
   toggleEpandageSection('curage', destVaseEl.value === 'sur-place');
+  const noneCurage = document.getElementById('dest-curage-none');
+  if (noneCurage) noneCurage.hidden = destVaseEl.value !== 'none';
   computeEstimation();
 });
 
@@ -1231,6 +1233,8 @@ document.querySelectorAll('input[name="dest-vase-hydro"]').forEach(r => {
     state.destinationVaseHydro = r.value;
     const stockDetails = document.getElementById('hydro-stock-details');
     if (stockDetails) stockDetails.style.display = r.value === 'sur-place' ? '' : 'none';
+    const noneHydro = document.getElementById('dest-hydro-none');
+    if (noneHydro) noneHydro.hidden = r.value !== 'none';
     toggleEpandageSection('hydro', r.value === 'sur-place');
     computeEstimation();
   });
@@ -1295,6 +1299,7 @@ const EXPORT_DEF = {
   tauxHoraire: { min: 75, max: 95 },              // € HT / h, pelle et chauffeur
   coutRotation: { min: 150, max: 220 },           // € HT par rotation de camion (aller-retour, chargement exclu)
   depotM3: { min: 12, max: 20 },                  // € HT / m³ de dépôt en filière
+  sacFiltrant: { volumeParSacM3: 5, prixSac: { min: 0, max: 0 } }, // HYPOTHÈSE à valider : m³ de vase par sac ; prix € par sac (0 = sur devis)
 };
 function exportParams() {
   const e = TARIFS.export || {};
@@ -1302,7 +1307,8 @@ function exportParams() {
     volumeParHa: { ...EXPORT_DEF.volumeParHa, ...(e.volumeParHa || {}) },
     tauxHoraire: { ...EXPORT_DEF.tauxHoraire, ...(e.tauxHoraire || {}) },
     coutRotation: { ...EXPORT_DEF.coutRotation, ...(e.coutRotation || {}) },
-    depotM3: { ...EXPORT_DEF.depotM3, ...(e.depotM3 || {}) } };
+    depotM3: { ...EXPORT_DEF.depotM3, ...(e.depotM3 || {}) },
+    sacFiltrant: { ...EXPORT_DEF.sacFiltrant, ...(e.sacFiltrant || {}), prixSac: { ...EXPORT_DEF.sacFiltrant.prixSac, ...((e.sacFiltrant || {}).prixSac || {}) } } };
 }
 // mode 'tas' : mise en tas sur place (manutention seule) ; mode 'total' : manutention + transport + dépôt
 function exportCost(volM3, mode) {
@@ -1320,7 +1326,15 @@ function accMod(t, acces) {
   return 1;
 }
 
+// Sacs filtrants : nombre à prévoir pour un volume de vase (usage interne : fiche de demande et simulateur)
+let lastEstSacs = null;
+function sacsEstimate(volM3) {
+  const sf = exportParams().sacFiltrant;
+  return { n: volM3 > 0 ? Math.ceil(volM3 / sf.volumeParSacM3) : 0, volM3: Math.round(volM3), prix: sf.prixSac };
+}
+
 function computeEstimation() {
+  lastEstSacs = null;
   const acces = state.acces || 'moyen';
   const lines = [];
   let totalMin = 0, totalMax = 0;
@@ -1368,8 +1382,12 @@ function computeEstimation() {
         ? `Hydrocurage + évacuation (${vol.toLocaleString('fr')} m³)`
         : `Hydrocurage (${vol.toLocaleString('fr')} m³)`;
       lines.push({ group: curGroup, label: hydLabel, val: fmtRange(cMin, cMax) });
-      if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac')
-        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: 'Sur devis' });
+      if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
+        const sa = sacsEstimate(vol);
+        lastEstSacs = Object.assign(lastEstSacs || {}, { hydro: sa });
+        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.prix.max > 0 ? fmtRange(sa.n * sa.prix.min, sa.n * sa.prix.max) : 'Sur devis' });
+        if (sa.prix.max > 0) { totalMin += sa.n * sa.prix.min; totalMax += sa.n * sa.prix.max; }
+      }
     }
   }
 
@@ -1397,8 +1415,12 @@ function computeEstimation() {
     } else {
       totalMin += cMin; totalMax += cMax;
       lines.push({ group: curGroup, label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin, cMax) });
-    if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac')
-      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: 'Sur devis' });
+    }
+    if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac') {
+      const sa = sacsEstimate(volM3);
+      lastEstSacs = Object.assign(lastEstSacs || {}, { curage: sa });
+      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.prix.max > 0 ? fmtRange(sa.n * sa.prix.min, sa.n * sa.prix.max) : 'Sur devis' });
+      if (sa.prix.max > 0) { totalMin += sa.n * sa.prix.min; totalMax += sa.n * sa.prix.max; }
     }
   }
 
@@ -2326,6 +2348,27 @@ window.stockTypeChosen = function(type, value) {
   window._updateExportGuide?.();
 };
 
+// Pas de surface : alternative choisie à l'étape destination (sacs filtrants ou évacuation)
+window.chooseStockAlternative = function(type, alt) {
+  if (type === 'hydro') {
+    const dest = document.querySelector(`input[name="dest-vase-hydro"][value="${alt === 'sac' ? 'sur-place' : 'evacuation'}"]`);
+    if (dest) { dest.checked = true; dest.dispatchEvent(new Event('change')); }
+    if (alt === 'sac') {
+      const tile = document.querySelector('input[name="stock-type-hydro"][value="sac"]');
+      if (tile) { tile.checked = true; }
+      window.stockTypeChosen('hydro', 'sac');
+    }
+  } else {
+    const sel = document.getElementById('destination-vase');
+    if (sel) { sel.value = alt === 'sac' ? 'sur-place' : 'evacuation'; sel.dispatchEvent(new Event('change')); }
+    if (alt === 'sac') {
+      const tile = document.querySelector('input[name="stock-type-curage"][value="sac"]');
+      if (tile) { tile.checked = true; }
+      window.stockTypeChosen('curage', 'sac');
+    }
+  }
+};
+
 // Pas de surface : passer à l'évacuation par nos soins
 window.chooseEvacuation = function(type) {
   if (type === 'hydro') {
@@ -2583,6 +2626,7 @@ function buildDetails() {
   const d = { typeClient: state.typeClient };
   if (state.travaux.has('hydrocurage')) {
     const vol = Math.max(1, Math.round((state.surface > 0 ? state.surface : 0.5) * 10000 * state.epaisseurHydro / 100));
+    const sacH = state.destinationVaseHydro === 'sur-place' && state.stockTypeHydro === 'sac' ? sacsEstimate(vol) : null;
     d.hydrocurage = {
       epaisseur_cm:          state.epaisseurHydro,
       volume_m3:             vol,
@@ -2590,14 +2634,20 @@ function buildDetails() {
       nature_terrain:        state.destinationVaseHydro === 'sur-place' ? (state.stockTypeHydro || null) : null,
       distance_depot_m:      state.destinationVaseHydro === 'sur-place' ? state.distanceDepotHydro : null,
       epandage_surface_m2:   state.destinationVaseHydro === 'sur-place' ? state.epandageSurfaceHydro : null,
+      sacs_nombre:           sacH ? sacH.n : null,
+      sacs_volume_m3:        sacH ? sacH.volM3 : null,
     };
   }
+  const sacC = state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac'
+    ? sacsEstimate((state.surface > 0 ? state.surface : 0.5) * 10000 * (state.pctCurage / 100) * (state.profVase / 100)) : null;
   if (state.travaux.has('curage'))
     d.curage = {
       prof_vase_cm:        state.profVase,
       pct_surface:         state.pctCurage,
       destination_vase:    state.destinationVase,
       epandage_surface_m2: state.destinationVase === 'sur-place' ? state.epandageSurfaceCurage : null,
+      sacs_nombre:         sacC ? sacC.n : null,
+      sacs_volume_m3:      sacC ? sacC.volM3 : null,
     };
   if (state.travaux.has('faucardage'))
     d.faucardage = {
@@ -2757,7 +2807,7 @@ async function submitEstimation(recontact) {
       return {
         'Hydrocurage – épaisseur vase estimée (cm)': state.epaisseurHydro,
         'Hydrocurage – volume estimé (m³)': vol,
-        'Hydrocurage – destination vase': state.destinationVaseHydro === 'evacuation' ? 'Évacuation par nos soins' : `Stockage sur terrain (${state.stockTypeHydro || 'type non précisé'}, ${state.distanceDepotHydro} m)`,
+        'Hydrocurage – destination vase': state.destinationVaseHydro === 'evacuation' ? 'Évacuation par nos soins' : state.destinationVaseHydro === 'none' ? 'Pas de surface de stockage (alternative à définir)' : `Stockage sur terrain (${state.stockTypeHydro || 'type non précisé'}, ${state.distanceDepotHydro} m)`,
         ...(state.destinationVaseHydro === 'sur-place' ? {
           'Hydrocurage – terrain de stockage disponible': dispoHydro === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
           ...(state.epandageSurfaceHydro ? { 'Hydrocurage – surface de stockage mesurée (m²)': state.epandageSurfaceHydro } : {}),
