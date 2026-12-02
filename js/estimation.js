@@ -235,7 +235,7 @@ function wzEligible() {
 // Mot court qui désigne chaque question (affiché dans son carré)
 function wzName(el) {
   const has = sel => !!el.querySelector(sel);
-  if (has('#leaflet-map')) return bergesOnly() ? 'Linéaire' : "Plan d'eau";
+  if (has('#leaflet-map')) return mapKind() === 'linear' ? 'Linéaire' : mapKind() === 'boise' ? 'Zone boisée' : "Plan d'eau";
   if (has('#adresse')) return 'Adresse';
   if (has('#acces')) return 'Accès';
   if (has('#ep-hydrocurage, #prof-vase')) return 'Vase';
@@ -264,6 +264,7 @@ function wzValue(el) {
       return `${state.ponds.length} étang${state.ponds.length > 1 ? 's' : ''} · ${ha} ha`;
     }
     if (state.geojson?.geometry?.type === 'LineString') return 'Linéaire tracé';
+    if (mapKind() === 'boise') return state.geojson ? 'Zone tracée' : 'À tracer';
     return state.geojson ? 'Contour tracé' : 'À tracer';
   }
   // Stockage : épandage possible ou non, zone tracée ou non
@@ -787,6 +788,13 @@ function setBergesMeasure(dist) {
   computeEstimation();
 }
 
+// Ce que la carte sert à tracer : un linéaire (berges seules), une zone boisée (broyage forestier), ou un plan d'eau
+function mapKind() {
+  if (bergesOnly()) return 'linear';
+  if (state.zoneType === 'boisement') return 'boise';
+  return 'pond';
+}
+
 // Défenses de berges seules : on trace un linéaire (longueur), pas une surface
 function bergesOnly() {
   return state.travaux.has('berges') && [...state.travaux].every(t => t === 'berges');
@@ -797,14 +805,18 @@ function applyMapModeForTravaux() {
   const grp = document.getElementById('leaflet-map')?.closest('.form-group');
   if (grp) {
     grp.classList.toggle('map-linear-only', only);
+    const kind = mapKind();
     const lbl = grp.querySelector(':scope > label');
-    if (lbl) lbl.textContent = only ? '🗺️ Tracez le linéaire de vos berges' : "🗺️ Tracez le contour de votre plan d'eau";
+    const titles = { linear: '🗺️ Tracez le linéaire de vos berges', boise: '🗺️ Tracez la zone boisée à broyer', pond: "🗺️ Tracez le contour de votre plan d'eau" };
+    if (lbl) lbl.textContent = titles[kind];
     const ins = grp.querySelector('.map-instruction');
     if (ins) {
       if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML;
-      ins.innerHTML = only
+      ins.innerHTML = kind === 'linear'
         ? '<strong>Tracez le linéaire de vos berges</strong> : cliquez sur « Tracer le linéaire », posez les points le long des berges, puis cliquez sur « Terminer le tracé ». La longueur se calcule toute seule.'
-        : ins.dataset.orig;
+        : kind === 'boise'
+          ? '<strong>Tracez la zone boisée à broyer</strong> : cliquez sur « Tracer la surface », posez les points autour de la zone, puis cliquez sur « Terminer le tracé ». La surface se calcule toute seule.'
+          : ins.dataset.orig;
     }
   }
   if (only) { window._setMapMode?.('berges'); state.mapBergesOnly = true; }
@@ -889,6 +901,7 @@ bindInput('infos-sup', 'infosSup',  v => v);
 document.querySelectorAll('input[name="zone-type"]').forEach(r => {
   r.addEventListener('change', () => {
     state.zoneType = r.value;
+    applyMapModeForTravaux();
     const wrap = document.getElementById('autre-description-wrap');
     if (wrap) wrap.style.display = r.value === 'autre' ? '' : 'none';
   });
