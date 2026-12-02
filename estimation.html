@@ -956,6 +956,8 @@
     .zb-total { font-size: .82rem; margin-top: .35rem; color: #1f2937; }
     .zb-dist { font-size: .8rem; margin-top: .2rem; color: #1f2937; }
     .zb-group .zone-row { margin-top: .3rem; }
+    .access-pin-btn { margin-top: .5rem; }
+    .acces-pin { background: #1e3a8a; color: #fff; font-weight: 800; font-size: .72rem; padding: .2rem .5rem; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
     /* Commandes et messages posés sur la carte (gain de place) */
     .map-overlay-ctrls { position: absolute; right: 8px; bottom: 8px; z-index: 600; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     .map-overlay-ctrls .map-tab { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: .3rem .6rem; font-size: .8rem; }
@@ -1359,6 +1361,8 @@
                 <option value="moyen" selected>Moyen – chemin étroit ou terrain difficile</option>
                 <option value="difficile">Difficile – pas de chemin, zone marécageuse</option>
               </select>
+              <button type="button" class="map-tab access-pin-btn" id="btn-acces-point">📍 Placer le point d'accès sur la carte</button>
+              <p class="form-hint" id="acces-point-status">Indiquez sur la carte l'endroit où l'on accède au terrain (route, chemin…).</p>
             </div>
 
             <div class="form-section-title" style="margin-top:1.75rem;">📋 Détails des travaux</div>
@@ -2032,7 +2036,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=41"></script>
+<script src="js/estimation.js?v=42"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>

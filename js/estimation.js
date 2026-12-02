@@ -184,6 +184,7 @@ const state = {
   // Faucardage
   pctFauc: 30,
   surfFaucMesure: null,
+  accesPoint: null, // point d'accès placé sur la carte {lat, lng}
   zones: [],
   faucExport: 'sur-place', // devenir de la végétation coupée : sur-place | export-terrain | export-complet
   faucJussie: false,
@@ -943,6 +944,14 @@ function zonesSummaryText() {
     return `${ZONE_STYLE[t].label} : ${val} (${list.length} zone${list.length > 1 ? 's' : ''})${dist}`;
   }).filter(Boolean).join(' ; ');
 }
+function accesPointText() {
+  return state.accesPoint ? `${state.accesPoint.lat.toFixed(5)},${state.accesPoint.lng.toFixed(5)}` : '';
+}
+function accesPointLink() {
+  if (!state.accesPoint) return '';
+  const { lat, lng } = state.accesPoint;
+  return `https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${lat.toFixed(5)}/${lng.toFixed(5)}`;
+}
 function zonesPayloadJson() {
   return JSON.stringify({ zones: state.zones.filter(z => zoneWorkSelected(z.type)).map(z => ({ type: z.type, area_m2: z.areaM2, geojson: z.geojson })), distances_m: state.exportDist || {} });
 }
@@ -1650,6 +1659,26 @@ if (mapEl && typeof L !== 'undefined') {
     shapeOptions: { color: '#F59E0B', fillColor: '#F59E0B', fillOpacity: 0.15, weight: 2, dashArray: '6,4' },
   });
 
+  // ── POINT D'ACCÈS : un repère posé sur la carte à l'entrée du terrain ──
+  const accessLayer = new L.FeatureGroup().addTo(map);
+  function setAccessPoint(ll) {
+    state.accesPoint = { lat: ll.lat, lng: ll.lng };
+    accessLayer.clearLayers();
+    L.marker(ll, { icon: L.divIcon({ className: 'acces-pin-wrap', html: '<div class="acces-pin">🚪 Accès</div>', iconAnchor: [30, 12] }) }).addTo(accessLayer);
+    const st = document.getElementById('acces-point-status');
+    if (st) st.textContent = "✅ Point d'accès placé (vous pouvez le déplacer en cliquant à nouveau).";
+    const btn = document.getElementById('btn-acces-point');
+    if (btn) btn.textContent = "📍 Déplacer le point d'accès";
+    if (infoBar && infoBar.innerHTML.startsWith('📍')) infoBar.innerHTML = '';
+    currentDrawMode = 'surface';
+    setMode('none');
+  }
+  document.getElementById('btn-acces-point')?.addEventListener('click', () => {
+    document.getElementById('leaflet-map')?.closest('.form-group')?.classList.add('map-tools-open');
+    setMode('access');
+    document.getElementById('leaflet-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  map.on('click', e => { if (currentDrawMode === 'access') setAccessPoint(e.latlng); });
   // ── ZONES DE TRAVAIL : plusieurs zones par type, chacune calculée et ajoutée ──
   const zonesLayer = new L.FeatureGroup().addTo(map);
   const exportLinkLayer = new L.FeatureGroup().addTo(map);
@@ -1776,6 +1805,8 @@ if (mapEl && typeof L !== 'undefined') {
       drawEpandageCurage.enable();
       if (btnFinish) btnFinish.style.display = '';
       if (infoBar) infoBar.innerHTML = '';
+    } else if (mode === 'access') {
+      if (infoBar) infoBar.innerHTML = "📍 Cliquez sur la carte à l'entrée de votre terrain";
     } else if (mode.startsWith('zone-')) {
       const c = ZONE_STYLE[mode.slice(5)]?.color || '#16a34a';
       drawZone.options.shapeOptions = { color: c, fillColor: c, fillOpacity: 0.2, weight: 2 };
@@ -2422,6 +2453,7 @@ async function saveDemandeToFirestore() {
       fonction:        document.getElementById('c-fonction')?.value?.trim() || '',
       ...clientDetails(),
       zones_json: zonesPayloadJson(),
+      acces_point: accesPointText(),
       delai:           document.getElementById('c-delai')?.value  || '',
       adresse:         document.getElementById('adresse')?.value  || '',
       surface_ha:      state.surface   || null,
@@ -2500,6 +2532,7 @@ async function submitEstimation(recontact) {
     Délai:       document.getElementById('c-delai')?.value || '',
     'Adresse chantier':       document.getElementById('adresse')?.value || 'Non renseignée',
     'Zones tracées sur la carte': zonesSummaryText() || 'Aucune',
+    'Point d’accès (carte)': accesPointLink() || 'Non placé',
     'Surface (ha)':           state.surface  || 'Non mesurée',
     'Périmètre (ml)':         state.perimetre || 'Non mesuré',
     'Accès chantier':         state.acces,
@@ -2570,6 +2603,7 @@ async function submitEstimation(recontact) {
           fonction:        document.getElementById('c-fonction')?.value?.trim() || '',
           ...clientDetails(),
           zones_json: zonesPayloadJson(),
+          acces_point: accesPointText(),
           delai:           document.getElementById('c-delai')?.value  || '',
           adresse:         document.getElementById('adresse')?.value  || '',
           surface_ha:      state.surface   || null,
