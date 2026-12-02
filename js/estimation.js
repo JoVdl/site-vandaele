@@ -510,6 +510,7 @@ function goToPanel(n) {
     wzStart();
     setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 50);
   }
+  if (n === 3) orderTravauxGrid();
   if (n === 5) updatePanel5Fields();
   if (n === 6) {
     document.querySelectorAll('.step-item').forEach(item => {
@@ -664,6 +665,18 @@ const PROBLEM_MAP = {
   inconnu:    ['diagnostic'],
 };
 
+// Travaux présélectionnés d'après les problèmes : affichés en premier (le diagnostic reste à la fin)
+function orderTravauxGrid() {
+  const grid = document.querySelector('.travaux-grid');
+  if (!grid) return;
+  const items = Array.from(grid.querySelectorAll(':scope > .travail-toggle'));
+  const isDiag = el => el.querySelector('input')?.value === 'diagnostic';
+  const others = items.filter(el => !isDiag(el));
+  const sel = others.filter(el => el.querySelector('input')?.checked);
+  const rest = others.filter(el => !el.querySelector('input')?.checked);
+  [...sel, ...rest, ...items.filter(isDiag)].forEach(el => grid.appendChild(el));
+}
+
 window.applyProblems = function() {
   const checked = document.querySelectorAll('input[name="problemes"]:checked');
   const recommended = new Set();
@@ -677,6 +690,7 @@ window.applyProblems = function() {
     else state.travaux.delete(cb.value);
   });
 
+  orderTravauxGrid();
   const note = document.getElementById('guided-note');
   if (note) note.style.display = checked.length ? '' : 'none';
 
