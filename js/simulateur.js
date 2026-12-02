@@ -3,7 +3,28 @@
 // on coche les travaux, on règle les curseurs, et l'estimation se met à jour à droite.
 // Dépend de js/admin.js (AUDIT_RUNNER, auditTime, auditRange, auditRatesTxt, deepMerge, TARIFS_DEFAULTS, db).
 
-const SIMU = { ready: null, run: null, T: null, built: false };
+const SIMU = { ready: null, run: null, T: null, win: null, built: false };
+// Prix modifiables depuis le simulateur (mêmes chemins que la grille tarifaire)
+const SIMU_PRIX = {
+  faucardage: { label: '🌿 Faucardage', mob: true,
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile'], ['exportComplet', 'Export complet hors terrain']],
+    leaves: [['base', 'Prestation', '€/m²', true]] },
+  'broyage-forestier': { label: '🌲 Broyage forestier', mob: true, mods: [],
+    leaves: [['legere', 'Végétation légère', '€/m²', true], ['moyenne', 'Végétation moyenne', '€/m²', true], ['dense', 'Végétation dense', '€/m²', true]] },
+  'broyage-roseaux': { label: '🌾 Broyage roseaux', mob: true,
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
+    leaves: [['base', 'Prestation', '€/m²', true]] },
+  berges: { label: '🪨 Défenses de berges', mob: true, mods: [],
+    leaves: [['enrochement', 'Enrochement', '€/ml'], ['palplanche', 'Palplanches', '€/ml'], ['gabion', 'Gabions', '€/ml'], ['vegetal', 'Génie végétal', '€/ml'], ['retalutage', 'Reprofilage à la pelle', '€/ml']] },
+  hydrocurage: { label: '💧 Hydrocurage', mob: true,
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
+    leaves: [['base', 'Prestation', '€/m³'], ['evacuation', 'Suppl. évacuation', '€/m³']] },
+  curage: { label: '🚜 Curage mécanique', mob: true,
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
+    leaves: [['base', 'Prestation', '€/m³'], ['evacuation', 'Suppl. évacuation', '€/m³']] },
+};
+const SIMU_PENDING = {};
+let simuPriceTimer = null;
 
 const SIMU_GROUP_LABEL = {
   faucardage: '🌿 Faucardage',
@@ -86,7 +107,96 @@ function simuBuild() {
         simuPills('s-destc', [['sur-place', 'Sur place'], ['evacuation', 'Évacuation'], ['valorisation', 'Valorisation']], 'sur-place'))}
       ${simuWork('diagnostic', '🔍 Diagnostic', false, '<div class="sm-note" style="background:#f9fafb;color:var(--gray-600)">Sans surface à régler.</div>')}
     </div>
+    <div class="sm-block" id="simu-prix"></div>
     <button type="button" class="sm-reset" id="simu-reset">↺ Remettre les valeurs de départ</button>`;
+  simuRenderPrix();
+}
+
+// ── Prix : lecture, affichage, modification en direct et enregistrement ──
+function simuT() { return SIMU.T || TARIFS_DEFAULTS; }
+function simuGet(path) {
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), simuT());
+}
+function simuSetPath(obj, path, v) {
+  const ks = path.split('.');
+  let o = obj;
+  ks.slice(0, -1).forEach(k => { if (!isPlainObj(o[k])) o[k] = {}; o = o[k]; });
+  o[ks[ks.length - 1]] = v;
+}
+function simuShow(v, ha) {
+  if (v === undefined || v === null) return '';
+  return ha ? (v / 10000).toFixed(4) : v;
+}
+function simuPriceStatus(msg, err) {
+  const el = document.getElementById('simu-prix-status');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = err ? 'err' : '';
+}
+function simuRenderPrix() {
+  const box = document.getElementById('simu-prix');
+  if (!box) return;
+  const prof = document.querySelector('input[name="s-profile"]:checked')?.value || 'particulier';
+  const works = simuRead().works.filter(w => SIMU_PRIX[w]);
+  const fld = (path, ha) => `<input type="number" inputmode="decimal" step="${ha ? '0.0001' : '1'}" min="0" value="${simuShow(simuGet(path), ha)}" data-price="${path}" data-ha="${ha ? 1 : 0}">`;
+  const body = works.map(w => {
+    const d = SIMU_PRIX[w];
+    const rows = [`<div class="sm-prow"><span>Mobilisation <em>€ · tous profils</em></span>${fld(w + '.mobilisation.min')}<i>–</i>${fld(w + '.mobilisation.max')}</div>`];
+    d.leaves.forEach(([k, label, unit, ha]) =>
+      rows.push(`<div class="sm-prow"><span>${label} <em>${unit}</em></span>${fld(`${w}.${prof}.${k}.min`, ha)}<i>–</i>${fld(`${w}.${prof}.${k}.max`, ha)}</div>`));
+    d.mods.forEach(([k, label]) =>
+      rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? 0}" data-price="${w}.${k}" data-ha="0"></div>`));
+    return `<div class="sm-sub">${d.label}</div>${rows.join('')}`;
+  }).join('');
+  box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)}</div>
+    ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
+    <div id="simu-prix-status"></div>`;
+}
+// Modification d'un prix : moteur mis à jour tout de suite, enregistrement différé dans la grille
+function simuPriceChanged(el) {
+  const raw = String(el.value).trim().replace(',', '.');
+  if (raw === '') return;
+  const n = Number(raw);
+  if (!isFinite(n) || n < 0) return;
+  const v = el.dataset.ha === '1' ? n * 10000 : n;
+  simuSetPath(simuT(), el.dataset.price, v);
+  SIMU_PENDING[el.dataset.price] = v;
+  simuPriceStatus('Modification…');
+  clearTimeout(simuPriceTimer);
+  simuPriceTimer = setTimeout(simuFlushPrices, 800);
+  simuRun();
+}
+async function simuFlushPrices() {
+  clearTimeout(simuPriceTimer);
+  const keys = Object.keys(SIMU_PENDING);
+  if (!keys.length) return;
+  const update = {};
+  keys.forEach(k => { update[k] = SIMU_PENDING[k]; delete SIMU_PENDING[k]; });
+  simuPriceStatus('Enregistrement dans la grille tarifaire…');
+  try {
+    await db.collection('config').doc('tarifs').update(update);
+    // Base locale et panneau Grille tarifaire (s'il est ouvert) : pas d'écrasement par une ancienne valeur
+    const nested = {};
+    keys.forEach(k => simuSetPath(nested, k, update[k]));
+    tarifsBase = deepMerge(tarifsBase || {}, nested);
+    refreshTarifFields(nested, new Set(keys));
+    simuPriceStatus('✓ Enregistré dans la grille tarifaire');
+  } catch (e) {
+    keys.forEach(k => { if (!(k in SIMU_PENDING)) SIMU_PENDING[k] = update[k]; });
+    simuPriceStatus('Enregistrement impossible : ' + (e.message || e), true);
+    return;
+  }
+  if (Object.keys(SIMU_PENDING).length) simuPriceTimer = setTimeout(simuFlushPrices, 800);
+}
+// Relit les tarifs enregistrés (après un passage par la grille tarifaire, par exemple)
+async function simuReloadPrices() {
+  await simuFlushPrices();
+  try {
+    const snap = await db.collection('config').doc('tarifs').get();
+    if (snap.exists) SIMU.T = deepMerge(TARIFS_DEFAULTS, snap.data());
+  } catch (e) { console.error('[Simulateur] relecture tarifs :', e); }
+  simuRenderPrix();
+  simuRun();
 }
 
 // Lit tous les choix de l'écran et les traduit en scénario pour le moteur
@@ -140,11 +250,12 @@ function simuEngine() {
     } catch (e) { console.error('[Simulateur] lecture tarifs :', e); }
     SIMU.T = saved;
     const w = f.contentWindow;
+    SIMU.win = w;
     w.eval('TARIFS = ' + JSON.stringify(saved));
     SIMU.run = w.eval('(' + AUDIT_RUNNER + ')');
   })();
   SIMU.ready = p;
-  p.then(() => simuRun()).catch(e => {
+  p.then(() => { simuRenderPrix(); simuRun(); }).catch(e => {
     SIMU.ready = null;
     document.getElementById('simu-result').innerHTML = `<div class="state-msg" style="color:var(--red)">Moteur indisponible : ${esc(e.message || String(e))}</div>`;
   });
@@ -179,6 +290,8 @@ async function simuRun() {
   const sc = simuRead();
   if (!sc.works.length) { out.innerHTML = '<div class="state-msg">Coche au moins un travail pour voir l’estimation.</div>'; return; }
   try {
+    // Le moteur reçoit toujours les prix courants (y compris ceux modifiés à l'instant)
+    SIMU.win.eval('TARIFS = ' + JSON.stringify(simuT()));
     const r = SIMU.run(sc);
     const time = auditTime(sc, SIMU.T);
     out.innerHTML = simuResultHtml(r, time, sc);
@@ -190,12 +303,14 @@ async function simuRun() {
 // Synchronise curseur et champ numérique, puis recalcule en direct
 function simuOnInput(e) {
   const el = e.target;
+  if (el.dataset && el.dataset.price) { simuPriceChanged(el); return; }
   if (el.dataset?.pair) {
     const other = el.parentElement.querySelectorAll(`[data-pair="${el.dataset.pair}"]`);
     other.forEach(o => { if (o !== el) o.value = el.value; });
   }
   if (el.id === 's-km-on') el.closest('.sm-check').nextElementSibling.hidden = !el.checked;
   if (el.name === 's-ram') document.querySelector('.fa-tas').hidden = el.value === 'oui';
+  if (el.name === 's-profile' || (el.id && el.id.startsWith('w-'))) simuRenderPrix();
   if (el.id && el.id.startsWith('w-')) {
     const card = el.closest('.sm-work');
     card.classList.toggle('on', el.checked);
@@ -214,8 +329,7 @@ function showSimuSection() {
   document.getElementById('simu-section').classList.add('active');
   document.getElementById('btn-simu-section').classList.add('active');
   if (!SIMU.built) { simuBuild(); SIMU.built = true; }
-  simuEngine();
-  simuRun();
+  if (SIMU.run) simuReloadPrices(); else { simuEngine(); simuRun(); }
 }
 
 // Appelée par les autres sections pour refermer le simulateur
