@@ -183,6 +183,8 @@ const state = {
   epandageGeojsonCurage: null,
   // Faucardage
   pctFauc: 30,
+  surfFaucMesure: null,
+  zones: [],
   faucExport: 'sur-place', // devenir de la végétation coupée : sur-place | export-terrain | export-complet
   faucJussie: false,
   // Berges
@@ -237,7 +239,7 @@ function wzEligible() {
 // Mot court qui désigne chaque question (affiché dans son carré)
 function wzName(el) {
   const has = sel => !!el.querySelector(sel);
-  if (has('#leaflet-map')) return mapKind() === 'linear' ? 'Linéaire' : mapKind() === 'boise' ? 'Zone boisée' : "Plan d'eau";
+  if (has('#leaflet-map')) return mapKind() === 'linear' ? 'Linéaire' : mapKind() === 'zones' ? 'Zones' : "Plan d'eau";
   if (has('#adresse')) return 'Adresse';
   if (has('#acces')) return 'Accès';
   if (has('#ep-hydrocurage, #prof-vase')) return 'Vase';
@@ -266,7 +268,7 @@ function wzValue(el) {
       return `${state.ponds.length} étang${state.ponds.length > 1 ? 's' : ''} · ${ha} ha`;
     }
     if (state.geojson?.geometry?.type === 'LineString') return 'Linéaire tracé';
-    if (mapKind() === 'boise') return state.geojson ? 'Zone tracée' : 'À tracer';
+    if (mapKind() === 'zones') { const n = state.zones.filter(z => zoneWorkSelected(z.type)).length; return n ? `${n} zone${n > 1 ? 's' : ''} tracée${n > 1 ? 's' : ''}` : 'À tracer'; }
     return state.geojson ? 'Contour tracé' : 'À tracer';
   }
   // Stockage : épandage possible ou non, zone tracée ou non
@@ -796,7 +798,7 @@ function setSurfaceMeasure(which, ha) {
   const hint = document.getElementById(ids.hint);
   const disp = document.getElementById(ids.disp);
   if (ha) {
-    const v = Math.round(Math.min(20, Math.max(0.1, ha)) * 100) / 100;
+    const v = Math.round(Math.min(1000, Math.max(0.001, ha)) * 10000) / 10000;
     state[ids.mesure] = v;
     state[ids.key] = v;
     if (slider) { slider.value = Math.round(v * 10) / 10; if (disp) disp.textContent = (Math.round(v * 10) / 10).toFixed(1) + ' ha'; }
@@ -835,11 +837,93 @@ function setBergesMeasure(dist) {
   computeEstimation();
 }
 
-// Ce que la carte sert à tracer : un linéaire (berges seules), une zone boisée (broyage forestier), ou un plan d'eau
+// Zones de travail : un type par travail, une couleur par type. Plusieurs zones par type sont possibles.
+const ZONE_STYLE = {
+  roseaux:    { color: '#16a34a', label: 'Broyage / fauche des roseaux', work: 'broyage-roseaux' },
+  faucardage: { color: '#2563eb', label: 'Faucardage', work: 'faucardage' },
+  forestier:  { color: '#92400e', label: 'Broyage forestier', work: 'broyage-forestier' },
+  depot:      { color: '#f59e0b', label: 'Zone de dépôt des roseaux', work: 'broyage-roseaux' },
+};
+function zoneWorkSelected(t) {
+  const z = ZONE_STYLE[t];
+  if (!z) return false;
+  if (t === 'depot') return state.travaux.has('broyage-roseaux') && state.sortieRoseaux === 'export';
+  return state.travaux.has(z.work);
+}
+function zoneTypesSelected() { return Object.keys(ZONE_STYLE).filter(zoneWorkSelected); }
+
+// Ce que la carte sert à tracer : un linéaire (berges seules), un plan d'eau (contour), ou des zones de travail
 function mapKind() {
   if (bergesOnly()) return 'linear';
-  if (state.zoneType === 'boisement') return 'boise';
+  if (state.travaux.has('hydrocurage') || state.travaux.has('curage') || state.zoneType === 'etangs-multiples') return 'pond';
+  if (zoneTypesSelected().length) return 'zones';
   return 'pond';
+}
+
+function zonesSummaryText() {
+  return zoneTypesSelected().map(t => {
+    const list = state.zones.filter(z => z.type === t);
+    if (!list.length) return null;
+    const m2 = list.reduce((x, z) => x + z.areaM2, 0);
+    const val = t === 'depot' ? `${m2.toLocaleString('fr-FR')} m²` : `${(m2 / 10000).toFixed(2).replace('.', ',')} ha`;
+    return `${ZONE_STYLE[t].label} : ${val} (${list.length} zone${list.length > 1 ? 's' : ''})`;
+  }).filter(Boolean).join(' ; ');
+}
+function zonesPayloadJson() {
+  return JSON.stringify(state.zones.filter(z => zoneWorkSelected(z.type)).map(z => ({ type: z.type, area_m2: z.areaM2, geojson: z.geojson })));
+}
+
+// Boutons « Tracer … » : un par type de zone sélectionné
+function renderZoneButtons() {
+  const box = document.getElementById('zone-buttons');
+  if (!box) return;
+  const types = zoneTypesSelected();
+  box.style.display = types.length ? '' : 'none';
+  box.innerHTML = types.map(t => `<button type="button" class="map-tab" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${ZONE_STYLE[t].label}</button>`).join('');
+  box.querySelectorAll('button[data-zone]').forEach(btn => { btn.onclick = () => window._setMapMode?.('zone-' + btn.dataset.zone); });
+}
+
+// Surface de faucardage mesurée (remplace le % de couverture)
+function setFaucMeasure(ha) {
+  const pct = document.getElementById('pct-fauc');
+  const group = pct?.closest('.form-group');
+  const hint = document.getElementById('fauc-mesure');
+  if (ha) {
+    state.surfFaucMesure = Math.round(ha * 10000) / 10000;
+    if (group) group.hidden = true;
+    if (hint) { hint.hidden = false; hint.textContent = `Surface mesurée sur la carte : ${ha.toFixed(2).replace('.', ',')} ha`; }
+  } else {
+    state.surfFaucMesure = null;
+    if (group) group.hidden = false;
+    if (hint) hint.hidden = true;
+  }
+  computeEstimation();
+}
+
+// Affichage de la carte selon les travaux : libellé, bouton de surface ou de linéaire, zones
+function applyMapModeForTravaux() {
+  const kind = mapKind();
+  const grp = document.getElementById('leaflet-map')?.closest('.form-group');
+  const titles = {
+    linear: '🗺️ Tracez le linéaire de vos berges',
+    pond: zoneTypesSelected().length ? "🗺️ Tracez le contour de votre plan d'eau et vos zones de travail" : "🗺️ Tracez le contour de votre plan d'eau",
+    zones: '🗺️ Tracez vos zones de travail',
+  };
+  if (grp) {
+    grp.classList.toggle('map-linear-only', kind === 'linear');
+    grp.classList.toggle('map-zones-only', kind === 'zones');
+    const lbl = grp.querySelector(':scope > label');
+    if (lbl) lbl.textContent = titles[kind];
+    const ins = grp.querySelector('.map-instruction');
+    if (ins) { if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML; ins.innerHTML = ins.dataset.orig; }
+  }
+  const btnBerges = document.getElementById('btn-draw-berges');
+  if (btnBerges) btnBerges.style.display = state.travaux.has('berges') ? '' : 'none';
+  renderZoneButtons();
+  window._zonesRefresh?.();
+  if (kind === 'linear') window._setMapMode?.('berges');
+  else if (kind === 'pond') window._setMapMode?.('surface');
+  else window._setMapMode?.('none');
 }
 
 // Défenses de berges seules : on trace un linéaire (longueur), pas une surface
@@ -847,28 +931,6 @@ function bergesOnly() {
   return state.travaux.has('berges') && [...state.travaux].every(t => t === 'berges');
 }
 
-function applyMapModeForTravaux() {
-  const only = bergesOnly();
-  const grp = document.getElementById('leaflet-map')?.closest('.form-group');
-  if (grp) {
-    grp.classList.toggle('map-linear-only', only);
-    const kind = mapKind();
-    const lbl = grp.querySelector(':scope > label');
-    const titles = { linear: '🗺️ Tracez le linéaire de vos berges', boise: '🗺️ Tracez la zone boisée à broyer', pond: "🗺️ Tracez le contour de votre plan d'eau" };
-    if (lbl) lbl.textContent = titles[kind];
-    const ins = grp.querySelector('.map-instruction');
-    if (ins) {
-      if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML;
-      ins.innerHTML = kind === 'linear'
-        ? '<strong>Tracez le linéaire de vos berges</strong> : cliquez sur « Tracer le linéaire », posez les points le long des berges, puis cliquez sur « Terminer le tracé ». La longueur se calcule toute seule.'
-        : kind === 'boise'
-          ? '<strong>Tracez la zone boisée à broyer</strong> : cliquez sur « Tracer la surface », posez les points autour de la zone, puis cliquez sur « Terminer le tracé ». La surface se calcule toute seule.'
-          : ins.dataset.orig;
-    }
-  }
-  if (only) { window._setMapMode?.('berges'); state.mapBergesOnly = true; }
-  else if (state.mapBergesOnly) { window._setMapMode?.('surface'); state.mapBergesOnly = false; }
-}
 
 // ── COMPARATIF CURAGE ─────────────────────────────────────────
 function updateCurageCompare() {
@@ -1001,7 +1063,7 @@ document.querySelectorAll('input[name="densite-broyage"]').forEach(r => {
 });
 
 document.querySelectorAll('input[name="sortie-roseaux"]').forEach(r => {
-  r.addEventListener('change', () => { state.sortieRoseaux = r.value; state.avecRamassage = r.value !== 'broyage'; computeEstimation(); });
+  r.addEventListener('change', () => { state.sortieRoseaux = r.value; state.avecRamassage = r.value !== 'broyage'; applyMapModeForTravaux(); computeEstimation(); });
 });
 
 // ── CALCUL ESTIMATION ─────────────────────────────────────────
@@ -1089,7 +1151,7 @@ function computeEstimation() {
     const t = TARIFS.faucardage;
     const tc = tc_('faucardage');
     addMobi(t);
-    const surf = (state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100);
+    const surf = state.surfFaucMesure ?? ((state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100));
     const exportSurcharge = state.faucExport === 'export-complet' ? (t.exportComplet ?? 60)
       : state.faucExport === 'export-terrain' ? (t.exportTerrain ?? 0) : 0;
     const m = accMod(t, acces) * (1 + exportSurcharge / 100);
@@ -1441,8 +1503,79 @@ if (mapEl && typeof L !== 'undefined') {
 
   const drawEpandageCurage = new L.Draw.Polygon(map, {
     allowIntersection: false, showArea: true, metric: true, feet: false,
-    shapeOptions: { color: '#3B82F6', fillColor: '#3B82F6', fillOpacity: 0.15, weight: 2, dashArray: '6,4' },
+    shapeOptions: { color: '#F59E0B', fillColor: '#F59E0B', fillOpacity: 0.15, weight: 2, dashArray: '6,4' },
   });
+
+  // ── ZONES DE TRAVAIL : plusieurs zones par type, chacune calculée et ajoutée ──
+  const zonesLayer = new L.FeatureGroup().addTo(map);
+  const drawZone = new L.Draw.Polygon(map, {
+    allowIntersection: false, showArea: true, metric: true, feet: false,
+    shapeOptions: { color: '#16a34a', weight: 2 },
+  });
+  drawZone._finishShape = function() {
+    const pts = (this._markers || []).map(m => m.getLatLng());
+    if (pts.length < 3) return;
+    this.disable();
+    const o = this.options.shapeOptions;
+    const layer = L.polygon([pts], { color: o.color, fillColor: o.color, fillOpacity: 0.2, weight: 2 });
+    map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polygon' });
+  };
+  function zoneAreaM2(layer) {
+    const raw = layer.getLatLngs();
+    const lls = Array.isArray(raw[0]) ? raw[0] : raw;
+    return Math.round(L.GeometryUtil.geodesicArea(lls));
+  }
+  // Affiche seulement les zones des travaux sélectionnés, recalcule les surfaces et la liste
+  function syncZones() {
+    state.zones.forEach(z => {
+      if (zoneWorkSelected(z.type)) { if (!zonesLayer.hasLayer(z.layer)) zonesLayer.addLayer(z.layer); }
+      else if (zonesLayer.hasLayer(z.layer)) zonesLayer.removeLayer(z.layer);
+    });
+    ['roseaux', 'forestier', 'faucardage'].forEach(t => {
+      const list = state.zones.filter(z => z.type === t && zoneWorkSelected(t));
+      const ha = list.reduce((x, z) => x + z.areaM2, 0) / 10000;
+      if (t === 'faucardage') setFaucMeasure(list.length ? ha : null);
+      else if (zoneWorkSelected(t) || list.length === 0) setSurfaceMeasure(t, list.length ? ha : null);
+    });
+    renderZonesList();
+    window._renderLegend?.();
+  }
+  window._zonesRefresh = syncZones;
+  function renderZonesList() {
+    const box = document.getElementById('zones-box');
+    const list = document.getElementById('zones-list');
+    if (!box || !list) return;
+    const any = state.zones.some(z => zoneWorkSelected(z.type));
+    box.hidden = !any;
+    list.innerHTML = zoneTypesSelected().map(t => {
+      const items = state.zones.map((z, i) => ({ z, i })).filter(({ z }) => z.type === t);
+      if (!items.length) return '';
+      const total = items.reduce((x, { z }) => x + z.areaM2, 0);
+      const rows = items.map(({ z, i }) => `<div class="zone-row" style="--zc:${ZONE_STYLE[t].color}"><span>${ZONE_STYLE[t].label} · ${z.areaM2.toLocaleString('fr-FR')} m²</span><button type="button" data-zi="${i}" aria-label="Supprimer cette zone">✕</button></div>`).join('');
+      const tot = t === 'depot' ? `${total.toLocaleString('fr-FR')} m²` : `${(total / 10000).toFixed(2).replace('.', ',')} ha`;
+      return `<div class="zone-group">${rows}<div class="zone-total">Total : ${tot}</div></div>`;
+    }).join('');
+  }
+  document.getElementById('zones-list')?.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-zi]');
+    if (!btn) return;
+    const i = +btn.dataset.zi;
+    const z = state.zones[i];
+    if (!z) return;
+    zonesLayer.removeLayer(z.layer);
+    state.zones.splice(i, 1);
+    syncZones();
+  });
+  function handleZoneCreated(e) {
+    const type = currentDrawMode.slice(5);
+    const color = ZONE_STYLE[type]?.color || '#16a34a';
+    e.layer.setStyle({ color, fillColor: color, fillOpacity: 0.2, weight: 2 });
+    const areaM2 = zoneAreaM2(e.layer);
+    state.zones.push({ type, layer: e.layer, geojson: e.layer.toGeoJSON(), areaM2 });
+    setMode('none');
+    syncZones();
+    if (infoBar) infoBar.innerHTML = `✅ Zone ajoutée : <strong>${areaM2.toLocaleString('fr-FR')} m²</strong> · tracez une autre zone si besoin`;
+  }
 
   const btnSurface = document.getElementById('btn-draw-surface');
   const btnBerges  = document.getElementById('btn-draw-berges');
@@ -1455,6 +1588,7 @@ if (mapEl && typeof L !== 'undefined') {
     drawPolyline.disable();
     drawEpandageHydro.disable();
     drawEpandageCurage.disable();
+    drawZone.disable();
     currentDrawMode = mode;
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
@@ -1478,12 +1612,26 @@ if (mapEl && typeof L !== 'undefined') {
       drawEpandageCurage.enable();
       if (btnFinish) btnFinish.style.display = '';
       if (infoBar) infoBar.innerHTML = '';
+    } else if (mode.startsWith('zone-')) {
+      const c = ZONE_STYLE[mode.slice(5)]?.color || '#16a34a';
+      drawZone.options.shapeOptions = { color: c, fillColor: c, fillOpacity: 0.2, weight: 2 };
+      drawZone.enable();
+      if (btnFinish) btnFinish.style.display = '';
+      if (infoBar) infoBar.innerHTML = '';
     }
   }
   window._setMapMode = setMode;
 
   // ── TERMINER LE TRACÉ (bouton "Terminer") ──────────────────────
   function finishCurrentDrawing() {
+    if (drawZone._enabled) {
+      if ((drawZone._markers || []).length < 3) {
+        if (infoBar) infoBar.innerHTML = '⚠️ Tracez au moins 3 points pour délimiter la zone.';
+        return;
+      }
+      drawZone._finishShape();
+      return;
+    }
     if (drawPolygon._enabled) {
       if ((drawPolygon._markers || []).length < 3) {
         if (infoBar) infoBar.innerHTML = '⚠️ Tracez au moins 3 points pour créer une surface.';
@@ -1521,6 +1669,7 @@ if (mapEl && typeof L !== 'undefined') {
   function resetDrawingUI() {
     drawPolygon.disable();
     drawPolyline.disable();
+    drawZone.disable();
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
     if (btnFinish) btnFinish.style.display = 'none';
@@ -1568,8 +1717,10 @@ if (mapEl && typeof L !== 'undefined') {
     currentDrawMode = 'surface';
     drawnItems.clearLayers();
     if (state.travaux.has('berges')) setBergesMeasure(null);
-    if (mapKind() === 'boise') setBroyageMeasure(null);
-    if (state.travaux.has('broyage-roseaux')) setSurfaceMeasure('roseaux', null);
+    drawZone.disable();
+    zonesLayer.clearLayers();
+    state.zones = [];
+    syncZones();
     if (isMultiPonds()) {
       pondsLayer.clearLayers();
       state.ponds = [];
@@ -1593,7 +1744,7 @@ if (mapEl && typeof L !== 'undefined') {
   // finishCurrentDrawing() qui désactive l'outil AVANT de créer le polygone,
   // ce qui garantit la suppression des guides avant l'événement draw:created.
   map.on('draw:drawvertex', () => {
-    [drawPolygon, drawEpandageHydro, drawEpandageCurage].forEach(tool => {
+    [drawPolygon, drawEpandageHydro, drawEpandageCurage, drawZone].forEach(tool => {
       if (!tool._enabled || !tool._markers || tool._markers.length < 3) return;
       const firstMarker = tool._markers[0];
       firstMarker.off('click').on('click', ev => { L.DomEvent.stop(ev); finishCurrentDrawing(); });
@@ -1602,6 +1753,7 @@ if (mapEl && typeof L !== 'undefined') {
 
   map.on(L.Draw.Event.CREATED, e => {
     resetDrawingUI();
+    if (currentDrawMode.startsWith('zone-')) { handleZoneCreated(e); return; }
 
     // Route épandage draws to their own layer
     if (currentDrawMode === 'epandage-hydro' || currentDrawMode === 'epandage-curage') {
@@ -1660,8 +1812,6 @@ if (mapEl && typeof L !== 'undefined') {
 
         const surfEl  = document.getElementById('surface');
         const perimEl = document.getElementById('perimetre');
-        if (mapKind() === 'boise') setBroyageMeasure(areaM2 / 10000);
-        if (state.travaux.has('broyage-roseaux')) setSurfaceMeasure('roseaux', areaM2 / 10000);
         if (surfEl)  { const m2 = Math.round(areaM2); surfEl.value = m2; state.surface = m2 / 10000; updateSurfaceHint(m2); }
         if (perimEl) { perimEl.value = perim;  state.perimetre = perim; }
         state.geojson = e.layer.toGeoJSON();
@@ -1706,17 +1856,23 @@ if (mapEl && typeof L !== 'undefined') {
     map.invalidateSize();
   };
 
-  // Legend
+  // Légende : seulement ce qui correspond aux travaux sélectionnés
+  let legendEl = null;
   const mapLegend = L.control({ position: 'bottomleft' });
-  mapLegend.onAdd = function() {
-    const div = L.DomUtil.create('div', 'map-legend');
-    div.innerHTML = `
-      <div class="legend-item"><span class="legend-swatch" style="background:#3d9e62;"></span> Étang</div>
-      <div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#F59E0B;background:rgba(245,158,11,.2);"></span> Zone de stockage</div>
-      <div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#3B82F6;background:rgba(59,130,246,.2);"></span> Zone de stockage (curage)</div>`;
-    return div;
-  };
+  mapLegend.onAdd = function() { legendEl = L.DomUtil.create('div', 'map-legend'); return legendEl; };
   mapLegend.addTo(map);
+  window._renderLegend = function() {
+    if (!legendEl) return;
+    const rows = [];
+    if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#3d9e62;"></span> Étang</div>`);
+    if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#56B57A; height:3px;"></span> Berges (linéaire)</div>`);
+    zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
+    if ((state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place') || (state.travaux.has('curage') && state.destinationVase === 'sur-place'))
+      rows.push(`<div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#F59E0B;background:rgba(245,158,11,.2);"></span> Zone de stockage de la vase</div>`);
+    legendEl.innerHTML = rows.join('');
+    legendEl.style.display = rows.length ? '' : 'none';
+  };
+  window._renderLegend();
 
   setMode('surface');
   setTimeout(() => map.invalidateSize(), 100);
@@ -2101,6 +2257,7 @@ async function saveDemandeToFirestore() {
       organisation:    document.getElementById('c-org')?.value?.trim() || '',
       fonction:        document.getElementById('c-fonction')?.value?.trim() || '',
       ...clientDetails(),
+      zones_json: zonesPayloadJson(),
       delai:           document.getElementById('c-delai')?.value  || '',
       adresse:         document.getElementById('adresse')?.value  || '',
       surface_ha:      state.surface   || null,
@@ -2178,6 +2335,7 @@ async function submitEstimation(recontact) {
     } : {}),
     Délai:       document.getElementById('c-delai')?.value || '',
     'Adresse chantier':       document.getElementById('adresse')?.value || 'Non renseignée',
+    'Zones tracées sur la carte': zonesSummaryText() || 'Aucune',
     'Surface (ha)':           state.surface  || 'Non mesurée',
     'Périmètre (ml)':         state.perimetre || 'Non mesuré',
     'Accès chantier':         state.acces,
@@ -2247,6 +2405,7 @@ async function submitEstimation(recontact) {
           organisation:    document.getElementById('c-org')?.value?.trim() || '',
           fonction:        document.getElementById('c-fonction')?.value?.trim() || '',
           ...clientDetails(),
+          zones_json: zonesPayloadJson(),
           delai:           document.getElementById('c-delai')?.value  || '',
           adresse:         document.getElementById('adresse')?.value  || '',
           surface_ha:      state.surface   || null,

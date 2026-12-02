@@ -933,6 +933,13 @@
     [hidden] { display: none !important; }
     /* Avant le démarrage, seule la bannière et son bouton sont affichés : pas de grand vide */
     section.section:has(#stepper.not-started) { display: none; }
+    /* Zones de travail */
+    #zones-box { margin-bottom: .75rem; }
+    .zone-group { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .6rem; }
+    .zone-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem .7rem; border: 2px solid var(--zc); border-radius: 8px; background: #fff; font-size: .85rem; font-weight: 600; color: #1f2937; }
+    .zone-row button { background: none; border: none; color: #1f2937; cursor: pointer; font-size: 1rem; padding: 0 .25rem; }
+    .zone-total { font-size: .85rem; font-weight: 700; color: #1f2937; }
+    .map-zones-only #btn-draw-surface { display: none !important; }
     /* Défenses de berges seules : pas de bouton de surface sur la carte */
     .map-linear-only #btn-draw-surface { display: none !important; }
     .berge-photo { margin: .75rem 0 0; }
@@ -1276,6 +1283,8 @@
                 <button class="map-tab" id="btn-draw-finish" type="button" style="display:none; background:var(--green-500); border-color:var(--green-500); color:#fff;">✅ Terminer le tracé</button>
               </div>
               <div class="map-info-bar" id="map-info-bar"></div>
+              <div id="zone-buttons" class="map-mode-tabs" style="display:none;"></div>
+              <div id="zones-box" hidden><div id="zones-list"></div></div>
               <div id="ponds-box" hidden>
                 <div id="ponds-list"></div>
                 <div id="ponds-ask" hidden>
@@ -1518,6 +1527,7 @@
                   <span class="range-val" id="pct-fauc-val">30 %</span>
                 </div>
               </div>
+              <p class="form-hint" id="fauc-mesure" hidden style="font-weight:600; color:var(--green-800);"></p>
               <div class="form-group">
                 <label>Espèces présentes</label>
                 <div class="problemes-grid">
@@ -1986,7 +1996,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=32"></script>
+<script src="js/estimation.js?v=33"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>
