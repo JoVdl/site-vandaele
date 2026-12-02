@@ -959,9 +959,21 @@ function renderZoneButtons() {
   const types = zoneTypesSelected();
   box.style.display = types.length ? '' : 'none';
   box.innerHTML = ZONE_GROUPS.map(g => {
-    const btns = g.types.filter(([t]) => types.includes(t)).map(([t, label]) =>
+    const active = g.types.filter(([t]) => types.includes(t));
+    if (!active.length) return '';
+    const btns = active.map(([t, label]) =>
       `<button type="button" class="map-tab zb-btn${state.guideZone === t ? ' pulse-zone' : ''}" data-zone="${t}" style="border-color:${ZONE_STYLE[t].color}; color:${ZONE_STYLE[t].color};">➕ ${label}</button>`).join('');
-    return btns ? `<div class="zb-group" style="border-color:${g.color};"><div class="zb-title" style="color:${g.color};">${g.title}</div><div class="zb-btns">${btns}</div></div>` : '';
+    const parts = active.map(([t, label]) => {
+      const list = state.zones.map((z, i) => ({ z, i })).filter(({ z }) => z.type === t);
+      if (!list.length) return '';
+      const total = list.reduce((x, { z }) => x + z.areaM2, 0);
+      const depot = isDepotZone(t);
+      const tot = depot ? `${total.toLocaleString('fr-FR')} m²` : `${(total / 10000).toFixed(2).replace('.', ',')} ha`;
+      const rows = list.map(({ z, i }, n) => `<div class="zone-row" style="--zc:${ZONE_STYLE[t].color}"><span>${label} ${n + 1} · ${z.areaM2.toLocaleString('fr-FR')} m²</span><button type="button" data-zi="${i}" aria-label="Supprimer cette zone">✕</button></div>`).join('');
+      const dist = depot && state.exportDist?.[t] != null ? `<div class="zb-dist">📏 Distance zone de travail → export : <strong>${state.exportDist[t].toLocaleString('fr-FR')} m</strong></div>` : '';
+      return `${rows}<div class="zb-total">${depot ? 'Surface' : 'Surface mesurée'} : <strong>${tot}</strong></div>${dist}`;
+    }).join('');
+    return `<div class="zb-group" style="border-color:${g.color};"><div class="zb-title" style="color:${g.color};">${g.title}</div><div class="zb-btns">${btns}</div>${parts}</div>`;
   }).join('');
   box.querySelectorAll('button[data-zone]').forEach(btn => { btn.onclick = () => window._setMapMode?.('zone-' + btn.dataset.zone); });
 }
@@ -1699,26 +1711,11 @@ if (mapEl && typeof L !== 'undefined') {
     window._updateExportGuide?.();
   }
   window._zonesRefresh = syncZones;
-  function renderZonesList() {
-    const box = document.getElementById('zones-box');
-    const list = document.getElementById('zones-list');
-    if (!box || !list) return;
-    const any = state.zones.some(z => zoneWorkSelected(z.type));
-    box.hidden = !any;
-    list.innerHTML = zoneTypesSelected().map(t => {
-      const items = state.zones.map((z, i) => ({ z, i })).filter(({ z }) => z.type === t);
-      if (!items.length) return '';
-      const total = items.reduce((x, { z }) => x + z.areaM2, 0);
-      const rows = items.map(({ z, i }) => `<div class="zone-row" style="--zc:${ZONE_STYLE[t].color}"><span>${ZONE_STYLE[t].label} · ${z.areaM2.toLocaleString('fr-FR')} m²</span><button type="button" data-zi="${i}" aria-label="Supprimer cette zone">✕</button></div>`).join('');
-      const tot = isDepotZone(t) ? `${total.toLocaleString('fr-FR')} m²` : `${(total / 10000).toFixed(2).replace('.', ',')} ha`;
-      const dist = isDepotZone(t) && state.exportDist?.[t] != null ? `<div class="zone-total">Distance zone de travail → export : ${state.exportDist[t].toLocaleString('fr-FR')} m</div>` : '';
-      return `<div class="zone-group">${rows}<div class="zone-total">Total : ${tot}</div>${dist}</div>`;
-    }).join('');
-  }
+  function renderZonesList() { /* les zones sont listées dans le bloc de chaque travail */ }
   document.getElementById('map-tools-toggle')?.addEventListener('click', () => {
     document.getElementById('leaflet-map')?.closest('.form-group')?.classList.toggle('map-tools-open');
   });
-  document.getElementById('zones-list')?.addEventListener('click', e => {
+  document.getElementById('zone-buttons')?.addEventListener('click', e => {
     const btn = e.target.closest('button[data-zi]');
     if (!btn) return;
     const i = +btn.dataset.zi;
