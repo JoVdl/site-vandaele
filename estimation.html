@@ -966,7 +966,11 @@
     .map-overlay-ctrls .map-tab { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: .3rem .6rem; font-size: .8rem; }
     .map-container > #map-info-bar { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 600; margin: 0; background: rgba(255,255,255,.95); box-shadow: 0 2px 6px rgba(0,0,0,.2); font-size: .8rem; }
     .map-zones-only .map-mode-tabs { display: none; }
-    .zone-tip { font-weight: 700; }
+    /* Distance d'export : texte seul, sans fond, dans la couleur du travail */
+    .leaflet-tooltip.zone-tip { background: none; border: 0; box-shadow: none; padding: 0; font-weight: 800; font-size: .8rem; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+    .leaflet-tooltip.zone-tip::before { display: none; }
+    .leaflet-tooltip.zt-roseaux-depot { color: #16a34a; }
+    .leaflet-tooltip.zt-faucardage-depot { color: #2563eb; }
     @keyframes zpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.55); } 50% { box-shadow: 0 0 0 8px rgba(22,163,74,0); } }
     .pulse-zone { animation: zpulse 1.2s ease-in-out infinite; outline: 2px solid #16a34a; outline-offset: 2px; }
     /* Estimation regroupée par travail */
@@ -2039,7 +2043,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=47"></script>
+<script src="js/estimation.js?v=48"></script>
 <script src="js/stats.js?v=2" defer></script>
 </body>
 </html>

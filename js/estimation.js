@@ -1788,8 +1788,10 @@ if (mapEl && typeof L !== 'undefined') {
       if (!best) return;
       const m = Math.round(best.d);
       state.exportDist[dt] = m;
-      L.polyline([best.p, best.q], { color: ZONE_STYLE[dt].color, weight: 3, dashArray: '6 6' })
-        .bindTooltip(`${m.toLocaleString('fr-FR')} m`, { permanent: true, direction: 'center', className: 'zone-tip' })
+      // Trait en pointillé de la couleur du travail, distance écrite à côté, sans fond
+      const workColor = dt === 'roseaux-depot' ? ZONE_STYLE.roseaux.color : ZONE_STYLE.faucardage.color;
+      L.polyline([best.p, best.q], { color: workColor, weight: 3, dashArray: '6 6' })
+        .bindTooltip(`${m.toLocaleString('fr-FR')} m`, { permanent: true, direction: 'center', className: `zone-tip zt-${dt}` })
         .addTo(exportLinkLayer);
     });
   }
