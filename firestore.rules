@@ -10,10 +10,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Seul le compte admin peut lire, modifier ou supprimer. Tout autre compte Firebase est refusé.
-    // Remplacer VOTRE_UID_ADMIN par l'identifiant du compte admin :
+    // Remplacer F7FYvcY1PAfx3PyAi8FGrX7U8Z13 par l'identifiant du compte admin :
     // Firebase Console > Authentication > Users > colonne « Identifiant utilisateur ».
     function estAdmin() {
-      return request.auth != null && request.auth.uid == 'VOTRE_UID_ADMIN';
+      return request.auth != null && request.auth.uid == 'F7FYvcY1PAfx3PyAi8FGrX7U8Z13';
     }
 
     // Tarifs partagés avec l'outil d'estimation
@@ -99,7 +99,7 @@ service cloud.firestore {
 // 5. Créer votre compte admin :
 //    Authentication > Users > Ajouter un utilisateur
 //    → Entrez votre email + mot de passe
-//    → Copier l'identifiant utilisateur (UID) et le mettre à la place de VOTRE_UID_ADMIN
+//    → Copier l'identifiant utilisateur (UID) et le mettre à la place de F7FYvcY1PAfx3PyAi8FGrX7U8Z13
 //      ci-dessus, et dans js/admin.js (constante ADMIN_UID)
 //
 // 5 bis. Interdire la création de comptes par les visiteurs :

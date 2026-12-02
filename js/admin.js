@@ -35,7 +35,7 @@ const dashboard   = document.getElementById('dashboard');
 const detailPane  = document.getElementById('detail-pane');
 
 // Identifiant (UID) du seul compte autorisé à utiliser l'admin : Firebase Console > Authentication > Users
-const ADMIN_UID = 'VOTRE_UID_ADMIN';
+const ADMIN_UID = 'F7FYvcY1PAfx3PyAi8FGrX7U8Z13';
 
 auth.onAuthStateChanged(user => {
   document.body.style.visibility = 'visible';
