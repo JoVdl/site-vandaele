@@ -912,6 +912,31 @@ function mapKind() {
   return 'pond';
 }
 
+// Encadré dans la question concernée : « il reste à tracer la zone d'export » + bouton qui lance le tracé
+function renderExportCallouts(items) {
+  document.querySelectorAll('.export-callout').forEach(el => {
+    if (!items.some(i => i.key === el.dataset.key)) el.remove();
+  });
+  items.forEach(it => {
+    if (!it.anchor) return;
+    let el = document.querySelector(`.export-callout[data-key="${it.key}"]`);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'export-callout';
+      el.dataset.key = it.key;
+      el.innerHTML = `<div class="ec-text">👉 Il reste à tracer la <strong>${it.label}</strong> sur la carte.</div><button type="button" class="btn btn-primary ec-btn">🗺️ Tracer la zone sur la carte</button>`;
+      el.querySelector('button').addEventListener('click', () => it.start());
+      it.anchor.appendChild(el);
+    } else if (el.parentElement !== it.anchor) {
+      it.anchor.appendChild(el);
+    }
+  });
+}
+function showMapForZone() {
+  document.getElementById('leaflet-map')?.closest('.form-group')?.classList.add('map-tools-open');
+  document.getElementById('leaflet-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 // Guide vers la zone d'export ou de stockage encore à tracer
 function updateExportGuide() {
   const missing = zoneTypesSelected().filter(isDepotZone).find(t => !state.zones.some(z => z.type === t));
@@ -926,11 +951,18 @@ function updateExportGuide() {
     info.innerHTML = '';
   }
   // Zone de stockage de la vase (curage ou hydrocurage, sur place) : le bouton de la question clignote tant qu'elle n'est pas tracée
+  const items = [];
+  if (missing) {
+    const anchor = document.querySelector(missing === 'roseaux-depot' ? 'input[name="sortie-roseaux"]' : 'input[name="fauc-export"]')?.closest('.form-group');
+    items.push({ key: missing, label: ZONE_STYLE[missing].label.toLowerCase(), anchor, start: () => { showMapForZone(); window._setMapMode?.('zone-' + missing); } });
+  }
   [['hydro', state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place' && !state.epandageGeojsonHydro],
    ['curage', state.travaux.has('curage') && state.destinationVase === 'sur-place' && !state.epandageGeojsonCurage]].forEach(([type, need]) => {
     const btn = document.querySelector(`button[onclick="startEpandageDraw('${type}')"]`);
     if (btn) btn.classList.toggle('pulse-zone', !!need);
+    if (need && btn) items.push({ key: type + '-storage', label: 'zone de stockage de la vase', anchor: btn.closest('.form-group'), start: () => { showMapForZone(); window.startEpandageDraw(type); } });
   });
+  renderExportCallouts(items);
 }
 window._updateExportGuide = updateExportGuide;
 
