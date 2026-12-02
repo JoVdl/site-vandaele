@@ -2168,7 +2168,7 @@ if (mapEl && typeof L !== 'undefined') {
         storageZones(type).push({ area, centroid: { lat: center.lat, lng: center.lng }, geojson: e.layer.toGeoJSON() });
         syncStorageState(type);
         refreshStorageUI(type);
-        if (infoBar) infoBar.innerHTML = `✅ Zone de stockage tracée : <strong>${area.toLocaleString('fr-FR')} m²</strong> &nbsp;·&nbsp; <span style="font-size:.85em;">⬇️ Vérification des zones en cours…</span>`;
+        if (infoBar) infoBar.innerHTML = '';   // pas de bandeau pour une zone de stockage
         checkEpandageZones(type, center.lat, center.lng);
         updateStorageDistance(type);
       } catch(err) {
@@ -2367,16 +2367,18 @@ window.stockTypeChosen = function(type, value) {
   if (type === 'hydro') { state.stockTypeHydro = value; state.natureTerrainHydro = value; }
   else state.stockTypeCurage = value;
   const isTerrain = STOCK_TERRAIN.includes(value);
+  const isSac = value === 'sac';
   const wrap = document.getElementById(`epandage-map-wrap-${type}`);
   const sac  = document.getElementById(`epandage-sac-${type}`);
   const none = document.getElementById(`epandage-no-terrain-${type}`);
-  if (wrap) wrap.hidden = !isTerrain;
-  if (sac)  sac.hidden  = value !== 'sac';
+  const drawBtn = document.getElementById(`epandage-draw-${type}`);
+  if (wrap) wrap.hidden = !(isTerrain || isSac);
+  if (sac)  sac.hidden  = !isSac;
   if (none) none.hidden = value !== 'none';
-  if (isTerrain) {
-    refreshStorageUI(type);
-    if (!storageZones(type).length) window.startEpandageDraw(type);
-  }
+  if (drawBtn) drawBtn.textContent = isSac ? '🟠 Dessiner la zone des sacs (facultatif)' : '🟠 Tracer la zone de stockage';
+  if (isTerrain || isSac) refreshStorageUI(type);
+  if (isTerrain && !storageZones(type).length) window.startEpandageDraw(type);   // terrain : on trace tout de suite
+  // sac filtrant : le tracé est proposé mais facultatif, on ne le lance pas d'office
   computeEstimation();
   window._updateExportGuide?.();
 };
