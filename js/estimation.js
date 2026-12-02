@@ -2437,13 +2437,22 @@ function buildDetails() {
       epandage_surface_m2: state.destinationVase === 'sur-place' ? state.epandageSurfaceCurage : null,
     };
   if (state.travaux.has('faucardage'))
-    d.faucardage = { pct_couverture: state.pctFauc, jussie: state.faucJussie, vegetation_coupee: state.faucExport };
+    d.faucardage = {
+      pct_couverture: state.pctFauc, jussie: state.faucJussie, vegetation_coupee: state.faucExport,
+      surface_ha: state.surfFaucMesure ?? null, mesure: state.surfFaucMesure != null,
+      especes: {
+        roseaux: !!document.getElementById('fauc-roseaux')?.checked,
+        jussie: !!document.getElementById('fauc-jussie')?.checked,
+        nenuphars: !!document.getElementById('fauc-nenuphars')?.checked,
+        autres: !!document.getElementById('fauc-autres')?.checked,
+      },
+    };
   if (state.travaux.has('berges'))
-    d.berges = { longueur_ml: state.lgBerges, type: state.typeBerge };
+    d.berges = { longueur_ml: state.lgBerges, type: state.typeBerge, mesure: state.lgMesure != null };
   if (state.travaux.has('broyage-forestier'))
-    d['broyage-forestier'] = { surface_ha: state.surfBroyageForestier, densite: state.densiteBroyage };
+    d['broyage-forestier'] = { surface_ha: state.surfBroyageForestier, densite: state.densiteBroyage, mesure: state.surfBroyageMesure != null };
   if (state.travaux.has('broyage-roseaux'))
-    d['broyage-roseaux'] = { surface_ha: state.surfBroyageRoseaux, avec_ramassage: state.avecRamassage, devenir: state.sortieRoseaux };
+    d['broyage-roseaux'] = { surface_ha: state.surfBroyageRoseaux, avec_ramassage: state.avecRamassage, devenir: state.sortieRoseaux, mesure: state.surfRoseauxMesure != null };
   if (state.demandeAccompagnement) d.demandeAccompagnement = true;
   return d;
 }
@@ -2504,7 +2513,7 @@ async function saveDemandeToFirestore() {
       estimation_min:   lastEstMin || null,
       estimation_max:   lastEstMax || null,
       estimation_text:  estimation,
-      estimation_lines: lastEstLines.map(l => ({ label: l.label, val: l.val })),
+      estimation_lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })),
       details:         buildDetails(),
       infos_sup:       state.infosSup || null,
       geojson:         state.geojson ? JSON.stringify(state.geojson) : null,
@@ -2654,7 +2663,7 @@ async function submitEstimation(recontact) {
           estimation_min:   lastEstMin || null,
           estimation_max:   lastEstMax || null,
           estimation_text:  estimation,
-          estimation_lines: lastEstLines.map(l => ({ label: l.label, val: l.val })),
+          estimation_lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })),
           details:         buildDetails(),
           infos_sup:       state.infosSup || null,
           geojson:         state.geojson ? JSON.stringify(state.geojson) : null,

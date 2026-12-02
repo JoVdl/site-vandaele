@@ -862,23 +862,11 @@ function renderDetailPane(d) {
         }
       }
     }
-    if (details.faucardage) {
-      detailRows += drow('Faucardage – couverture', `${details.faucardage.pct_couverture} %`);
-      if (details.faucardage.jussie) detailRows += drow('Jussie', 'Présente');
-      if (details.faucardage.vegetation_coupee) detailRows += drow('Végétation coupée', ({ 'sur-place': 'Laissée sur place', 'export-terrain': 'Exportée sur un point du terrain', 'export-complet': 'Export complet hors du terrain' })[details.faucardage.vegetation_coupee] || details.faucardage.vegetation_coupee);
-    }
-    if (details.berges) {
-      detailRows += drow('Berges – longueur', `${details.berges.longueur_ml} ml`);
-      detailRows += drow('Type de protection', typeMap[details.berges.type] || details.berges.type);
-    }
-    if (details['broyage-forestier']) {
-      detailRows += drow('Broyage forestier', `${details['broyage-forestier'].surface_ha} ha`);
-      detailRows += drow('Densité végétation', densMap[details['broyage-forestier'].densite] || details['broyage-forestier'].densite);
-    }
-    if (details['broyage-roseaux']) {
-      detailRows += drow('Broyage roseaux', `${details['broyage-roseaux'].surface_ha} ha`);
-      detailRows += drow('Devenir des roseaux', ({ broyage: 'Broyage seul, sur place', tas: 'Fauche, ramassage et mise en tas', export: 'Fauche, ramassage, mise en tas et export total' })[details['broyage-roseaux'].devenir] || (details['broyage-roseaux'].avec_ramassage ? 'Avec ramassage' : 'Broyage seul'));
-    }
+
+    const zonesObj = parseZonesJson(d.zones_json);
+    const accessPt = parseAccessPoint(d.acces_point);
+    const workHtml = workBlocksHtml(d, details, zonesObj);
+
 
     contentHtml = `
       ${d.recontact === true ? `
@@ -928,6 +916,8 @@ function renderDetailPane(d) {
         </div>
       </div>
 
+      ${clientDetailsHtml(d, details)}
+
       <div class="dsec">
         <h3>Chantier ${d.lat && d.lng
           ? `<span class="dist-badge">📍 ${Math.round(haversineKm(DEPOT_LAT, DEPOT_LNG, d.lat, d.lng))} km du dépôt</span>`
@@ -944,7 +934,8 @@ function renderDetailPane(d) {
           <div class="info-label" style="margin-bottom:.35rem">Travaux demandés</div>
           <div class="work-chips">${travaux.map(t => `<span class="work-chip">${travailLabel(t)}</span>`).join('')}</div>
         </div>` : ''}
-        ${(d.geojson || (d.lat && d.lng) || d.lat_epandage_hydro || d.lat_epandage_curage) ? `<div id="admin-map" style="height:240px;margin-top:.9rem;border-radius:8px;overflow:hidden;background:var(--gray-200);"></div>` : ''}
+        ${accessPt ? `<div style="margin-top:.7rem"><div class="info-label">Point d'accès (carte)</div><div class="info-value">📍 ${accessPt.lat.toFixed(5)}, ${accessPt.lng.toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${accessPt.lat}&mlon=${accessPt.lng}#map=17/${accessPt.lat}/${accessPt.lng}" target="_blank" rel="noopener">ouvrir la carte</a></div></div>` : ''}
+        ${(d.geojson || (d.lat && d.lng) || d.lat_epandage_hydro || d.lat_epandage_curage || zonesObj.zones.length || accessPt) ? `<div id="admin-map" style="height:260px;margin-top:.9rem;border-radius:8px;overflow:hidden;background:var(--gray-200);"></div>` : ''}
       </div>
 
       ${detailRows ? `
@@ -952,6 +943,8 @@ function renderDetailPane(d) {
         <h3>Paramètres des travaux</h3>
         ${detailRows}
       </div>` : ''}
+
+      ${workHtml}
 
       ${d.infos_sup ? `
       <div class="dsec">
@@ -1007,7 +1000,7 @@ function renderDetailPane(d) {
 
       <div class="dsec">
         <h3>📊 Estimation indicative</h3>
-        ${(d.estimation_lines && d.estimation_lines.length) ? `
+        ${(d.estimation_lines && d.estimation_lines.length && !d.estimation_lines.some(l => l.group)) ? `
         <table style="width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:.75rem;">
           ${d.estimation_lines.map(l => `
           <tr style="border-bottom:1px solid var(--gray-100);">
@@ -1112,7 +1105,9 @@ function renderDetailPane(d) {
     if (d.lat_epandage_curage && d.lng_epandage_curage)
       epandageOverlays.push({ geojsonStr: d.geojson_epandage_curage, eLat: d.lat_epandage_curage, eLng: d.lng_epandage_curage, label: 'Zone de stockage (curage)' });
 
-    loadLeaflet(() => setTimeout(() => renderAdminMap(geojson, d.lat, d.lng, epandageOverlays), 80));
+    const zonesForMap = parseZonesJson(d.zones_json);
+    const accessForMap = parseAccessPoint(d.acces_point);
+    loadLeaflet(() => setTimeout(() => renderAdminMap(geojson, d.lat, d.lng, epandageOverlays, zonesForMap, accessForMap), 80));
   }
 }
 
@@ -1128,7 +1123,7 @@ function loadLeaflet(cb) {
   document.head.appendChild(script);
 }
 
-function renderAdminMap(geojson, lat, lng, epandageOverlays = []) {
+function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { zones: [], distances: {} }, accessPt = null) {
   const el = document.getElementById('admin-map');
   if (!el) return;
   try {
@@ -1170,6 +1165,34 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = []) {
         allBounds.push(L.latLngBounds([[eLat - 0.001, eLng - 0.001], [eLat + 0.001, eLng + 0.001]]));
       }
     });
+
+    // Zones de travail (couleur par type) et distance zone de travail → export
+    const zlist = zonesObj.zones || [];
+    zlist.forEach(z => {
+      const c = ZONE_ADMIN[z.type]?.color || '#16a34a';
+      let zg = null;
+      try { zg = z.geojson ? (typeof z.geojson === 'string' ? JSON.parse(z.geojson) : z.geojson) : null; } catch (e) {}
+      if (!zg) return;
+      const zl = L.geoJSON(zg, { style: { color: c, weight: 2.5, fillColor: c, fillOpacity: 0.2 } }).addTo(adminMap);
+      zl.bindTooltip(`${ZONE_ADMIN[z.type]?.label || z.type} · ${Number(z.area_m2 || 0).toLocaleString('fr-FR')} m²`);
+      try { allBounds.push(zl.getBounds()); } catch (e) {}
+    });
+    [['roseaux-depot', 'roseaux'], ['faucardage-depot', 'faucardage']].forEach(([dt, st]) => {
+      const deps = zlist.filter(z => z.type === dt), srcs = zlist.filter(z => z.type === st);
+      if (!deps.length || !srcs.length) return;
+      const verts = g => { try { const geo = typeof g === 'string' ? JSON.parse(g) : g; const ring = geo.geometry.type === 'Polygon' ? geo.geometry.coordinates[0] : geo.geometry.coordinates; return ring.map(p => L.latLng(p[1], p[0])); } catch (e) { return []; } };
+      let best = null;
+      srcs.forEach(sz => verts(sz.geojson).forEach(p => deps.forEach(dz => verts(dz.geojson).forEach(q => { const dd = p.distanceTo(q); if (!best || dd < best.d) best = { d: dd, p, q }; }))));
+      if (best) {
+        const m = Math.round(best.d);
+        L.polyline([best.p, best.q], { color: ZONE_ADMIN[dt].color, weight: 3, dashArray: '6 6' })
+          .bindTooltip(`${m.toLocaleString('fr-FR')} m`, { permanent: true, direction: 'center' }).addTo(adminMap);
+      }
+    });
+    if (accessPt) {
+      const am = L.marker([accessPt.lat, accessPt.lng], { icon: L.divIcon({ className: 'acces-pin-wrap', html: '<div style="background:#1e3a8a;color:#fff;font-weight:800;font-size:11px;padding:2px 6px;border-radius:8px;white-space:nowrap;">🚪 Accès</div>', iconAnchor: [30, 12] }) }).addTo(adminMap);
+      allBounds.push(L.latLngBounds([[accessPt.lat, accessPt.lng], [accessPt.lat, accessPt.lng]]));
+    }
 
     if (allBounds.length > 0) {
       try {
@@ -1273,6 +1296,118 @@ function cardMetric(d) {
   }
   if (details.berges && !d.perimetre_ml)    parts.push(`${details.berges.longueur_ml} ml berges`);
   return parts.join(' · ');
+}
+
+// Zones de travail : couleurs et libellés (identiques à ceux de l'outil)
+const ZONE_ADMIN = {
+  roseaux:            { color: '#16a34a', label: 'Broyage / fauche des roseaux' },
+  'roseaux-depot':    { color: '#14532d', label: 'Zone de mise en tas des roseaux' },
+  faucardage:         { color: '#2563eb', label: 'Faucardage' },
+  'faucardage-depot': { color: '#1e3a8a', label: "Zone d'export du faucardage" },
+  forestier:          { color: '#92400e', label: 'Broyage forestier' },
+};
+function parseZonesJson(raw) {
+  if (!raw) return { zones: [], distances: {} };
+  try {
+    const o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (Array.isArray(o)) return { zones: o, distances: {} };
+    return { zones: o.zones || [], distances: o.distances_m || {} };
+  } catch (e) { return { zones: [], distances: {} }; }
+}
+function parseAccessPoint(raw) {
+  if (!raw) return null;
+  const [lat, lng] = String(raw).split(',').map(parseFloat);
+  return (isFinite(lat) && isFinite(lng)) ? { lat, lng } : null;
+}
+function clientDetailsHtml(d, details) {
+  const rows = [
+    ['Statut', ({ proprietaire: 'Propriétaire de l\'étang ou du terrain', exploitant: 'Locataire ou exploitant', gestionnaire: 'Gestionnaire ou syndic', autre: 'Autre' })[d.statut_occupant] || d.statut_occupant],
+    ['Organisation', d.organisation],
+    ['Fonction', d.fonction],
+    ['Type de structure', d.type_structure],
+    ['SIRET / RNA', d.siret],
+    ['Service', d.service],
+    ['Référence de marché', d.reference_marche],
+    ['Adresse de facturation', d.adresse_facturation],
+  ].filter(([, v]) => v);
+  if (!rows.length) return '';
+  return `
+      <div class="dsec">
+        <h3>Informations client</h3>
+        ${rows.map(([k, v]) => drow(k, v)).join('')}
+      </div>`;
+}
+// Un bloc par travail : surfaces (mesurées ou indicatives), options, zones, distance et prix du travail
+function workBlocksHtml(d, details, zonesObj) {
+  const zones = zonesObj.zones || [];
+  const dist = zonesObj.distances || {};
+  const lines = d.estimation_lines || [];
+  const groupOf = { hydrocurage: 'hydro', curage: 'curage', faucardage: 'faucardage', 'broyage-forestier': 'forestier', 'broyage-roseaux': 'roseaux', berges: 'berges', diagnostic: 'diagnostic' };
+  const order = [
+    ['faucardage', '🌿 Faucardage', '#2563eb'],
+    ['broyage-forestier', '🌲 Broyage forestier', '#92400e'],
+    ['broyage-roseaux', '🌾 Broyage / fauche des roseaux', '#16a34a'],
+    ['hydrocurage', '💧 Hydrocurage', '#3d9e62'],
+    ['curage', '🚜 Curage mécanique', '#3d9e62'],
+    ['berges', '🪨 Défenses de berges', '#56B57A'],
+    ['diagnostic', '🔍 Diagnostic', '#6b7280'],
+  ];
+  const mesure = m => m ? ' — mesurée sur la carte' : ' — indicative';
+  const zoneRows = (types) => {
+    return types.map(t => {
+      const list = zones.filter(z => z.type === t);
+      if (!list.length) return '';
+      const tot = list.reduce((x, z) => x + Number(z.area_m2 || 0), 0);
+      const depot = t.endsWith('-depot');
+      const rows = list.map((z, i) => drow(`${ZONE_ADMIN[t]?.label || t} ${i + 1}`, `${Number(z.area_m2 || 0).toLocaleString('fr-FR')} m²`)).join('');
+      const total = drow('Total', depot ? `${tot.toLocaleString('fr-FR')} m²` : fmtSurface(tot / 10000));
+      const distRow = depot && dist[t] != null ? drow('Distance zone de travail → export', `${Number(dist[t]).toLocaleString('fr-FR')} m`) : '';
+      return rows + total + distRow;
+    }).join('');
+  };
+  const linesFor = key => lines.filter(l => l.group === groupOf[key]);
+  const linesHtml = key => linesFor(key).length
+    ? `<div style="margin-top:.55rem;border-top:1px solid var(--gray-100);padding-top:.4rem;">${linesFor(key).map(l => drow(l.label, l.val)).join('')}</div>`
+    : '';
+  const blocks = order.filter(([k]) => (d.travaux || []).includes(k)).map(([k, title, color]) => {
+    let body = '';
+    if (k === 'faucardage') {
+      const f = details.faucardage || {};
+      const esp = f.especes || {};
+      const especes = [['roseaux', 'Roseaux (Phragmites)'], ['jussie', 'Jussie'], ['nenuphars', 'Nénuphars'], ['autres', 'Autres / inconnues']].filter(([x]) => esp[x]).map(([, l]) => l);
+      body += f.surface_ha != null
+        ? drow('Surface', fmtSurface(f.surface_ha) + mesure(f.mesure))
+        : drow('Couverture', `${f.pct_couverture ?? '–'} % de la surface (indicatif)`);
+      body += drow('Espèces', especes.length ? especes.join(', ') : 'Non précisé');
+      body += drow('Végétation coupée', ({ 'sur-place': 'Laissée sur place, sur les berges', 'export-terrain': 'Exportée sur un point du terrain', 'export-complet': 'Export complet hors du terrain' })[f.vegetation_coupee] || f.vegetation_coupee || '–');
+      body += zoneRows(['faucardage', 'faucardage-depot']);
+    }
+    if (k === 'broyage-forestier') {
+      const b = details['broyage-forestier'] || {};
+      body += drow('Surface', fmtSurface(b.surface_ha ?? 0) + mesure(b.mesure));
+      body += drow('Densité de la végétation', ({ legere: 'Légère', moyenne: 'Moyenne', dense: 'Dense' })[b.densite] || b.densite || '–');
+      body += zoneRows(['forestier']);
+    }
+    if (k === 'broyage-roseaux') {
+      const r = details['broyage-roseaux'] || {};
+      body += drow('Surface', fmtSurface(r.surface_ha ?? 0) + mesure(r.mesure));
+      body += drow('Devenir des roseaux', ({ broyage: 'Broyage seul, matière sur place', tas: 'Fauche, ramassage et mise en tas à proximité', export: 'Fauche, ramassage, mise en tas puis export total de la zone' })[r.devenir] || (r.avec_ramassage ? 'Avec ramassage' : 'Broyage seul'));
+      body += zoneRows(['roseaux', 'roseaux-depot']);
+    }
+    if (k === 'berges') {
+      const b = details.berges || {};
+      body += drow('Type de protection', ({ enrochement: 'Enrochement naturel', palplanche: 'Palplanches (bois / PVC / acier)', gabion: 'Gabions', vegetal: 'Génie végétal', retalutage: 'Reprofilage de berge à la pelle', conseil: 'Je ne sais pas, conseil souhaité' })[b.type] || b.type || '–');
+      body += drow('Longueur', `${b.longueur_ml ?? '–'} ml${b.mesure ? ' — mesurée sur la carte' : ' — indicative'}`);
+    }
+    if (k === 'diagnostic') body += drow('Diagnostic', 'Visite technique gratuite');
+    if (k === 'hydrocurage' || k === 'curage') body += '';
+    const extra = body ? '' : '';
+    return `<div class="dsec" style="border-left:4px solid ${color};">
+        <h3 style="color:${color};">${title}</h3>
+        ${body}${extra}${linesHtml(k)}
+      </div>`;
+  }).join('');
+  return blocks;
 }
 
 function drow(key, val) {
