@@ -4165,7 +4165,7 @@ function renderAuditView(results, props, alerts) {
       <div class="au-top"><b>${esc(r.name)}</b><span class="au-prof">${AUDIT_PROF_LABEL[r.profile] || r.profile}</span></div>
       <div class="au-track"><div class="au-range" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;"></div></div>
       <div class="au-amt">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)}</div>
-      ${r.time ? `<div class="au-time">⏱ ${auditRange(r.time.heuresMin, r.time.heuresMax, fmtAuditH)} · ${auditRange(r.time.joursMin, r.time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')} · <b>${auditEur((r.min + r.max) / 2 / Math.max(r.time.jours, 0.01))}/jour</b></div><div style="font-size:.7rem;color:var(--gray-600);margin-top:.2rem;">Rendement utilisé : ${auditRatesTxt(r.time.rates)}</div>` : ''}
+      ${r.time ? `<div class="au-time">⏱ ${auditRange(r.time.heuresMin, r.time.heuresMax, fmtAuditH)} · ${auditRange(r.time.joursMin, r.time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')} · <b>${r.time.jours < 1 ? auditEur((r.min + r.max) / 2 / Math.max(r.time.heures, 0.01)) + '/h' : auditEur((r.min + r.max) / 2 / r.time.jours) + '/jour'}</b></div><div style="font-size:.7rem;color:var(--gray-600);margin-top:.2rem;">Rendement utilisé : ${auditRatesTxt(r.time.rates)}</div>` : ''}
       ${cam ? `<div class="au-badge">🚚 ${esc(cam)}</div>` : ''}
       ${gratuit ? `<div class="au-warn">⚠ Ligne gratuite</div>` : ''}
       <ul class="au-lines">${(r.lines || []).map(l => `<li><span>${esc(l.label)}</span><b class="${/Gratuit/.test(l.val) ? 'au-zero' : ''}">${esc(l.val)}</b></li>`).join('')}</ul>
