@@ -3987,7 +3987,7 @@ const AUDIT_RUNNER = `function (sc) {
   state.exportDist = {};
   state.chantierKm = sc.km;
   computeEstimation();
-  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax, sacs: lastEstSacs,
+  return { name: sc.name, profile: sc.profile, works: sc.works, min: lastEstMin, max: lastEstMax, sacs: typeof lastEstSacs !== 'undefined' ? lastEstSacs : null,
     lines: lastEstLines.map(l => ({ label: l.label, val: l.val, group: l.group || null })) };
 }`;
 function numsOf(v) { return (String(v).replace(/[\s  ]/g, '').match(/\d+/g) || []).map(Number); }
