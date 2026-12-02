@@ -1299,7 +1299,6 @@ const EXPORT_DEF = {
   tauxHoraire: { min: 75, max: 95 },              // € HT / h, pelle et chauffeur
   coutRotation: { min: 150, max: 220 },           // € HT par rotation de camion (aller-retour, chargement exclu)
   depotM3: { min: 12, max: 20 },                  // € HT / m³ de dépôt en filière
-  sacFiltrant: { longueurM: 10, circonferenceM: 2.5, prixSac: { min: 0, max: 0 } }, // HYPOTHÈSE à valider : dimensions d'un sac plein ; prix € par sac (0 = sur devis)
 };
 function exportParams() {
   const e = TARIFS.export || {};
@@ -1307,8 +1306,7 @@ function exportParams() {
     volumeParHa: { ...EXPORT_DEF.volumeParHa, ...(e.volumeParHa || {}) },
     tauxHoraire: { ...EXPORT_DEF.tauxHoraire, ...(e.tauxHoraire || {}) },
     coutRotation: { ...EXPORT_DEF.coutRotation, ...(e.coutRotation || {}) },
-    depotM3: { ...EXPORT_DEF.depotM3, ...(e.depotM3 || {}) },
-    sacFiltrant: { ...EXPORT_DEF.sacFiltrant, ...(e.sacFiltrant || {}), prixSac: { ...EXPORT_DEF.sacFiltrant.prixSac, ...((e.sacFiltrant || {}).prixSac || {}) } } };
+    depotM3: { ...EXPORT_DEF.depotM3, ...(e.depotM3 || {}) } };
 }
 // mode 'tas' : mise en tas sur place (manutention seule) ; mode 'total' : manutention + transport + dépôt
 function exportCost(volM3, mode) {
@@ -1343,16 +1341,23 @@ function bassinEstimate(volHydroM3) {
   return { vB, hMin, hMax, mob: b.mobilisation,
     cost: { min: hMin * b.tauxPelleH.min, max: hMax * b.tauxPelleH.max } };
 }
+// Sacs filtrants (hydrocurage) : HYPOTHÈSES à valider : dimensions d'un sac plein, prix au m³ de sacs
+const SAC_DEF = { longueurM: 10, circonferenceM: 2.5, prixM3: { min: 20, max: 30 } };
+function sacParams() {
+  const h = (TARIFS.hydrocurage || {}).sacFiltrant || {};
+  return { ...SAC_DEF, ...h, prixM3: { ...SAC_DEF.prixM3, ...(h.prixM3 || {}) } };
+}
 function sacsEstimate(volM3) {
-  const sf = exportParams().sacFiltrant;
+  const sf = sacParams();
   const L = sf.longueurM, C = sf.circonferenceM;
   const volParSac = C * C / (4 * Math.PI) * L;   // sac plein : section circulaire de circonférence C
   const n = volM3 > 0 ? Math.ceil(volM3 / volParSac) : 0;
+  const capaciteM3 = n * volParSac;              // on paie le volume de sacs
   return {
     n, volM3: Math.round(volM3), volParSac: Math.round(volParSac * 10) / 10,
-    capaciteM3: Math.round(n * volParSac), geotextileM2: Math.round(n * C * L),
-    longueurM: L, circonferenceM: C, prix: sf.prixSac,
-    cout: sf.prixSac.max > 0 ? { min: n * sf.prixSac.min, max: n * sf.prixSac.max } : null,
+    capaciteM3: Math.round(capaciteM3), geotextileM2: Math.round(n * C * L),
+    longueurM: L, circonferenceM: C, prixM3: sf.prixM3,
+    cout: sf.prixM3.max > 0 ? { min: capaciteM3 * sf.prixM3.min, max: capaciteM3 * sf.prixM3.max } : null,
   };
 }
 
@@ -1402,10 +1407,11 @@ function computeEstimation() {
       curageAlt = { min: cMin, max: cMax };
     } else {
       totalMin += cMin; totalMax += cMax;
-      const hydLabel = destHydro === 'evacuation'
-        ? `Hydrocurage + évacuation (${vol.toLocaleString('fr')} m³)`
-        : `Hydrocurage (${vol.toLocaleString('fr')} m³)`;
-      lines.push({ group: curGroup, label: hydLabel, val: fmtRange(cMin, cMax) });
+      // Deux postes séparés : le curage, puis l'évacuation si elle est demandée
+      const evacMin = destHydro === 'evacuation' && tc.evacuation ? vol * tc.evacuation.min : 0;
+      const evacMax = destHydro === 'evacuation' && tc.evacuation ? vol * tc.evacuation.max : 0;
+      lines.push({ group: curGroup, label: `Hydrocurage (${vol.toLocaleString('fr')} m³)`, val: fmtRange(cMin - evacMin, cMax - evacMax) });
+      if (evacMax > 0) lines.push({ group: curGroup, label: `Évacuation de la vase par nos soins (${vol.toLocaleString('fr')} m³)`, val: fmtRange(evacMin, evacMax) });
       // Bassin de décantation : systématique quand la vase est stockée sur un terrain
       if (destHydro === 'sur-place' && STOCK_TERRAIN.includes(state.stockTypeHydro)) {
         const bs = bassinEstimate(vol);
