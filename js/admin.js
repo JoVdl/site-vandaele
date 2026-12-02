@@ -163,6 +163,76 @@ const RENDEMENT_LIST = [
   { key: 'retalutage', label: 'Berges : reprofilage à la pelle', unit: 'ml', jour: 84 },
 ];
 const JOUR_HEURES = 7;
+const RDX_GROUPS = [
+  { title: '🧪 Curage', keys: ['hydro', 'curage'] },
+  { title: '🌿 Végétation', keys: ['broyageSans', 'broyageRamassage', 'faucSans', 'faucRamassage'] },
+  { title: '🪨 Défenses de berges', keys: ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'] },
+];
+function rdxHourText(jMin, jMax, mode, unit) {
+  const fr = x => (Math.round(x * 100) / 100).toString().replace('.', ',');
+  const h = JOUR_HEURES;
+  if (mode === 'moyenne') return `≈ ${fr(((jMin + jMax) / 2) / h)} ${unit} / h`;
+  return `${fr(jMin / h)} à ${fr(jMax / h)} ${unit} / h`;
+}
+function rendementsCardHtml(t) {
+  const row = r => {
+    const rd = (t.temps?.rendements || {})[r.key] || {};
+    const jMin = rd.jourMin ?? rd.jour ?? r.jour;
+    const jMax = rd.jourMax ?? jMin;
+    const mode = rd.mode === 'moyenne' ? 'moyenne' : 'fourchette';
+    return `<div class="rdx-row" data-unit="${r.unit}">
+      <div class="rdx-name"><span>${r.label}</span><em>${r.unit} / journée</em></div>
+      <input type="number" step="0.1" class="rdx-in rd-jmin" data-field="temps.rendements.${r.key}.jourMin" value="${jMin}" aria-label="Mini ${r.label}">
+      <input type="number" step="0.1" class="rdx-in rd-jmax" data-field="temps.rendements.${r.key}.jourMax" value="${jMax}" aria-label="Maxi ${r.label}"${mode === 'moyenne' ? ' disabled' : ''}>
+      <div class="rdx-mode" role="group">
+        <button type="button" class="rdx-seg${mode === 'fourchette' ? ' on' : ''}" data-mode="fourchette">Fourchette</button>
+        <button type="button" class="rdx-seg${mode === 'moyenne' ? ' on' : ''}" data-mode="moyenne">Moyenne</button>
+        <input type="hidden" class="rd-mode" data-field="temps.rendements.${r.key}.mode" data-text="true" value="${mode}">
+      </div>
+      <div class="rdx-hour rd-heure">${rdxHourText(jMin, jMax, mode, r.unit)}</div>
+    </div>`;
+  };
+  const groups = RDX_GROUPS.map(g => `<section class="rdx-group">
+      <div class="rdx-gt">${g.title}</div>
+      <div class="rdx-head"><span>Activité</span><span>Mini</span><span>Maxi</span><span>Mode</span><span>Par heure (7 h)</span></div>
+      ${g.keys.map(k => row(RENDEMENT_LIST.find(r => r.key === k))).join('')}
+    </section>`).join('');
+  return `<style>
+      .rdx{font-size:.85rem}
+      .rdx-help{font-size:.8rem;color:var(--gray-600);margin:0 0 .7rem;line-height:1.45}
+      .rdx-group{background:#fff;border:1px solid var(--gray-200);border-radius:12px;overflow:hidden;margin-bottom:.7rem}
+      .rdx-gt{background:#f0fdf4;color:#14532d;font-size:.78rem;font-weight:800;padding:.5rem .8rem;letter-spacing:.02em}
+      .rdx-head,.rdx-row{display:grid;grid-template-columns:minmax(170px,1.6fr) 84px 84px minmax(170px,auto) minmax(150px,1fr);gap:.6rem;align-items:center;padding:.5rem .8rem}
+      .rdx-head{font-size:.66rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;padding-top:.4rem;padding-bottom:.35rem;border-bottom:1px solid var(--gray-100,#f3f4f6)}
+      .rdx-row+.rdx-row{border-top:1px solid var(--gray-100,#f3f4f6)}
+      .rdx-row:hover{background:#fafdfb}
+      .rdx-name span{display:block;font-weight:700;color:var(--gray-800);line-height:1.3}
+      .rdx-name em{font-style:normal;font-size:.72rem;color:var(--gray-500)}
+      .rdx-in{width:100%;padding:.4rem .5rem;border:1.5px solid var(--gray-300);border-radius:8px;font-weight:700;text-align:right;font-size:.9rem;background:#fff;box-sizing:border-box}
+      .rdx-in:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+      .rdx-in:disabled{background:var(--gray-50,#f9fafb);color:var(--gray-400);border-style:dashed}
+      .rdx-mode{display:inline-flex;border:1.5px solid var(--gray-300);border-radius:999px;padding:2px;background:#f9fafb;justify-self:start}
+      .rdx-seg{border:0;background:transparent;padding:.3rem .7rem;border-radius:999px;font-size:.75rem;font-weight:600;color:var(--gray-600);cursor:pointer;white-space:nowrap}
+      .rdx-seg.on{background:#14532d;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+      .rdx-hour{font-size:.74rem;font-weight:700;color:#1e3a8a;background:#eff6ff;border-radius:999px;padding:.3rem .7rem;white-space:nowrap;justify-self:start}
+      .rdx-rot{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .8rem;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;font-weight:600;color:#78350f}
+      .rdx-rot input{width:90px;padding:.4rem .5rem;border:1.5px solid #fcd34d;border-radius:8px;font-weight:700;text-align:right;background:#fff}
+      @media (max-width:820px){
+        .rdx-head{display:none}
+        .rdx-row{grid-template-columns:1fr 1fr;row-gap:.45rem}
+        .rdx-name{grid-column:1/-1}
+        .rdx-mode{grid-column:1/-1}
+        .rdx-hour{grid-column:1/-1;justify-self:start}
+      }
+    </style>
+    <div class="rdx">
+      <p class="rdx-help">Rendement par activité, <b>par journée de 7 h</b>. Une seule valeur ? Mets-la dans Mini et Maxi.
+        <b>Fourchette</b> : l'audit prend le meilleur et le moins bon cas. <b>Moyenne</b> : il prend le milieu (Maxi ignoré).</p>
+      ${groups}
+      <div class="rdx-rot"><span>🚚 Un aller-retour de camion (heures)</span><input type="number" step="0.1" data-field="temps.rotationH" value="${t.temps?.rotationH ?? 1.5}"></div>
+    </div>`;
+}
+
 const TARIFS_DEFAULTS = {
   deplacement: {
     routeFactor: 1.3,
@@ -338,21 +408,7 @@ async function loadTarifsPanel() {
         `<div class="tg-row"><span class="tg-label">Rayon sans facturation <span class="tg-unit">km</span></span><input type="number" class="tg-input" data-field="deplacement.franchiseKm" value="${t.deplacement?.franchiseKm ?? 50}"></div>` +
         base('deplacement.tarifKm', 'Par km facturé (aller-retour)', '€/km', t.deplacement?.tarifKm)
       )}
-      ${card('⏱ Rendements (journée de 7 h)',
-        `<p class="rd-help">Pour chaque activité, saisis la fourchette de rendement par journée (mini et maxi). Si tu n'as qu'une valeur, mets-la dans les deux cases. <b>Fourchette</b> : l'audit calcule le meilleur et le moins bon cas. <b>Moyenne</b> : il prend le milieu.</p>` +
-        RENDEMENT_LIST.map(r => {
-          const rd = (t.temps?.rendements || {})[r.key] || {};
-          const jMin = rd.jourMin ?? rd.jour ?? r.jour, jMax = rd.jourMax ?? jMin;
-          return `<div class="rd-row"><div class="rd-label">${r.label} <span class="tg-unit">${r.unit} / jour</span></div>
-            <div class="rd-pair">
-              <label>Mini<input type="number" step="0.1" class="tg-input rd-jmin" data-key="${r.key}" data-field="temps.rendements.${r.key}.jourMin" value="${jMin}"></label>
-              <label>Maxi<input type="number" step="0.1" class="tg-input rd-jmax" data-key="${r.key}" data-field="temps.rendements.${r.key}.jourMax" value="${jMax}"></label>
-              <label>Mode<select class="tg-input" data-field="temps.rendements.${r.key}.mode"><option value="fourchette" ${rd.mode !== 'moyenne' ? 'selected' : ''}>Fourchette</option><option value="moyenne" ${rd.mode === 'moyenne' ? 'selected' : ''}>Moyenne</option></select></label>
-              <span class="rd-heure">${Math.round(jMin / JOUR_HEURES * 100) / 100} – ${Math.round(jMax / JOUR_HEURES * 100) / 100} ${r.unit} / h</span>
-            </div></div>`;
-        }).join('') +
-        `<div class="tg-row"><span class="tg-label">Un aller-retour de camion <span class="tg-unit">h</span></span><input type="number" step="0.1" class="tg-input" data-field="temps.rotationH" value="${t.temps?.rotationH ?? 1.5}"></div>`
-      )}
+      <div style="grid-column:1/-1;">${card('⏱ Rendements par activité', rendementsCardHtml(t))}</div>
       ${card('🚚 Export des matières',
         `<div class="tg-row"><span class="tg-label">Volume foisonné faucardage <span class="tg-unit">m³/ha</span></span><input type="number" class="tg-input" data-field="export.volumeParHa.faucardage" value="${t.export?.volumeParHa?.faucardage ?? 60}"></div>` +
         `<div class="tg-row"><span class="tg-label">Volume foisonné roseaux <span class="tg-unit">m³/ha</span></span><input type="number" class="tg-input" data-field="export.volumeParHa.roseaux" value="${t.export?.volumeParHa?.roseaux ?? 80}"></div>` +
@@ -428,11 +484,22 @@ async function loadTarifsPanel() {
 
   document.getElementById('btn-tarifs-save')?.addEventListener('click', saveTarifs);
   document.getElementById('btn-audit-run')?.addEventListener('click', runAudit);
-  panel.querySelectorAll('.rd-row').forEach(row => {
-    const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax'), out = row.querySelector('.rd-heure');
-    const show = () => { if (out) out.textContent = `${Math.round((parseFloat(mn.value) || 0) / JOUR_HEURES * 100) / 100} – ${Math.round((parseFloat(mx.value) || 0) / JOUR_HEURES * 100) / 100} ${row.querySelector('.rd-label .tg-unit')?.textContent.split(' / ')[0] || ''} / h`; };
+  panel.querySelectorAll('.rdx-row').forEach(row => {
+    const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax');
+    const out = row.querySelector('.rd-heure'), hidden = row.querySelector('.rd-mode');
+    const unit = row.dataset.unit || '';
+    const show = () => {
+      const mode = hidden?.value === 'moyenne' ? 'moyenne' : 'fourchette';
+      if (out) out.textContent = rdxHourText(parseFloat(mn.value) || 0, parseFloat(mx.value) || 0, mode, unit);
+    };
     mn?.addEventListener('input', () => { if (mx && !(parseFloat(mx.value) > 0)) mx.value = mn.value; show(); });
     mx?.addEventListener('input', show);
+    row.querySelectorAll('.rdx-seg').forEach(btn => btn.addEventListener('click', () => {
+      row.querySelectorAll('.rdx-seg').forEach(b => b.classList.toggle('on', b === btn));
+      if (hidden) hidden.value = btn.dataset.mode;
+      if (mx) mx.disabled = btn.dataset.mode === 'moyenne';
+      show();
+    }));
   });
 
   // Tab switching
@@ -486,7 +553,7 @@ async function saveTarifs() {
   panel.querySelectorAll('[data-field]').forEach(input => {
     const keys  = input.dataset.field.split('.');
     const raw   = parseFloat(input.value) || 0;
-    const value = input.dataset.ha2m2 === 'true' ? raw * 10000 : raw;
+    const value = input.dataset.text === 'true' ? input.value : (input.dataset.ha2m2 === 'true' ? raw * 10000 : raw);
     let obj = tarifs;
     for (let i = 0; i < keys.length - 1; i++) {
       if (obj[keys[i]] === undefined) obj[keys[i]] = {};
