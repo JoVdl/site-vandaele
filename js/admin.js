@@ -269,7 +269,7 @@ const TARIFS_DEFAULTS = {
     moyen:         20,
     difficile:     40,
     bassin:        { mobilisation: { min: 600, max: 1200 }, tauxPelleH: { min: 75, max: 95 }, volumeFacteur: 1 },
-    sacFiltrant:   { longueurM: 10, circonferenceM: 2.5, prixM3: { min: 20, max: 30 } },
+    sacFiltrant:   { longueurM: 10, circonferenceM: 2.5, reductionPct: 50, prixM3: { min: 20, max: 30 } },
     particulier:   { base: { min: 15, max: 30 }, evacuation: { min: 8,  max: 15 } },
     professionnel: { base: { min: 15, max: 30 }, evacuation: { min: 8,  max: 15 } },
     collectivite:  { base: { min: 17, max: 33 }, evacuation: { min: 9,  max: 17 } },
@@ -522,6 +522,7 @@ async function loadTarifsPanel() {
         `<div class="tg-row"><span class="tg-label">Bassin : volume par rapport à la vase <span class="tg-unit">×</span></span><input type="number" step="0.1" min="0" data-field="hydrocurage.bassin.volumeFacteur" value="${t.hydrocurage?.bassin?.volumeFacteur ?? 1}"></div>` +
         `<div class="tg-row"><span class="tg-label">Sacs filtrants : longueur d'un sac plein <span class="tg-unit">m</span></span><input type="number" step="0.5" min="0" data-field="hydrocurage.sacFiltrant.longueurM" value="${t.hydrocurage?.sacFiltrant?.longueurM ?? 10}"></div>` +
         `<div class="tg-row"><span class="tg-label">Sacs filtrants : circonférence d'un sac plein <span class="tg-unit">m</span></span><input type="number" step="0.1" min="0" data-field="hydrocurage.sacFiltrant.circonferenceM" value="${t.hydrocurage?.sacFiltrant?.circonferenceM ?? 2.5}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Sacs filtrants : volume après filtration <span class="tg-unit">% du volume en place</span></span><input type="number" step="5" min="0" max="100" data-field="hydrocurage.sacFiltrant.reductionPct" value="${t.hydrocurage?.sacFiltrant?.reductionPct ?? 50}"></div>` +
         base('hydrocurage.sacFiltrant.prixM3', 'Sacs filtrants : prix au m³ de sacs', '€/m³', t.hydrocurage?.sacFiltrant?.prixM3),
         tabs('hydrocurage', (svc, cl) =>
           base(`${svc}.${cl}.base`,       'Prestation',       '€/m³', tc(svc,cl).base) +
