@@ -99,7 +99,7 @@ function simuBuild() {
         `<label class="sm-field"><span>Type d’ouvrage</span><select id="be-type" class="sm-num" style="width:auto">${SIMU_BERGE.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`)}
       ${simuWork('hydro', '💧 Hydrocurage', false,
         simuPair('hy-ha', 'Surface du plan d’eau', 'ha', 0, 2, 0.01, 0.5) +
-        simuPair('hy-cm', 'Épaisseur de vase', 'cm', 10, 100, 5, 30) +
+        simuPair('hy-cm', 'Épaisseur de vase', 'cm', 5, 300, 5, 30) +
         '<div class="sm-sub">Destination de la vase</div>' +
         simuPills('s-desth', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation']], 'sur-place'))}
       ${simuWork('curage', '🚜 Curage mécanique', false,

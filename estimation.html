@@ -1399,6 +1399,19 @@
                     <input type="radio" name="dest-vase-hydro" value="evacuation" />
                     <span>Évacuation du terrain par nos soins <em style="color:var(--gray-500); font-weight:400;">(surcoût)</em></span>
                   </label>
+                  <label class="radio-option">
+                    <input type="radio" name="dest-vase-hydro" value="none" />
+                    <span>Je n'ai pas de surface de stockage</span>
+                  </label>
+                </div>
+
+                <div id="dest-hydro-none" hidden class="epandage-no-storage" style="margin-top:.6rem;">
+                  <strong>💡 Pas de surface de stockage : quelles alternatives ?</strong>
+                  <p>• <strong>Sacs filtrants</strong> (surcoût, sur devis) : la vase est déshydratée dans des sacs posés sur un petit espace.
+                    <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseStockAlternative('hydro', 'sac')">Choisir les sacs filtrants</button></p>
+                  <p>• <strong>Évacuation par nos soins</strong> (surcoût inclus dans l'estimation) : transport et dépôt en centre agréé.
+                    <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseStockAlternative('hydro', 'evac')">Choisir l'évacuation</button></p>
+                  <p>• <strong>Terrain voisin</strong> : un accord avec un agriculteur ou un voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
                 </div>
               </div>
               <div id="hydro-stock-details">
@@ -1435,7 +1448,6 @@
                       <label class="radio-option"><input type="radio" name="stock-type-hydro" value="friche" onchange="stockTypeChosen('hydro', this.value)" /><span>Friche / terrain nu</span></label>
                       <label class="radio-option"><input type="radio" name="stock-type-hydro" value="autre" onchange="stockTypeChosen('hydro', this.value)" /><span>Autre terrain</span></label>
                       <label class="radio-option"><input type="radio" name="stock-type-hydro" value="sac" onchange="stockTypeChosen('hydro', this.value)" /><span>Sac filtrant <em style="color:var(--gray-500); font-weight:400;">(surcoût — en cas de manque de place)</em></span></label>
-                      <label class="radio-option"><input type="radio" name="stock-type-hydro" value="none" onchange="stockTypeChosen('hydro', this.value)" /><span>Je n'ai pas de surface disponible</span></label>
                     </div>
 
                     <div id="epandage-map-wrap-hydro" hidden>
@@ -1461,17 +1473,13 @@
                     <div id="epandage-sac-hydro" hidden class="epandage-no-storage" style="background:#f0f9ff;border-color:#bae6fd;color:#075985;">
                       <strong>🧵 Sac filtrant</strong>
                       <p>La vase est déshydratée dans des sacs filtrants posés sur le terrain. Ce procédé entraîne un surcoût, qui dépend du volume : nous vous le chiffrons sur devis.</p>
+                      <figure style="margin:.6rem 0 0;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Geotubes_at_Dawlish_Warren.jpg/960px-Geotubes_at_Dawlish_Warren.jpg" alt="Géotubes, sacs filtrants géotextiles, posés en protection de dune" loading="lazy" style="width:100%;max-width:420px;border-radius:8px;display:block;" />
+                        <figcaption style="font-size:.72rem;color:var(--gray-500);margin-top:.3rem;">Exemple de géotubes (sacs filtrants géotextiles). Photo : Partonez, Wikimedia Commons, <a href="https://commons.wikimedia.org/wiki/File:Geotubes_at_Dawlish_Warren.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</figcaption>
+                      </figure>
                     </div>
 
-                    <div id="epandage-no-terrain-hydro" hidden>
-                      <div class="epandage-no-storage">
-                        <strong>💡 Pas de surface disponible : quelles alternatives ?</strong>
-                        <p>• <strong>Sac filtrant</strong> (surcoût) : utile en cas de manque de place, à choisir ci-dessus.</p>
-                        <p>• <strong>Terrain voisin</strong> : un accord avec un agriculteur ou un voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
-                        <p>• <strong>Évacuation par nos soins</strong> : nous prenons en charge le transport et le dépôt en centre agréé (surcoût inclus dans l'estimation).
-                          <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseEvacuation('hydro')">Choisir l'évacuation</button></p>
-                      </div>
-                    </div>
+                    
                   </div>
                 </div>
               </div>
@@ -1501,8 +1509,18 @@
                   <option value="sur-place">Stockage sur terrain adjacent</option>
                   <option value="evacuation">Évacuation par nos soins (surcoût)</option>
                   <option value="valorisation">Valorisation agricole (à définir)</option>
+                  <option value="none">Je n'ai pas de surface de stockage</option>
                 </select>
               </div>
+
+              <div id="dest-curage-none" hidden class="epandage-no-storage" style="margin-top:.6rem;">
+                  <strong>💡 Pas de surface de stockage : quelles alternatives ?</strong>
+                  <p>• <strong>Sacs filtrants</strong> (surcoût, sur devis) : la vase est déshydratée dans des sacs posés sur un petit espace.
+                    <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseStockAlternative('curage', 'sac')">Choisir les sacs filtrants</button></p>
+                  <p>• <strong>Évacuation par nos soins</strong> (surcoût inclus dans l'estimation) : transport et dépôt en centre agréé.
+                    <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseStockAlternative('curage', 'evac')">Choisir l'évacuation</button></p>
+                  <p>• <strong>Terrain voisin</strong> : un accord avec un agriculteur ou un voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
+                </div>
 
               <!-- ── ÉPANDAGE WIDGET CURAGE ── -->
               <div id="curage-epandage-wrap" hidden>
@@ -1528,7 +1546,6 @@
                       <label class="radio-option"><input type="radio" name="stock-type-curage" value="friche" onchange="stockTypeChosen('curage', this.value)" /><span>Friche / terrain nu</span></label>
                       <label class="radio-option"><input type="radio" name="stock-type-curage" value="autre" onchange="stockTypeChosen('curage', this.value)" /><span>Autre terrain</span></label>
                       <label class="radio-option"><input type="radio" name="stock-type-curage" value="sac" onchange="stockTypeChosen('curage', this.value)" /><span>Sac filtrant <em style="color:var(--gray-500); font-weight:400;">(surcoût — en cas de manque de place)</em></span></label>
-                      <label class="radio-option"><input type="radio" name="stock-type-curage" value="none" onchange="stockTypeChosen('curage', this.value)" /><span>Je n'ai pas de surface disponible</span></label>
                     </div>
 
                     <div id="epandage-map-wrap-curage" hidden>
@@ -1554,17 +1571,13 @@
                     <div id="epandage-sac-curage" hidden class="epandage-no-storage" style="background:#f0f9ff;border-color:#bae6fd;color:#075985;">
                       <strong>🧵 Sac filtrant</strong>
                       <p>La vase est déshydratée dans des sacs filtrants posés sur le terrain. Ce procédé entraîne un surcoût, qui dépend du volume : nous vous le chiffrons sur devis.</p>
+                      <figure style="margin:.6rem 0 0;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Geotubes_at_Dawlish_Warren.jpg/960px-Geotubes_at_Dawlish_Warren.jpg" alt="Géotubes, sacs filtrants géotextiles, posés en protection de dune" loading="lazy" style="width:100%;max-width:420px;border-radius:8px;display:block;" />
+                        <figcaption style="font-size:.72rem;color:var(--gray-500);margin-top:.3rem;">Exemple de géotubes (sacs filtrants géotextiles). Photo : Partonez, Wikimedia Commons, <a href="https://commons.wikimedia.org/wiki/File:Geotubes_at_Dawlish_Warren.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</figcaption>
+                      </figure>
                     </div>
 
-                    <div id="epandage-no-terrain-curage" hidden>
-                      <div class="epandage-no-storage">
-                        <strong>💡 Pas de surface disponible : quelles alternatives ?</strong>
-                        <p>• <strong>Sac filtrant</strong> (surcoût) : utile en cas de manque de place, à choisir ci-dessus.</p>
-                        <p>• <strong>Terrain voisin</strong> : un accord avec un agriculteur ou un voisin peut permettre le stockage ou l'épandage sur son terrain (bénéfique comme engrais naturel).</p>
-                        <p>• <strong>Évacuation par nos soins</strong> : nous prenons en charge le transport et le dépôt en centre agréé (surcoût inclus dans l'estimation).
-                          <button type="button" class="btn btn-outline" style="margin-left:.4rem;padding:.25rem .6rem;font-size:.78rem;" onclick="chooseEvacuation('curage')">Choisir l'évacuation</button></p>
-                      </div>
-                    </div>
+                    
                   </div>
                 </div>
               </div>
