@@ -3796,32 +3796,9 @@ async function runAudit() {
     const samePro = Object.values(byName).filter(g => g.particulier && g.professionnel && g.particulier.min === g.professionnel.min && g.particulier.max === g.professionnel.max).length;
     if (samePro) alerts.push(`Particulier et professionnel identiques dans ${samePro} scénario(s) sur ${Object.keys(byName).length}.`);
     status.textContent = `Audit terminé : ${results.length} calculs, ${results.filter(r => r.error).length} erreur(s).`;
-    out.innerHTML = `
-      ${alerts.length ? `<div style="background:#fef3c7;color:#92400e;padding:.5rem .7rem;border-radius:8px;margin-bottom:.6rem;">${alerts.map(esc).join('<br>')}</div>` : ''}
-      <h4 style="margin:.6rem 0 .3rem;">Propositions d'ajustement</h4>
-      ${props.length ? `
-        <div style="max-height:260px;overflow:auto;border:1px solid var(--gray-200);border-radius:8px;padding:.4rem;">
-        ${props.map((p, i) => `<label style="display:flex;gap:.5rem;align-items:flex-start;padding:.35rem 0;border-bottom:1px solid var(--gray-100);font-size:.82rem;">
-          <input type="checkbox" class="audit-prop" data-i="${i}" checked>
-          <span><b>${esc(p.path)}</b> : ${esc(p.current)} → <b>${p.proposed.min} – ${p.proposed.max}</b><br><span style="color:var(--gray-500);">${esc(p.reason)}</span></span>
-        </label>`).join('')}
-        </div>
-        <button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.5rem;">Enregistrer les propositions cochées</button>
-      ` : '<p style="font-size:.85rem;color:var(--gray-500);">Aucune proposition chiffrée à ce stade.</p>'}
-      <h4 style="margin:.9rem 0 .3rem;">À décider (pas de chiffre à valider ici)</h4>
-      <ul style="font-size:.84rem;color:var(--gray-700);margin:0 0 .6rem 1rem;">
-        <li>Mobilisation : comptée une fois par travail. Faut-il une seule mobilisation par chantier ?</li>
-        <li>Curage : évacuer et valoriser coûtent la même chose. Confirmer si la valorisation doit être moins chère.</li>
-        <li>Export : les volumes et les coûts de camion sont des hypothèses (section « Export des matières »), à valider sur tes chantiers.</li>
-      </ul>
-      <details><summary style="cursor:pointer;font-size:.85rem;">Détail des ${results.length} calculs</summary>
-        <table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.4rem;">
-          <tr><th style="text-align:left">Scénario</th><th style="text-align:left">Profil</th><th style="text-align:right">Total</th></tr>
-          ${results.map(r => `<tr style="border-top:1px solid var(--gray-100);"><td>${esc(r.name)}</td><td>${esc(r.profile)}</td><td style="text-align:right;white-space:nowrap;">${r.error ? esc(r.error) : esc(Math.round(r.min).toLocaleString('fr') + ' – ' + Math.round(r.max).toLocaleString('fr') + ' €')}</td></tr>`).join('')}
-        </table>
-      </details>`;
+    out.innerHTML = renderAuditView(results, props, alerts);
+    wireAuditView(out);
     window._auditProps = props;
-    document.getElementById('btn-audit-apply')?.addEventListener('click', applyAuditProposals);
   } catch (err) {
     status.textContent = 'Audit impossible : ' + (err.message || err);
   } finally {
@@ -3843,4 +3820,114 @@ async function applyAuditProposals() {
   } catch (err) {
     status.textContent = 'Enregistrement impossible : ' + (err.message || err);
   }
+}
+
+
+// ── AFFICHAGE VISUEL DE L'AUDIT ───────────────────────────────
+const AUDIT_FAM = [
+  { key: 'faucardage', label: 'Faucardage', color: '#2563eb', test: n => /^Faucardage/.test(n) },
+  { key: 'forestier', label: 'Broyage forestier', color: '#92400e', test: n => /^Broyage forestier/.test(n) },
+  { key: 'roseaux', label: 'Roseaux', color: '#16a34a', test: n => /^Broyage roseaux/.test(n) },
+  { key: 'berges', label: 'Berges', color: '#56B57A', test: n => /^Berges/.test(n) },
+  { key: 'hydro', label: 'Hydrocurage', color: '#3d9e62', test: n => /^Hydrocurage/.test(n) },
+  { key: 'curage', label: 'Curage', color: '#0f766e', test: n => /^Curage/.test(n) },
+  { key: 'marais', label: 'Combiné marais', color: '#7c3aed', test: n => /^Marais/.test(n) },
+];
+const AUDIT_PROF_LABEL = { particulier: 'Particulier', professionnel: 'Professionnel', collectivite: 'Collectivité', association: 'Association' };
+const famOf = n => AUDIT_FAM.find(f => f.test(n)) || { key: 'autre', label: 'Autre', color: '#6b7280' };
+function auditEur(x) { return Math.round(x).toLocaleString('fr-FR') + ' €'; }
+function renderAuditView(results, props, alerts) {
+  const ok = results.filter(r => !r.error);
+  const famMax = {};
+  ok.forEach(r => { const f = famOf(r.name).key; famMax[f] = Math.max(famMax[f] || 0, r.max); });
+  const camionsOf = r => { const l = (r.lines || []).find(x => /camion/.test(x.label)); return l ? l.label.replace(/^Transport : /, '') : ''; };
+  const cards = results.map(r => {
+    const f = famOf(r.name);
+    if (r.error) return `<div class="au-card" data-fam="${f.key}" data-prof="${r.profile}"><div class="au-top"><b>${esc(r.name)}</b></div><div class="au-err">${esc(r.error)}</div></div>`;
+    const max = famMax[f.key] || 1;
+    const left = (r.min / max) * 100, width = Math.max(1.5, ((r.max - r.min) / max) * 100);
+    const gratuit = (r.lines || []).some(l => /Gratuit/.test(l.val) && !/Diagnostic/.test(l.label));
+    const cam = camionsOf(r);
+    return `<div class="au-card" data-fam="${f.key}" data-prof="${r.profile}" style="--c:${f.color};">
+      <div class="au-top"><b>${esc(r.name)}</b><span class="au-prof">${AUDIT_PROF_LABEL[r.profile] || r.profile}</span></div>
+      <div class="au-track"><div class="au-range" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;"></div></div>
+      <div class="au-amt">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)}</div>
+      ${cam ? `<div class="au-badge">🚚 ${esc(cam)}</div>` : ''}
+      ${gratuit ? `<div class="au-warn">⚠ Ligne gratuite</div>` : ''}
+      <ul class="au-lines">${(r.lines || []).map(l => `<li><span>${esc(l.label)}</span><b class="${/Gratuit/.test(l.val) ? 'au-zero' : ''}">${esc(l.val)}</b></li>`).join('')}</ul>
+    </div>`;
+  }).join('');
+  const famBtns = [['all', 'Tous']].concat(AUDIT_FAM.map(f => [f.key, f.label])).map(([k, l]) => `<button type="button" class="au-fbtn${k === 'all' ? ' on' : ''}" data-fam="${k}">${l}</button>`).join('');
+  const propCards = props.length ? props.map((p, i) => `
+      <label class="au-prop"><input type="checkbox" class="audit-prop" data-i="${i}" checked>
+        <div><b>${esc(p.path)}</b>
+        <div class="au-ba"><span class="au-before">${esc(p.current)} €</span> → <span class="au-after">${p.proposed.min} – ${p.proposed.max} €</span></div>
+        <div class="au-why">${esc(p.reason)}</div></div>
+      </label>`).join('') : '<p class="au-muted">Aucune proposition chiffrée à ce stade.</p>';
+  return `<div class="au-wrap">
+    <style>
+      .au-wrap{font-size:.85rem;color:var(--gray-800)} .au-kpis{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.7rem}
+      .au-kpi{flex:1 1 130px;background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:.55rem .7rem}
+      .au-kpi b{display:block;font-size:1.2rem;color:#14532d} .au-kpi span{color:var(--gray-500);font-size:.75rem}
+      .au-alert{background:#fef3c7;color:#92400e;border-radius:8px;padding:.45rem .65rem;margin-bottom:.4rem}
+      .au-fbar{display:flex;gap:.35rem;flex-wrap:wrap;margin:.6rem 0} .au-fbtn{border:1px solid var(--gray-300);background:#fff;border-radius:999px;padding:.2rem .65rem;font-size:.78rem;cursor:pointer}
+      .au-fbtn.on{background:#14532d;color:#fff;border-color:#14532d}
+      .au-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem}
+      .au-card{background:#fff;border:1px solid var(--gray-200);border-top:4px solid var(--c,#6b7280);border-radius:10px;padding:.55rem .6rem}
+      .au-card[hidden]{display:none} .au-top{display:flex;justify-content:space-between;gap:.4rem;align-items:flex-start;margin-bottom:.35rem;line-height:1.25}
+      .au-prof{font-size:.68rem;background:var(--gray-100);border-radius:999px;padding:.1rem .45rem;white-space:nowrap;color:var(--gray-600)}
+      .au-track{height:8px;background:var(--gray-100);border-radius:4px;position:relative;margin:.25rem 0 .3rem}
+      .au-range{position:absolute;top:0;height:8px;border-radius:4px;background:var(--c,#6b7280);opacity:.85}
+      .au-amt{font-weight:800;font-size:.95rem;color:var(--gray-800)} .au-amt span{font-weight:400;color:var(--gray-500);font-size:.75rem}
+      .au-badge{display:inline-block;margin-top:.3rem;font-size:.74rem;background:#ecfdf5;color:#065f46;border-radius:6px;padding:.12rem .4rem}
+      .au-warn{margin-top:.3rem;font-size:.74rem;color:#b45309;font-weight:700}
+      .au-lines{list-style:none;margin:.45rem 0 0;padding:.35rem 0 0;border-top:1px dashed var(--gray-200);font-size:.74rem}
+      .au-lines li{display:flex;justify-content:space-between;gap:.5rem;padding:.12rem 0;color:var(--gray-600)} .au-lines b{color:var(--gray-800);white-space:nowrap}
+      .au-zero{color:#b91c1c !important} .au-err{color:#b91c1c;font-size:.78rem}
+      .au-props{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.5rem}
+      .au-prop{display:flex;gap:.55rem;background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:.55rem .65rem;cursor:pointer}
+      .au-ba{margin:.25rem 0;font-weight:700} .au-before{color:#b91c1c;text-decoration:line-through;font-weight:600} .au-after{color:#15803d}
+      .au-why{color:var(--gray-500);font-size:.74rem;line-height:1.35} .au-muted{color:var(--gray-500)}
+      .au-note{background:#f8fafc;border:1px solid var(--gray-200);border-radius:10px;padding:.6rem .75rem;margin-top:.7rem;font-size:.8rem;color:var(--gray-600)}
+      .au-h{font-size:.95rem;font-weight:800;margin:.9rem 0 .4rem;color:var(--gray-800)}
+    </style>
+    <div class="au-kpis">
+      <div class="au-kpi"><b>${results.length}</b><span>cas calculés</span></div>
+      <div class="au-kpi"><b>${alerts.length}</b><span>alerte(s)</span></div>
+      <div class="au-kpi"><b>${props.length}</b><span>proposition(s) de prix</span></div>
+    </div>
+    ${alerts.map(a => `<div class="au-alert">⚠ ${esc(a)}</div>`).join('')}
+    <div class="au-h">Propositions d'ajustement (coche celles à enregistrer)</div>
+    <div class="au-props">${propCards}</div>
+    ${props.length ? '<button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.6rem;">Enregistrer les propositions cochées</button>' : ''}
+    <div class="au-h">Cas par cas</div>
+    <div class="au-fbar">${famBtns}
+      <select class="au-prof-sel" style="font-size:.78rem;border:1px solid var(--gray-300);border-radius:8px;padding:.2rem .4rem;">
+        <option value="all">Tous les profils</option>
+        ${Object.keys(AUDIT_PROF_LABEL).map(k => `<option value="${k}">${AUDIT_PROF_LABEL[k]}</option>`).join('')}
+      </select>
+    </div>
+    <div class="au-grid">${cards}</div>
+    <div class="au-h">À décider (pas de chiffre à valider ici)</div>
+    <div class="au-note">
+      <div>• Mobilisation : comptée une fois par travail. Une seule mobilisation par chantier ?</div>
+      <div>• Curage : évacuer et valoriser coûtent la même chose. La valorisation doit-elle coûter moins cher ?</div>
+      <div>• Export : volumes et coûts de camion sont des hypothèses (« Export des matières »), à valider sur tes chantiers.</div>
+    </div>
+    <div class="au-note"><b>Données utilisées pour ces cas.</b> Les surfaces, longueurs et volumes sont saisis directement dans l'outil. Aucun tracé sur carte n'est rejoué, et la distance entre la zone de travail et la zone d'export n'entre pas dans le prix.</div>
+  </div>`;
+}
+function wireAuditView(root) {
+  const apply = () => {
+    const fam = root.querySelector('.au-fbtn.on')?.dataset.fam || 'all';
+    const prof = root.querySelector('.au-prof-sel')?.value || 'all';
+    root.querySelectorAll('.au-card').forEach(c => {
+      c.hidden = !((fam === 'all' || c.dataset.fam === fam) && (prof === 'all' || c.dataset.prof === prof));
+    });
+  };
+  root.querySelectorAll('.au-fbtn').forEach(b => b.addEventListener('click', () => {
+    root.querySelectorAll('.au-fbtn').forEach(x => x.classList.remove('on')); b.classList.add('on'); apply();
+  }));
+  root.querySelector('.au-prof-sel')?.addEventListener('change', apply);
+  root.querySelector('#btn-audit-apply')?.addEventListener('click', applyAuditProposals);
 }
