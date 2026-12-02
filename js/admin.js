@@ -3817,6 +3817,9 @@ function auditTime(sc, T) {
   }
   return { heures: h, jours: h / j, heuresJour: j };
 }
+const AUDIT_SVC_LABEL = { faucardage: 'Faucardage', 'broyage-forestier': 'Broyage forestier', 'broyage-roseaux': 'Broyage de roseaux', berges: 'Défenses de berges', hydrocurage: 'Hydrocurage', curage: 'Curage mécanique' };
+const AUDIT_UNIT = { faucardage: '€/ha', 'broyage-forestier': '€/ha', 'broyage-roseaux': '€/ha', berges: '€/ml', hydrocurage: '€/m³', curage: '€/m³' };
+const AUDIT_LEAF_LABEL = { base: 'prix de la prestation', evacuation: 'supplément évacuation', enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' };
 function auditProposals(T) {
   const props = [];
   Object.keys(T).forEach(svc => {
@@ -3826,8 +3829,16 @@ function auditProposals(T) {
       const cur = leaf.path.split('.').reduce((o, k) => o?.[k], pro);
       if (!cur || cur.min !== leaf.min || cur.max !== leaf.max) return;
       const r = v => (v < 100 ? Math.round(v / 1.2 * 10) / 10 : Math.round(v / 1.2));
-      props.push({ path: `${svc}.professionnel${leaf.path ? '.' + leaf.path : ''}`, current: `${cur.min} – ${cur.max}`, proposed: { min: r(leaf.min), max: r(leaf.max) },
-        reason: 'Professionnel identique au particulier alors que les tarifs annoncent un prix HT (TVA 20 % en plus) : prix HT = prix particulier ÷ 1,2.' });
+      const proposed = { min: r(leaf.min), max: r(leaf.max) };
+      props.push({
+        path: `${svc}.professionnel${leaf.path ? '.' + leaf.path : ''}`,
+        current: { min: cur.min, max: cur.max }, proposed,
+        work: AUDIT_SVC_LABEL[svc] || svc,
+        what: AUDIT_LEAF_LABEL[leaf.path.split('.').pop()] || leaf.path,
+        unit: AUDIT_UNIT[svc] || '€',
+        pct: Math.round((proposed.min + proposed.max) / (cur.min + cur.max) * 100 - 100),
+        reason: 'Aujourd’hui le professionnel paie le même prix que le particulier. Or ces prix doivent être HT pour un professionnel (TVA 20 % en plus) : on divise par 1,2.',
+      });
     });
   });
   return props;
@@ -3926,9 +3937,18 @@ function renderAuditView(results, props, alerts) {
   const famBtns = [['all', 'Tous']].concat(AUDIT_FAM.map(f => [f.key, f.label])).map(([k, l]) => `<button type="button" class="au-fbtn${k === 'all' ? ' on' : ''}" data-fam="${k}">${l}</button>`).join('');
   const propCards = props.length ? props.map((p, i) => `
       <label class="au-prop"><input type="checkbox" class="audit-prop" data-i="${i}" checked>
-        <div><b>${esc(p.path)}</b>
-        <div class="au-ba"><span class="au-before">${esc(p.current)} €</span> → <span class="au-after">${p.proposed.min} – ${p.proposed.max} €</span></div>
-        <div class="au-why">${esc(p.reason)}</div></div>
+        <div class="au-pbody">
+          <div class="au-ptitle">${esc(p.work)} · ${esc(p.what)}</div>
+          <div class="au-pwho">👤 Prix <b>professionnel</b> uniquement (le prix particulier ne change pas)</div>
+          <div class="au-ba">
+            <span class="au-before">${p.current.min} – ${p.current.max} ${esc(p.unit)}</span>
+            <span class="au-arrow">→</span>
+            <span class="au-after">${p.proposed.min} – ${p.proposed.max} ${esc(p.unit)}</span>
+            <span class="au-pct">${p.pct} %</span>
+          </div>
+          <div class="au-why">${esc(p.reason)}</div>
+          <div class="au-path">Enregistré dans : ${esc(p.path)}</div>
+        </div>
       </label>`).join('') : '<p class="au-muted">Aucune proposition chiffrée à ce stade.</p>';
   return `<div class="au-wrap">
     <style>
@@ -3952,7 +3972,9 @@ function renderAuditView(results, props, alerts) {
       .au-zero{color:#b91c1c !important} .au-err{color:#b91c1c;font-size:.78rem}
       .au-props{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.5rem}
       .au-prop{display:flex;gap:.55rem;background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:.55rem .65rem;cursor:pointer}
-      .au-ba{margin:.25rem 0;font-weight:700} .au-before{color:#b91c1c;text-decoration:line-through;font-weight:600} .au-after{color:#15803d}
+      .au-ba{margin:.3rem 0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:700} .au-before{color:#b91c1c;font-weight:600} .au-after{color:#15803d} .au-arrow{color:var(--gray-500)}
+      .au-pbody{flex:1} .au-ptitle{font-weight:800;font-size:.92rem} .au-pwho{font-size:.78rem;color:var(--gray-600);margin-top:.15rem}
+      .au-pct{background:#fee2e2;color:#991b1b;border-radius:6px;padding:.05rem .4rem;font-size:.75rem} .au-path{font-size:.68rem;color:var(--gray-400);margin-top:.25rem;font-family:monospace}
       .au-why{color:var(--gray-500);font-size:.74rem;line-height:1.35} .au-muted{color:var(--gray-500)}
       .au-note{background:#f8fafc;border:1px solid var(--gray-200);border-radius:10px;padding:.6rem .75rem;margin-top:.7rem;font-size:.8rem;color:var(--gray-600)}
       .au-h{font-size:.95rem;font-weight:800;margin:.9rem 0 .4rem;color:var(--gray-800)}
