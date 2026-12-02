@@ -152,8 +152,9 @@ function stopListener() {
 const RENDEMENT_LIST = [
   { key: 'hydro', label: 'Curage par aspiration (hydrocurage)', unit: 'm³', jour: 150 },
   { key: 'curage', label: 'Curage mécanique', unit: 'm³', jour: 100 },
-  { key: 'broyageSans', label: 'Broyage sans ramassage (roseaux, forestier)', unit: 'ha', jour: 0.6 },
-  { key: 'broyageRamassage', label: 'Broyage / fauche avec ramassage', unit: 'ha', jour: 0.4 },
+  { key: 'broyageSans', label: 'Broyage roseaux sans ramassage', unit: 'ha', jour: 0.6 },
+  { key: 'forestier', label: 'Broyage forestier', unit: 'ha', jour: 0.6 },
+  { key: 'broyageRamassage', label: 'Broyage roseaux avec ramassage', unit: 'ha', jour: 0.4 },
   { key: 'faucSans', label: 'Faucardage sans ramassage', unit: 'ha', jour: 0.5 },
   { key: 'faucRamassage', label: 'Faucardage avec ramassage', unit: 'ha', jour: 0.4 },
   { key: 'enrochement', label: 'Berges : enrochement', unit: 'ml', jour: 42 },
@@ -165,7 +166,7 @@ const RENDEMENT_LIST = [
 const JOUR_HEURES = 7;
 const RDX_GROUPS = [
   { title: '🧪 Curage', keys: ['hydro', 'curage'] },
-  { title: '🌿 Végétation', keys: ['broyageSans', 'broyageRamassage', 'faucSans', 'faucRamassage'] },
+  { title: '🌿 Végétation', keys: ['broyageSans', 'broyageRamassage', 'forestier', 'faucSans', 'faucRamassage'] },
   { title: '🪨 Défenses de berges', keys: ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'] },
 ];
 function rdxHourText(jMin, jMax, mode, unit) {
@@ -3909,7 +3910,7 @@ function auditTime(sc, T) {
     if (sc.fexp === 'export-complet') { add(h, hours(sc.faucHa, 'faucRamassage')); add(h, manutH(vol)); add(h, rot(vol)); }
     else { add(h, hours(sc.faucHa, 'faucSans')); if (sc.fexp === 'export-terrain') add(h, manutH(vol)); }
   }
-  if (sc.works.includes('broyage-forestier')) add(h, hours(sc.forest, 'broyageSans'));
+  if (sc.works.includes('broyage-forestier')) add(h, hours(sc.forest, 'forestier'));
   if (sc.works.includes('broyage-roseaux')) {
     const vol = sc.roseaux * ex.volumeParHa.roseaux;
     if (sc.sortie === 'broyage') add(h, hours(sc.roseaux, 'broyageSans'));
