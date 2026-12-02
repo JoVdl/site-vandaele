@@ -313,6 +313,8 @@ document.getElementById('btn-tarifs')?.addEventListener('click', () => {
   const btn     = document.getElementById('btn-tarifs');
   const isOpen  = !panel.hidden;
   if (isOpen && !tarifsLeaveOk()) return;
+  hideSimuSection();
+  document.querySelector('.admin-content').style.display = '';
   content.hidden = !isOpen;
   panel.hidden   = isOpen;
   btn.classList.toggle('active', !isOpen);
@@ -1707,6 +1709,7 @@ document.getElementById('em-search')?.addEventListener('input', renderEmailList)
 
 function showEmailsSection() {
   if (!tarifsLeaveOk()) return;
+  hideSimuSection();
   document.getElementById('emails-section').classList.add('active');
   document.querySelector('.admin-content').style.display = 'none';
   document.getElementById('realisations-panel').classList.remove('active');
@@ -2229,6 +2232,7 @@ let statsDays = 30;
 
 function showStatsSection() {
   if (!tarifsLeaveOk()) return;
+  hideSimuSection();
   document.getElementById('emails-section').classList.remove('active');
   document.getElementById('btn-emails-section').classList.remove('active');
   document.getElementById('realisations-panel').classList.remove('active');
@@ -2843,6 +2847,7 @@ document.querySelectorAll('.fnav-btn[data-status]').forEach(btn => {
 
 function showRealisationsSection() {
   if (!tarifsLeaveOk()) return;
+  hideSimuSection();
   document.getElementById('realisations-panel').classList.add('active');
   document.querySelector('.admin-content').style.display = 'none';
   const tp = document.getElementById('tarifs-panel');
@@ -3959,7 +3964,7 @@ const AUDIT_RUNNER = `function (sc) {
   state.densiteBroyage = sc.dens; state.sortieRoseaux = sc.sortie; state.avecRamassage = sc.sortie !== 'broyage';
   state.lgBerges = sc.lg; state.typeBerge = sc.berge; state.lgMesure = null;
   state.epaisseurHydro = sc.depth; state.destinationVaseHydro = sc.destH; state.destinationVase = sc.destC;
-  state.profVase = 50; state.pctCurage = 100; state.surface = sc.pond;
+  state.profVase = sc.profVase ?? 50; state.pctCurage = sc.pctCurage ?? 100; state.surface = sc.pond;
   state.surfFaucMesure = sc.faucHa; state.surfBroyageForestier = sc.forest; state.surfBroyageMesure = sc.forest;
   state.surfBroyageRoseaux = sc.roseaux; state.surfRoseauxMesure = sc.roseaux;
   state.exportDist = {};
@@ -4022,7 +4027,7 @@ function auditTime(sc, T) {
     if (sc.destH === 'evacuation') add(h, rot(vol));
   }
   if (sc.works.includes('curage')) {
-    const vol = sc.pond * 10000 * 0.5;
+    const vol = sc.pond * 10000 * ((sc.profVase ?? 50) / 100) * ((sc.pctCurage ?? 100) / 100);
     add(h, hours(vol, 'curage'));
     if (sc.destC === 'evacuation' || sc.destC === 'valorisation') add(h, rot(vol));
   }

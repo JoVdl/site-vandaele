@@ -305,7 +305,7 @@
     .fnav-archived { margin-top: .35rem; border-top: 1px solid var(--gray-200); color: var(--gray-500) !important; }
     .fnav-archived.active { background: #f5f3ff !important; color: #7c3aed !important; }
 
-    #btn-real-section, #btn-emails-section, #btn-stats-section {
+    #btn-real-section, #btn-emails-section, #btn-stats-section, #btn-simu-section {
       display: flex; align-items: center; gap: .55rem;
       margin-top: .6rem; padding: .65rem .9rem;
       width: 100%; border: 1.5px solid var(--green-200);
@@ -315,11 +315,11 @@
       transition: background .15s, border-color .15s, box-shadow .15s;
       border-top: 2px solid var(--green-200);
     }
-    #btn-real-section:hover, #btn-emails-section:hover, #btn-stats-section:hover {
+    #btn-real-section:hover, #btn-emails-section:hover, #btn-stats-section:hover, #btn-simu-section:hover {
       background: var(--green-100); border-color: var(--green-400);
       box-shadow: 0 1px 4px rgba(86,181,122,.18);
     }
-    #btn-real-section.active, #btn-emails-section.active, #btn-stats-section.active {
+    #btn-real-section.active, #btn-emails-section.active, #btn-stats-section.active, #btn-simu-section.active {
       background: var(--green-600); color: #fff;
       border-color: var(--green-600);
       box-shadow: 0 2px 8px rgba(86,181,122,.3);
@@ -887,7 +887,7 @@
       .filter-nav-label { display: none; }
       .filter-nav .fnav-btn { font-size: .72rem; padding: .28rem .55rem; white-space: nowrap; flex-shrink: 0; }
       .fnav-archived { margin-top: 0; border-top: none; }
-      #btn-real-section, #btn-emails-section, #btn-stats-section { margin: 0; padding: .28rem .7rem; font-size: .72rem; white-space: nowrap; flex-shrink: 0; width: auto; }
+      #btn-real-section, #btn-emails-section, #btn-stats-section, #btn-simu-section { margin: 0; padding: .28rem .7rem; font-size: .72rem; white-space: nowrap; flex-shrink: 0; width: auto; }
 
 
       /* Grille tarifaire : 1 colonne sur mobile */
@@ -962,7 +962,53 @@
       .info-grid { grid-template-columns: 1fr; }
       .detail-scroll { padding: 1rem; }
     }
-  </style>
+  
+    /* ── SIMULATEUR ── */
+    #simu-section { display: none; flex: 1; min-width: 0; overflow-y: auto; background: var(--gray-100); padding: 1.25rem 1.5rem; }
+    #simu-section.active { display: block; }
+    .sm-head h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-800); }
+    .sm-head p { font-size: .82rem; color: var(--gray-500); margin: .2rem 0 1rem; }
+    .sm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 1rem; align-items: start; }
+    .sm-result { position: sticky; top: .75rem; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .sm-block { background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: .9rem 1rem; margin-bottom: .8rem; }
+    .sm-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #14532d; margin-bottom: .6rem; }
+    .sm-sub { font-size: .7rem; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: .04em; margin: .6rem 0 .3rem; }
+    .sm-field { display: flex; flex-direction: column; gap: .25rem; margin: .45rem 0; font-size: .82rem; color: var(--gray-700); }
+    .sm-field > span:first-child { font-weight: 600; }
+    .sm-pair { display: flex; align-items: center; gap: .5rem; }
+    .sm-pair input[type=range] { flex: 1; accent-color: #16a34a; }
+    .sm-num { width: 84px; padding: .3rem .4rem; border: 1.5px solid var(--gray-300); border-radius: 8px; font-weight: 700; text-align: right; }
+    .sm-pair em { font-style: normal; font-size: .75rem; color: var(--gray-500); min-width: 22px; }
+    .sm-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .sm-pills label { cursor: pointer; }
+    .sm-pills input { position: absolute; opacity: 0; pointer-events: none; }
+    .sm-pills span { display: inline-block; padding: .3rem .65rem; border: 1.5px solid var(--gray-300); border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--gray-600); background: #fff; }
+    .sm-pills input:checked + span { background: #14532d; border-color: #14532d; color: #fff; }
+    .sm-check { display: flex; align-items: center; gap: .45rem; font-size: .82rem; font-weight: 600; color: var(--gray-700); margin: .5rem 0; cursor: pointer; }
+    .sm-work { border: 1.5px solid var(--gray-200); border-radius: 10px; padding: .5rem .7rem; margin-bottom: .5rem; transition: border-color .15s, background .15s; }
+    .sm-work.on { border-color: #16a34a; background: #f8fdf9; }
+    .sm-work-h { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: .88rem; color: var(--gray-800); cursor: pointer; }
+    .sm-work-h input { width: 16px; height: 16px; accent-color: #16a34a; }
+    .sm-work-b { margin-top: .4rem; padding-left: .2rem; }
+    .sm-work-b[hidden] { display: none; }
+    .sm-note { font-size: .74rem; color: #92400e; background: #fffbeb; border-radius: 8px; padding: .4rem .6rem; margin-top: .5rem; }
+    .sm-total { display: flex; flex-direction: column; gap: .2rem; padding-bottom: .6rem; border-bottom: 1px solid var(--gray-100); }
+    .sm-lbl { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-500); }
+    .sm-price { font-size: 1.35rem; font-weight: 800; color: #14532d; }
+    .sm-price span { font-size: .85rem; color: var(--gray-500); font-weight: 600; }
+    .sm-time { font-size: .82rem; font-weight: 700; color: #1e3a8a; margin-top: .5rem; }
+    .sm-rates { font-size: .72rem; color: var(--gray-600); margin-top: .2rem; line-height: 1.4; }
+    .sm-grp { font-size: .72rem; font-weight: 800; color: #14532d; margin: .8rem 0 .3rem; }
+    .sm-line { display: flex; justify-content: space-between; gap: .6rem; font-size: .8rem; padding: .2rem 0; border-bottom: 1px dashed var(--gray-100); }
+    .sm-line span { color: var(--gray-700); }
+    .sm-line b { white-space: nowrap; color: var(--gray-800); }
+    .sm-reset { margin-top: .6rem; background: #fff; border: 1.5px solid var(--gray-300); border-radius: 8px; padding: .4rem .8rem; font-size: .78rem; font-weight: 600; color: var(--gray-600); cursor: pointer; font-family: inherit; }
+    @media (max-width: 900px) {
+      #simu-section { padding: .75rem; }
+      .sm-wrap { grid-template-columns: 1fr; }
+      .sm-result { position: static; }
+    }
+</style>
 </head>
 <body style="visibility:hidden">
 
@@ -1058,6 +1104,10 @@
           <span style="font-size:1rem">📊</span>
           Statistiques
         </button>
+        <button id="btn-simu-section">
+          <span style="font-size:1rem">🧮</span>
+          Simulateur
+        </button>
       </nav>
       <div class="sidebar-sep"></div>
     </aside>
@@ -1128,6 +1178,18 @@
         </div>
       </div>
       <div id="stats-body"><div class="state-msg">Chargement…</div></div>
+    </div>
+
+    <!-- SIMULATEUR D'ESTIMATION -->
+    <div id="simu-section">
+      <div class="sm-head">
+        <h2>🧮 Simulateur d'estimation</h2>
+        <p>Coche les travaux et règle les curseurs : l'estimation et les temps se mettent à jour à droite.</p>
+      </div>
+      <div class="sm-wrap">
+        <div id="simu-controls"></div>
+        <aside class="sm-result"><div id="simu-result"><div class="state-msg">Chargement…</div></div></aside>
+      </div>
     </div>
 
     <!-- CONTENU PRINCIPAL (list + détail) -->
@@ -1264,5 +1326,6 @@
 </div>
 
 <script src="js/admin.js"></script>
+<script src="js/simulateur.js"></script>
 </body>
 </html>
