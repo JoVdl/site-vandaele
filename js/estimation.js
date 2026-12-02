@@ -891,7 +891,7 @@ function zoneWorkSelected(t) {
   const z = ZONE_STYLE[t];
   if (!z || !state.travaux.has(z.work)) return false;
   if (t === 'roseaux-depot') return state.sortieRoseaux === 'tas' || state.sortieRoseaux === 'export';
-  if (t === 'faucardage-depot') return state.faucExport === 'export-terrain';
+  if (t === 'faucardage-depot') return state.faucExport === 'export-terrain' || state.faucExport === 'reprise-terrain';
   return true;
 }
 const isDepotZone = t => t === 'roseaux-depot' || t === 'faucardage-depot';
@@ -1390,12 +1390,15 @@ function computeEstimation() {
     const bMax = surf * tc.base.max * m;
     totalMin += bMin; totalMax += bMax;
     lines.push({ group: curGroup, label: `Faucardage (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
-    if (state.faucExport === 'export-terrain' || state.faucExport === 'export-complet') {
+    if (state.faucExport === 'export-terrain' || state.faucExport === 'reprise-terrain' || state.faucExport === 'export-complet') {
       const vol = surf * exportParams().volumeParHa.faucardage;
       const ec = exportCost(vol, state.faucExport === 'export-complet' ? 'total' : 'tas');
-      if (state.faucExport === 'export-terrain') {
-        totalMin += ec.hand.min; totalMax += ec.hand.max;
-        lines.push({ group: curGroup, label: `Mise en tas sur un point du terrain (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
+      if (state.faucExport === 'export-terrain' || state.faucExport === 'reprise-terrain') {
+        // Reprise : deux manipulations (depuis les berges, puis mise en tas ailleurs sur le terrain)
+        const k = state.faucExport === 'reprise-terrain' ? 2 : 1;
+        totalMin += ec.hand.min * k; totalMax += ec.hand.max * k;
+        const lbl = k === 2 ? 'Reprise depuis les berges et mise en tas sur un autre point du terrain' : 'Mise en tas sur un point du terrain';
+        lines.push({ group: curGroup, label: `${lbl} (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min * k, ec.hand.max * k) });
       } else {
         totalMin += ec.hand.min + ec.trans.min + ec.dep.min; totalMax += ec.hand.max + ec.trans.max + ec.dep.max;
         lines.push({ group: curGroup, label: `Chargement et mise en tas (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
@@ -2699,7 +2702,7 @@ async function submitEstimation(recontact) {
     ...(state.travaux.has('faucardage') ? {
       'Faucardage – % couverture':  state.pctFauc,
       'Faucardage – jussie':        state.faucJussie ? 'Oui' : 'Non',
-      'Faucardage – végétation coupée': ({ 'sur-place': 'Laissée sur place', 'export-terrain': 'Exportée sur un point du terrain', 'export-complet': 'Export complet hors du terrain' })[state.faucExport] || state.faucExport,
+      'Faucardage – végétation coupée': ({ 'sur-place': 'Laissée sur place', 'export-terrain': 'Exportée sur un point du terrain', 'reprise-terrain': 'Reprise et mise en tas sur un autre point du terrain', 'export-complet': 'Export complet hors du terrain' })[state.faucExport] || state.faucExport,
     } : {}),
     ...(state.travaux.has('berges') ? {
       'Berges – longueur (ml)':     state.lgBerges,

@@ -79,9 +79,12 @@ function simuBuild() {
       <div class="sm-title">Travaux</div>
       ${simuWork('faucardage', '🌿 Faucardage', true,
         simuPair('fa-ha', 'Surface', 'ha', 0, 5, 0.05, 1) +
-        '<div class="sm-sub">Ramassage</div>' +
-        simuPills('s-ram', [['non', 'Sans ramassage'], ['oui', 'Avec ramassage (export complet)']], 'non') +
-        '<div class="fa-tas">' + simuPills('s-tas', [['non', 'Laisser sur place'], ['oui', 'Mettre en tas sur le terrain']], 'non') + '</div>' +
+        '<div class="sm-sub">Faucardage</div>' +
+        simuPills('s-ram', [['non', 'Sans ramassage (coupé, laissé sur place)'], ['oui', 'Avec ramassage']], 'oui') +
+        '<div class="fa-dest">' +
+          '<div class="sm-sub">Devenir des végétaux ramassés</div>' +
+          simuPills('s-dest', [['export-terrain', 'Mis en tas sur les berges'], ['reprise-terrain', 'Repris et mis en tas ailleurs sur le terrain'], ['export-complet', 'Repris et exporté hors du terrain']], 'export-terrain') +
+        '</div>' +
         '<label class="sm-check"><input type="checkbox" id="fa-jussie"><span>Présence de jussie</span></label>')}
       ${simuWork('forestier', '🌲 Broyage forestier', false,
         simuPair('bf-ha', 'Surface', 'ha', 0, 10, 0.1, 1) +
@@ -221,7 +224,7 @@ function simuRead() {
     acces: pick('s-acces') || 'moyen',
     km: on('s-km-on') ? val('s-km') : null,
     works,
-    faucHa: val('fa-ha'), fexp: pick('s-ram') === 'oui' ? 'export-complet' : (pick('s-tas') === 'oui' ? 'export-terrain' : 'sur-place'), jussie: on('fa-jussie'), pct: 30,
+    faucHa: val('fa-ha'), fexp: pick('s-ram') === 'non' ? 'sur-place' : (pick('s-dest') || 'export-terrain'), jussie: on('fa-jussie'), pct: 30,
     forest: val('bf-ha'), dens: pick('s-dens') || 'moyenne',
     roseaux: val('br-ha'), sortie: pick('s-sortie') || 'broyage',
     lg: val('be-ml'), berge: document.getElementById('be-type')?.value || 'enrochement',
@@ -309,7 +312,7 @@ function simuOnInput(e) {
     other.forEach(o => { if (o !== el) o.value = el.value; });
   }
   if (el.id === 's-km-on') el.closest('.sm-check').nextElementSibling.hidden = !el.checked;
-  if (el.name === 's-ram') document.querySelector('.fa-tas').hidden = el.value === 'oui';
+  if (el.name === 's-ram') document.querySelector('.fa-dest').hidden = el.value === 'non';
   if (el.name === 's-profile' || (el.id && el.id.startsWith('w-'))) simuRenderPrix();
   if (el.id && el.id.startsWith('w-')) {
     const card = el.closest('.sm-work');

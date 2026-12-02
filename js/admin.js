@@ -4018,8 +4018,14 @@ function auditTime(sc, T) {
   const h = { min: 0, max: 0 };
   if (sc.works.includes('faucardage')) {
     const vol = sc.faucHa * ex.volumeParHa.faucardage;
-    if (sc.fexp === 'export-complet') { add(h, hours(sc.faucHa, 'faucRamassage')); add(h, manutH(vol)); add(h, rot(vol)); }
-    else { add(h, hours(sc.faucHa, 'faucSans')); if (sc.fexp === 'export-terrain') add(h, manutH(vol)); }
+    if (!sc.fexp || sc.fexp === 'sur-place') add(h, hours(sc.faucHa, 'faucSans'));
+    else {
+      // Avec ramassage (pratique de base), quelle que soit la destination
+      add(h, hours(sc.faucHa, 'faucRamassage'));
+      if (sc.fexp === 'export-terrain') add(h, manutH(vol));
+      if (sc.fexp === 'reprise-terrain') add(h, fixed(2 * manutH(vol).min));
+      if (sc.fexp === 'export-complet') { add(h, manutH(vol)); add(h, rot(vol)); }
+    }
   }
   if (sc.works.includes('broyage-forestier')) add(h, hours(sc.forest, 'forestier'));
   if (sc.works.includes('broyage-roseaux')) {
