@@ -9,11 +9,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Seul le compte admin peut lire, modifier ou supprimer. Tout autre compte Firebase est refusé.
-    // Remplacer F7FYvcY1PAfx3PyAi8FGrX7U8Z13 par l'identifiant du compte admin :
-    // Firebase Console > Authentication > Users > colonne « Identifiant utilisateur ».
+    // Seuls les comptes admin listés peuvent lire, modifier ou supprimer. Tout autre compte Firebase est refusé.
+    // UID : Firebase Console > Authentication > Users > colonne « Identifiant utilisateur ».
     function estAdmin() {
-      return request.auth != null && request.auth.uid == 'F7FYvcY1PAfx3PyAi8FGrX7U8Z13';
+      return request.auth != null
+        && request.auth.uid in ['F7FYvcY1PAfx3PyAi8FGrX7U8Z13', 'KxXjiLnolHPGLRxBTK2CaBnrJ3y1'];
     }
 
     // Tarifs partagés avec l'outil d'estimation
@@ -99,8 +99,8 @@ service cloud.firestore {
 // 5. Créer votre compte admin :
 //    Authentication > Users > Ajouter un utilisateur
 //    → Entrez votre email + mot de passe
-//    → Copier l'identifiant utilisateur (UID) et le mettre à la place de F7FYvcY1PAfx3PyAi8FGrX7U8Z13
-//      ci-dessus, et dans js/admin.js (constante ADMIN_UID)
+//    → Copier l'identifiant utilisateur (UID) de chaque compte admin dans la liste de estAdmin()
+//      ci-dessus, et dans js/admin.js (constante ADMIN_UIDS)
 //
 // 5 bis. Interdire la création de comptes par les visiteurs :
 //    Authentication > Settings > User actions > désactiver la création de comptes

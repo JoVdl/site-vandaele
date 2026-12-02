@@ -34,12 +34,12 @@ const loginScreen = document.getElementById('login-screen');
 const dashboard   = document.getElementById('dashboard');
 const detailPane  = document.getElementById('detail-pane');
 
-// Identifiant (UID) du seul compte autorisé à utiliser l'admin : Firebase Console > Authentication > Users
-const ADMIN_UID = 'F7FYvcY1PAfx3PyAi8FGrX7U8Z13';
+// Identifiants (UID) des comptes autorisés à utiliser l'admin : Firebase Console > Authentication > Users
+const ADMIN_UIDS = ['F7FYvcY1PAfx3PyAi8FGrX7U8Z13', 'KxXjiLnolHPGLRxBTK2CaBnrJ3y1'];
 
 auth.onAuthStateChanged(user => {
   document.body.style.visibility = 'visible';
-  if (user && user.uid !== ADMIN_UID) {
+  if (user && !ADMIN_UIDS.includes(user.uid)) {
     // Compte connecté mais non autorisé : on le déconnecte et on le signale
     auth.signOut();
     const err = document.getElementById('login-error');
