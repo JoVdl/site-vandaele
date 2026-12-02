@@ -1000,14 +1000,7 @@ function renderDetailPane(d) {
 
       <div class="dsec">
         <h3>📊 Estimation indicative</h3>
-        ${(d.estimation_lines && d.estimation_lines.length && !d.estimation_lines.some(l => l.group)) ? `
-        <table style="width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:.75rem;">
-          ${d.estimation_lines.map(l => `
-          <tr style="border-bottom:1px solid var(--gray-100);">
-            <td style="padding:.35rem .1rem;color:var(--gray-600);">${esc(l.label)}</td>
-            <td style="padding:.35rem .1rem;text-align:right;font-weight:600;color:var(--gray-800);white-space:nowrap;">${esc(l.val)}</td>
-          </tr>`).join('')}
-        </table>` : ''}
+        ${estimationGroupsHtml(d.estimation_lines || [])}
         <div class="est-total">
           <div class="est-total-label">Total indicatif</div>
           <div class="est-total-val">${esc(d.estimation_text || '–')}</div>
@@ -1337,6 +1330,42 @@ function clientDetailsHtml(d, details) {
         ${rows.map(([k, v]) => drow(k, v)).join('')}
       </div>`;
 }
+// Estimation indicative : lignes regroupées par travail, comme dans le résultat client
+const ESTIM_GROUP_META = {
+  hydro:      { label: '💧 Hydrocurage', color: '#3d9e62' },
+  curage:     { label: '🚜 Curage mécanique', color: '#3d9e62' },
+  faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
+  berges:     { label: '🪨 Défenses de berges', color: '#56B57A' },
+  forestier:  { label: '🌲 Broyage forestier', color: '#92400e' },
+  roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#16a34a' },
+  diagnostic: { label: '🔍 Diagnostic', color: '#6b7280' },
+};
+function estimationGroupsHtml(lines) {
+  if (!lines.length) return '';
+  if (!lines.some(l => l.group)) {
+    return `<table style="width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:.75rem;">
+      ${lines.map(l => `<tr style="border-bottom:1px solid var(--gray-100);">
+        <td style="padding:.35rem .1rem;color:var(--gray-600);">${esc(l.label)}</td>
+        <td style="padding:.35rem .1rem;text-align:right;font-weight:600;color:var(--gray-800);white-space:nowrap;">${esc(l.val)}</td>
+      </tr>`).join('')}
+    </table>`;
+  }
+  const order = [];
+  lines.forEach(l => { if (!order.includes(l.group)) order.push(l.group); });
+  return order.map(g => {
+    const meta = ESTIM_GROUP_META[g] || { label: 'Travaux', color: '#6b7280' };
+    const rows = lines.filter(l => l.group === g).map(l => `
+      <div class="result-line" style="display:flex;justify-content:space-between;gap:.8rem;padding:.3rem 0;border-bottom:1px solid var(--gray-100);font-size:.83rem;">
+        <span style="color:var(--gray-600);">${esc(l.label)}</span>
+        <span style="font-weight:600;color:var(--gray-800);white-space:nowrap;">${esc(l.val)}</span>
+      </div>`).join('');
+    return `<div style="margin-bottom:.85rem;">
+      <div style="font-weight:800;padding:.2rem 0 .2rem .6rem;margin-bottom:.3rem;border-left:4px solid ${meta.color};color:var(--gray-800);">${meta.label}</div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
 // Un bloc par travail : surfaces (mesurées ou indicatives), options, zones, distance et prix du travail
 function workBlocksHtml(d, details, zonesObj) {
   const zones = zonesObj.zones || [];
@@ -1366,9 +1395,7 @@ function workBlocksHtml(d, details, zonesObj) {
     }).join('');
   };
   const linesFor = key => lines.filter(l => l.group === groupOf[key]);
-  const linesHtml = key => linesFor(key).length
-    ? `<div style="margin-top:.55rem;border-top:1px solid var(--gray-100);padding-top:.4rem;">${linesFor(key).map(l => drow(l.label, l.val)).join('')}</div>`
-    : '';
+  const linesHtml = () => '';
   const blocks = order.filter(([k]) => (d.travaux || []).includes(k)).map(([k, title, color]) => {
     let body = '';
     if (k === 'faucardage') {
