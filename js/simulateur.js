@@ -160,12 +160,15 @@ function simuRenderPrix() {
       rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? simuModDefaut(w, k)}" data-price="${w}.${k}" data-ha="0"></div>`));
     return `<div class="sm-sub">${d.label}</div>${rows.join('')}`;
   }).join('');
-  const sacBlock = sacSel ? `<div class="sm-sub">Sacs filtrants</div>`
-    + `<div class="sm-prow"><span>Prix au m³ de sacs <em>€/m³ · ${simuTva(prof)}</em></span>${fld('hydrocurage.sacFiltrant.prixM3.min')}<i>–</i>${fld('hydrocurage.sacFiltrant.prixM3.max')}</div>`
+  const sacBlock = sacSel ? `<div class="sm-sub">Tubes géotextiles (sacs filtrants)</div>`
+    + `<div class="sm-prow one"><span>Prix d'un tube HT <em>€ · base 2021</em></span>${fld('hydrocurage.sacFiltrant.prixTube')}</div>`
+    + `<div class="sm-prow one"><span>Transport HT pour 6 tubes <em>€ · base 2021</em></span>${fld('hydrocurage.sacFiltrant.transportLot')}</div>`
+    + `<div class="sm-prow one"><span>Coefficient d'indexation <em>×</em></span>${fld('hydrocurage.sacFiltrant.indexation')}</div>`
     + `<div class="sm-prow one"><span>Matière sèche en place <em>%</em></span>${fld('hydrocurage.sacFiltrant.msEnPlacePct')}</div>`
     + `<div class="sm-prow one"><span>Matière sèche après filtration <em>%</em></span>${fld('hydrocurage.sacFiltrant.msApresPct')}</div>`
-    + `<div class="sm-prow one"><span>Longueur d'un sac plein <em>m</em></span>${fld('hydrocurage.sacFiltrant.longueurM')}</div>`
-    + `<div class="sm-prow one"><span>Circonférence d'un sac plein <em>m</em></span>${fld('hydrocurage.sacFiltrant.circonferenceM')}</div>` : '';
+    + `<div class="sm-prow one"><span>Longueur d'un tube <em>m</em></span>${fld('hydrocurage.sacFiltrant.longueurM')}</div>`
+    + `<div class="sm-prow one"><span>Périmètre d'un tube <em>m</em></span>${fld('hydrocurage.sacFiltrant.perimetreM')}</div>`
+    + `<div class="sm-prow one"><span>Taux de remplissage <em>%</em></span>${fld('hydrocurage.sacFiltrant.remplissagePct')}</div>` : '';
   const bassinBlock = bassinSel ? `<div class="sm-sub">Bassin de décantation (pelle)</div>`
     + `<div class="sm-prow"><span>Mobilisation pelle <em>€ · tous profils</em></span>${fld('hydrocurage.bassin.mobilisation.min')}<i>–</i>${fld('hydrocurage.bassin.mobilisation.max')}</div>`
     + `<div class="sm-prow"><span>Pelle et chauffeur <em>€/h · tous profils</em></span>${fld('hydrocurage.bassin.tauxPelleH.min')}<i>–</i>${fld('hydrocurage.bassin.tauxPelleH.max')}</div>`
@@ -332,10 +335,10 @@ function simuSacsHtml(r, tva) {
   if (!r.sacs) return '';
   const parts = Object.entries(r.sacs).map(([k, v]) => {
     const quoi = k === 'hydro' ? 'Hydrocurage' : 'Curage';
-    const cout = v.cout ? `${auditEur(v.cout.min)} – ${auditEur(v.cout.max)} ${tva}` : 'sur devis';
-    return `<div style="margin-top:.25rem;"><strong>${quoi}</strong> : ${v.n} sac${v.n > 1 ? 's' : ''} de ${v.longueurM} m × ${v.circonferenceM} m (≈ ${v.volParSac} m³ chacun)<br>
+    const cout = v.cout ? `${auditEur(v.cout.min)} ${tva}` : 'sur devis';
+    return `<div style="margin-top:.25rem;"><strong>${quoi}</strong> : ${v.n} tube${v.n > 1 ? 's' : ''} de ${v.longueurM} m × périmètre ${v.circonferenceM} m (≈ ${v.volParSac} m³ chacun)<br>
       Vase en place : ${v.volM3} m³ → après filtration ≈ ${v.volFiltreM3} m³ (${v.reductionPct} %)<br>
-      Capacité des sacs : ${v.capaciteM3} m³ · Tissu : ≈ ${v.geotextileM2} m² · Coût : ${cout}</div>`;
+      Capacité des tubes : ${v.capaciteM3} m³ · Géotextile : ≈ ${v.geotextileM2} m² · Coût : ${cout} (≈ ${v.coutTube} € par tube)</div>`;
   });
   return parts.length ? `<div class="sm-note" style="background:#f0fdf4;color:#14532d;"><div style="font-weight:700;">🧵 Sacs filtrants à prévoir (interne)</div>${parts.join('')}</div>` : '';
 }

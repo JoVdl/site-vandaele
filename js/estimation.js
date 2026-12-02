@@ -1341,27 +1341,27 @@ function bassinEstimate(volHydroM3) {
   return { vB, hMin, hMax, mob: b.mobilisation,
     cost: { min: hMin * b.tauxPelleH.min, max: hMax * b.tauxPelleH.max } };
 }
-// Sacs filtrants (hydrocurage) : HYPOTHÈSES à valider : dimensions d'un sac plein, prix au m³ de sacs
-// msEnPlacePct / msApresPct : matière sèche de la vase en place et après filtration (%). HYPOTHÈSES à calibrer.
-// Volume après filtration = volume en place × msEnPlacePct ÷ msApresPct (la matière sèche ne change pas à la filtration)
-const SAC_DEF = { longueurM: 10, circonferenceM: 2.5, msEnPlacePct: 25, msApresPct: 50, prixM3: { min: 20, max: 30 } };
+// Tubes géotextiles (hydrocurage) : devis 2021 (1 100 € HT le tube, 225 € HT le transport de 6 tubes), indexé.
+// msEnPlacePct / msApresPct : matière sèche de la vase en place et après filtration (%).
+// Volume après filtration = volume en place × msEnPlacePct ÷ msApresPct. HYPOTHÈSES à caler.
+const SAC_DEF = { longueurM: 10, perimetreM: 10, remplissagePct: 100, prixTube: 1100, transportLot: 225, lot: 6, indexation: 1.14, msEnPlacePct: 25, msApresPct: 50 };
 function sacParams() {
   const h = (TARIFS.hydrocurage || {}).sacFiltrant || {};
-  return { ...SAC_DEF, ...h, prixM3: { ...SAC_DEF.prixM3, ...(h.prixM3 || {}) } };
+  return { ...SAC_DEF, ...h };
 }
 function sacsEstimate(volM3) {
   const sf = sacParams();
-  const L = sf.longueurM, C = sf.circonferenceM;
-  const volParSac = C * C / (4 * Math.PI) * L;   // sac plein : section circulaire de circonférence C
-  const ratio = sf.msEnPlacePct / sf.msApresPct;     // volume après filtration / volume en place
+  const L = sf.longueurM, P = sf.perimetreM;
+  const volTube = P * P / (4 * Math.PI) * L * sf.remplissagePct / 100;   // capacité utile d'un tube (section circulaire)
+  const ratio = sf.msEnPlacePct / sf.msApresPct;                         // volume après filtration / volume en place
   const volFiltre = volM3 * ratio;
-  const n = volFiltre > 0 ? Math.ceil(volFiltre / volParSac) : 0;
-  const capaciteM3 = n * volParSac;              // on paie le volume de sacs
+  const n = volFiltre > 0 ? Math.ceil(volFiltre / volTube) : 0;
+  const coutTube = (sf.prixTube + sf.transportLot / sf.lot) * sf.indexation;   // tube + part de transport
   return {
-    n, volM3: Math.round(volM3), volFiltreM3: Math.round(volFiltre), reductionPct: Math.round(ratio * 100), volParSac: Math.round(volParSac * 10) / 10,
-    capaciteM3: Math.round(capaciteM3), geotextileM2: Math.round(n * C * L),
-    longueurM: L, circonferenceM: C, prixM3: sf.prixM3,
-    cout: sf.prixM3.max > 0 ? { min: capaciteM3 * sf.prixM3.min, max: capaciteM3 * sf.prixM3.max } : null,
+    n, volM3: Math.round(volM3), volFiltreM3: Math.round(volFiltre), reductionPct: Math.round(ratio * 100),
+    volParSac: Math.round(volTube * 10) / 10, capaciteM3: Math.round(n * volTube), geotextileM2: Math.round(n * P * L),
+    longueurM: L, circonferenceM: P, coutTube: Math.round(coutTube),
+    cout: n > 0 ? { min: n * coutTube, max: n * coutTube } : null,
   };
 }
 
@@ -1428,7 +1428,7 @@ function computeEstimation() {
       if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
         const sa = sacsEstimate(vol);
         lastEstSacs = Object.assign(lastEstSacs || {}, { hydro: sa });
-        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? fmtRange(sa.cout.min, sa.cout.max) : 'Sur devis' });
+        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? (sa.cout.min === sa.cout.max ? Math.round(sa.cout.min).toLocaleString('fr') + ' €' : fmtRange(sa.cout.min, sa.cout.max)) : 'Sur devis' });
         if (sa.cout) { totalMin += sa.cout.min; totalMax += sa.cout.max; }
       }
     }
@@ -1462,7 +1462,7 @@ function computeEstimation() {
     if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac') {
       const sa = sacsEstimate(volM3);
       lastEstSacs = Object.assign(lastEstSacs || {}, { curage: sa });
-      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? fmtRange(sa.cout.min, sa.cout.max) : 'Sur devis' });
+      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? (sa.cout.min === sa.cout.max ? Math.round(sa.cout.min).toLocaleString('fr') + ' €' : fmtRange(sa.cout.min, sa.cout.max)) : 'Sur devis' });
       if (sa.cout) { totalMin += sa.cout.min; totalMax += sa.cout.max; }
     }
   }
