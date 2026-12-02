@@ -4028,6 +4028,9 @@ function auditTime(sc, T) {
   const mid = (h.min + h.max) / 2;
   return { heuresMin: h.min, heuresMax: h.max, heures: mid, joursMin: h.min / j, joursMax: h.max / j, jours: mid / j, heuresJour: j };
 }
+const AUDIT_SVC_LABEL = { faucardage: 'Faucardage', 'broyage-forestier': 'Broyage forestier', 'broyage-roseaux': 'Broyage de roseaux', berges: 'Défenses de berges', hydrocurage: 'Hydrocurage', curage: 'Curage mécanique' };
+const AUDIT_UNIT = { faucardage: '€/ha', 'broyage-forestier': '€/ha', 'broyage-roseaux': '€/ha', berges: '€/ml', hydrocurage: '€/m³', curage: '€/m³' };
+const AUDIT_LEAF_LABEL = { base: 'prix de la prestation', evacuation: 'supplément évacuation', enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' };
 function auditProposals(T) {
   const props = [];
   Object.keys(T).forEach(svc => {
