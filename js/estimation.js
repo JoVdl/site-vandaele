@@ -897,8 +897,10 @@ function orderDetailSections() {
   const parent = first.parentElement;
   const infoGroup = document.getElementById('infos-sup')?.closest('.form-group');
   const anchor = infoGroup && infoGroup.parentElement === parent ? infoGroup : null;
-  document.querySelectorAll('.travaux-grid input[name="travaux"]').forEach(inp => {
-    const sec = document.getElementById('detail-' + inp.value);
+  const gridWorks = Array.from(document.querySelectorAll('.travaux-grid input[name="travaux"]')).map(i => i.value);
+  const others = gridWorks.filter(w => !ZONE_WORK_ORDER.includes(w));
+  [...others, ...ZONE_WORK_ORDER].forEach(w => {
+    const sec = document.getElementById('detail-' + w);
     if (sec && sec.parentElement === parent) parent.insertBefore(sec, anchor);
   });
 }
@@ -990,10 +992,12 @@ function zonesPayloadJson() {
 
 // Boutons « Tracer … » regroupés par travail : la zone d'export est dans le bloc de son travail
 const ZONE_GROUPS = [
-  { title: '🌾 Broyage de roseaux', color: '#16a34a', types: [['roseaux', 'Zone de travail'], ['roseaux-depot', 'Zone de mise en tas']] },
   { title: '🌿 Faucardage', color: '#2563eb', types: [['faucardage', 'Zone de travail'], ['faucardage-depot', "Zone d'export"]] },
   { title: '🌲 Broyage forestier', color: '#92400e', types: [['forestier', 'Zone de travail']] },
+  { title: '🌾 Broyage de roseaux', color: '#16a34a', types: [['roseaux', 'Zone de travail'], ['roseaux-depot', 'Zone de mise en tas']] },
 ];
+// Ordre des travaux : celui des blocs de la carte, et donc celui des questions
+const ZONE_WORK_ORDER = ['faucardage', 'broyage-forestier', 'broyage-roseaux'];
 function renderZoneButtons() {
   const box = document.getElementById('zone-buttons');
   if (!box) return;
