@@ -371,7 +371,11 @@ function wzShow() {
   const workInfo = secOf ? WORK_INFO[secOf.id] : null;
   if (banner) {
     banner.hidden = !workInfo;
-    if (workInfo) { banner.textContent = workInfo.label; banner.style.background = workInfo.color; }
+    if (workInfo) {
+      banner.textContent = workInfo.label;
+      banner.style.background = workInfo.color;
+      wzCurrent.prepend(banner); // juste au-dessus de la question en cours
+    }
   }
   panel.querySelectorAll('.wz-off').forEach(el => el.classList.remove('wz-off'));
   panel.querySelectorAll('*').forEach(el => {
