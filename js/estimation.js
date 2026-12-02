@@ -373,7 +373,7 @@ function wzShow() {
   if (banner) {
     banner.hidden = !workInfo;
     if (workInfo) {
-      banner.textContent = workInfo.label;
+      banner.textContent = workInfo.label + workSurfaceSuffix(secOf.id);
       banner.style.background = workInfo.color;
       wzCurrent.prepend(banner); // juste au-dessus de la question en cours
     }
@@ -823,17 +823,17 @@ function setSurfaceMeasure(which, ha) {
   const txt = document.getElementById(ids.txt);
   const hint = document.getElementById(ids.hint);
   const disp = document.getElementById(ids.disp);
+  const question = slider?.closest('.form-group');
   if (ha) {
     const v = Math.round(Math.min(1000, Math.max(0.001, ha)) * 10000) / 10000;
     state[ids.mesure] = v;
     state[ids.key] = v;
     if (slider) { slider.value = Math.round(v * 10) / 10; if (disp) disp.textContent = (Math.round(v * 10) / 10).toFixed(1) + ' ha'; }
-    if (wrap) wrap.hidden = true;
-    if (hint) hint.hidden = true;
-    if (txt) { txt.hidden = false; txt.textContent = `Surface mesurée sur la carte : ${v.toFixed(2).replace('.', ',')} ha`; }
+    // Surface mesurée : plus de question à remplir, la surface figure dans le bandeau du travail
+    if (question) question.hidden = true;
   } else {
     state[ids.mesure] = null;
-    if (wrap) wrap.hidden = false;
+    if (question) question.hidden = false;
     if (hint) hint.hidden = false;
     if (txt) txt.hidden = true;
     if (slider) { state[ids.key] = parseFloat(slider.value); if (disp) disp.textContent = parseFloat(slider.value).toFixed(1) + ' ha'; }
@@ -841,6 +841,19 @@ function setSurfaceMeasure(which, ha) {
   computeEstimation();
 }
 function setBroyageMeasure(ha) { setSurfaceMeasure('forestier', ha); }
+
+// Surface à traiter affichée dans le bandeau du travail (quand elle est mesurée sur la carte)
+function workSurfaceSuffix(secId) {
+  const fmt = v => v.toFixed(2).replace('.', ',') + ' ha';
+  const cfg = {
+    'detail-broyage-forestier': { mesure: state.surfBroyageMesure, type: 'forestier' },
+    'detail-broyage-roseaux': { mesure: state.surfRoseauxMesure, type: 'roseaux' },
+    'detail-faucardage': { mesure: state.surfFaucMesure, type: 'faucardage' },
+  }[secId];
+  if (!cfg || cfg.mesure == null) return '';
+  const n = state.zones.filter(z => z.type === cfg.type && zoneWorkSelected(cfg.type)).length;
+  return ` · surface à traiter : ${fmt(cfg.mesure)}${n ? ` (${n} zone${n > 1 ? 's' : ''})` : ''}`;
+}
 
 // Longueur de berges : soit mesurée sur la carte (affichée), soit saisie au curseur. Jamais les deux.
 function setBergesMeasure(dist) {
