@@ -265,6 +265,17 @@ function simuEngine() {
   return p;
 }
 
+// Taux horaire et taux journalier que donne l'estimation : prix ÷ heures (bornes croisées), × journée
+function simuRateHtml(r, time) {
+  if (!(time.heuresMax > 0) || !(r.max > 0)) return '';
+  const jour = time.heuresJour || JOUR_HEURES;
+  const h1 = r.min / time.heuresMax;               // le moins cher, le plus long
+  const h2 = r.max / Math.max(time.heuresMin, 0.01); // le plus cher, le plus court
+  return `<div class="sm-rate">
+      <div>Taux horaire : <b>${auditEur(h1)} – ${auditEur(h2)} / h</b></div>
+      <div>Taux journalier (journée de ${jour} h) : <b>${auditEur(h1 * jour)} – ${auditEur(h2 * jour)} / jour</b></div>
+    </div>`;
+}
 function simuResultHtml(r, time, sc) {
   const groups = new Map();
   (r.lines || []).forEach(l => {
@@ -283,6 +294,7 @@ function simuResultHtml(r, time, sc) {
       <div class="sm-price">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)}</div>
     </div>
     <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
+    ${simuRateHtml(r, time)}
     <div class="sm-rates">Rendements : ${esc(auditRatesTxt(time.rates))}</div>
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
