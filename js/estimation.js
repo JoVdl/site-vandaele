@@ -1342,8 +1342,9 @@ function bassinEstimate(volHydroM3) {
     cost: { min: hMin * b.tauxPelleH.min, max: hMax * b.tauxPelleH.max } };
 }
 // Sacs filtrants (hydrocurage) : HYPOTHÈSES à valider : dimensions d'un sac plein, prix au m³ de sacs
-// reductionPct : volume de vase après filtration, en % du volume en place (HYPOTHÈSE, à calibrer sur les chantiers)
-const SAC_DEF = { longueurM: 10, circonferenceM: 2.5, reductionPct: 50, prixM3: { min: 20, max: 30 } };
+// msEnPlacePct / msApresPct : matière sèche de la vase en place et après filtration (%). HYPOTHÈSES à calibrer.
+// Volume après filtration = volume en place × msEnPlacePct ÷ msApresPct (la matière sèche ne change pas à la filtration)
+const SAC_DEF = { longueurM: 10, circonferenceM: 2.5, msEnPlacePct: 25, msApresPct: 50, prixM3: { min: 20, max: 30 } };
 function sacParams() {
   const h = (TARIFS.hydrocurage || {}).sacFiltrant || {};
   return { ...SAC_DEF, ...h, prixM3: { ...SAC_DEF.prixM3, ...(h.prixM3 || {}) } };
@@ -1352,11 +1353,12 @@ function sacsEstimate(volM3) {
   const sf = sacParams();
   const L = sf.longueurM, C = sf.circonferenceM;
   const volParSac = C * C / (4 * Math.PI) * L;   // sac plein : section circulaire de circonférence C
-  const volFiltre = volM3 * sf.reductionPct / 100;   // la vase filtrée occupe moins de place que la vase en place
+  const ratio = sf.msEnPlacePct / sf.msApresPct;     // volume après filtration / volume en place
+  const volFiltre = volM3 * ratio;
   const n = volFiltre > 0 ? Math.ceil(volFiltre / volParSac) : 0;
   const capaciteM3 = n * volParSac;              // on paie le volume de sacs
   return {
-    n, volM3: Math.round(volM3), volFiltreM3: Math.round(volFiltre), reductionPct: sf.reductionPct, volParSac: Math.round(volParSac * 10) / 10,
+    n, volM3: Math.round(volM3), volFiltreM3: Math.round(volFiltre), reductionPct: Math.round(ratio * 100), volParSac: Math.round(volParSac * 10) / 10,
     capaciteM3: Math.round(capaciteM3), geotextileM2: Math.round(n * C * L),
     longueurM: L, circonferenceM: C, prixM3: sf.prixM3,
     cout: sf.prixM3.max > 0 ? { min: capaciteM3 * sf.prixM3.min, max: capaciteM3 * sf.prixM3.max } : null,

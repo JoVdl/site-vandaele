@@ -162,7 +162,8 @@ function simuRenderPrix() {
   }).join('');
   const sacBlock = sacSel ? `<div class="sm-sub">Sacs filtrants</div>`
     + `<div class="sm-prow"><span>Prix au m³ de sacs <em>€/m³ · ${simuTva(prof)}</em></span>${fld('hydrocurage.sacFiltrant.prixM3.min')}<i>–</i>${fld('hydrocurage.sacFiltrant.prixM3.max')}</div>`
-    + `<div class="sm-prow one"><span>Volume après filtration <em>% du volume en place</em></span>${fld('hydrocurage.sacFiltrant.reductionPct')}</div>`
+    + `<div class="sm-prow one"><span>Matière sèche en place <em>%</em></span>${fld('hydrocurage.sacFiltrant.msEnPlacePct')}</div>`
+    + `<div class="sm-prow one"><span>Matière sèche après filtration <em>%</em></span>${fld('hydrocurage.sacFiltrant.msApresPct')}</div>`
     + `<div class="sm-prow one"><span>Longueur d'un sac plein <em>m</em></span>${fld('hydrocurage.sacFiltrant.longueurM')}</div>`
     + `<div class="sm-prow one"><span>Circonférence d'un sac plein <em>m</em></span>${fld('hydrocurage.sacFiltrant.circonferenceM')}</div>` : '';
   const bassinBlock = bassinSel ? `<div class="sm-sub">Bassin de décantation (pelle)</div>`
