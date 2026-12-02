@@ -157,7 +157,7 @@ function simuRenderPrix() {
       rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? simuModDefaut(w, k)}" data-price="${w}.${k}" data-ha="0"></div>`));
     return `<div class="sm-sub">${d.label}</div>${rows.join('')}`;
   }).join('');
-  box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)}</div>
+  box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · ${simuTva(prof)}</div>
     ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
     <div id="simu-prix-status"></div>`;
 }
@@ -271,15 +271,19 @@ function simuEngine() {
   return p;
 }
 
+// HT ou TTC selon le profil : mêmes règles que l'outil client (mention « hors taxes » pour pro et collectivité)
+function simuTva(profile) {
+  return profile === 'professionnel' || profile === 'collectivite' ? 'HT' : 'TTC';
+}
 // Taux horaire et taux journalier que donne l'estimation : prix ÷ heures (bornes croisées), × journée
-function simuRateHtml(r, time) {
+function simuRateHtml(r, time, tva) {
   if (!(time.heuresMax > 0) || !(r.max > 0)) return '';
   const jour = time.heuresJour || JOUR_HEURES;
   const h1 = r.min / time.heuresMax;               // le moins cher, le plus long
   const h2 = r.max / Math.max(time.heuresMin, 0.01); // le plus cher, le plus court
   return `<div class="sm-rate">
-      <div>Taux horaire : <b>${auditEur(h1)} – ${auditEur(h2)} / h</b></div>
-      <div>Taux journalier (journée de ${jour} h) : <b>${auditEur(h1 * jour)} – ${auditEur(h2 * jour)} / jour</b></div>
+      <div>Taux horaire : <b>${auditEur(h1)} – ${auditEur(h2)} / h ${tva}</b></div>
+      <div>Taux journalier (journée de ${jour} h) : <b>${auditEur(h1 * jour)} – ${auditEur(h2 * jour)} / jour ${tva}</b></div>
     </div>`;
 }
 // Quel rendement sert à quel groupe de l'estimation
@@ -303,18 +307,20 @@ function simuResultHtml(r, time, sc) {
     groups.get(g).push(l);
   });
   const both = sc.works.includes('hydrocurage') && sc.works.includes('curage');
+  const tva = simuTva(sc.profile);
   const body = [...groups.entries()].map(([g, lines]) => `
       <div class="sm-grp">${SIMU_GROUP_LABEL[g] || esc(g)}</div>
       ${simuRatesOfGroup(time, g) ? `<div class="sm-grp-rate">Rendement : ${esc(simuRatesOfGroup(time, g))}</div>` : ''}
-      ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}</b></div>`).join('')}`).join('');
+      ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}${l.val === 'Gratuit' ? '' : ' ' + tva}</b></div>`).join('')}`).join('');
   return `
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
     <div class="sm-total">
       <div class="sm-lbl">Estimation</div>
-      <div class="sm-price">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)}</div>
+      <div class="sm-price">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)} <span>${tva}</span></div>
+      <div class="sm-tva">${tva === 'HT' ? 'Hors taxes · TVA 20 % en sus' : 'TTC · TVA incluse'}</div>
     </div>
     <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
-    ${simuRateHtml(r, time)}
+    ${simuRateHtml(r, time, tva)}
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
 
