@@ -164,8 +164,7 @@ function simuRenderPrix() {
     + `<div class="sm-prow one"><span>Prix d'un tube HT <em>€ · base 2021</em></span>${fld('hydrocurage.sacFiltrant.prixTube')}</div>`
     + `<div class="sm-prow one"><span>Transport HT pour 6 tubes <em>€ · base 2021</em></span>${fld('hydrocurage.sacFiltrant.transportLot')}</div>`
     + `<div class="sm-prow one"><span>Coefficient d'indexation <em>×</em></span>${fld('hydrocurage.sacFiltrant.indexation')}</div>`
-    + `<div class="sm-prow one"><span>Matière sèche en place <em>%</em></span>${fld('hydrocurage.sacFiltrant.msEnPlacePct')}</div>`
-    + `<div class="sm-prow one"><span>Matière sèche après filtration <em>%</em></span>${fld('hydrocurage.sacFiltrant.msApresPct')}</div>`
+    + `<div class="sm-prow one"><span>Volume après filtration <em>% du volume en place</em></span>${fld('hydrocurage.sacFiltrant.volumeFiltrePct')}</div>`
     + `<div class="sm-prow one"><span>Longueur d'un tube <em>m</em></span>${fld('hydrocurage.sacFiltrant.longueurM')}</div>`
     + `<div class="sm-prow one"><span>Périmètre d'un tube <em>m</em></span>${fld('hydrocurage.sacFiltrant.perimetreM')}</div>`
     + `<div class="sm-prow one"><span>Taux de remplissage <em>%</em></span>${fld('hydrocurage.sacFiltrant.remplissagePct')}</div>` : '';

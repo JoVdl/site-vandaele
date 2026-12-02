@@ -269,7 +269,7 @@ const TARIFS_DEFAULTS = {
     moyen:         20,
     difficile:     40,
     bassin:        { mobilisation: { min: 600, max: 1200 }, tauxPelleH: { min: 75, max: 95 }, volumeFacteur: 1 },
-    sacFiltrant:   { longueurM: 10, perimetreM: 10, remplissagePct: 100, prixTube: 1100, transportLot: 225, indexation: 1.14, msEnPlacePct: 25, msApresPct: 50 },
+    sacFiltrant:   { longueurM: 10, perimetreM: 10, remplissagePct: 100, prixTube: 1100, transportLot: 225, indexation: 1.14, volumeFiltrePct: 30 },
     particulier:   { base: { min: 15, max: 30 }, evacuation: { min: 8,  max: 15 } },
     professionnel: { base: { min: 15, max: 30 }, evacuation: { min: 8,  max: 15 } },
     collectivite:  { base: { min: 17, max: 33 }, evacuation: { min: 9,  max: 17 } },
@@ -526,8 +526,7 @@ async function loadTarifsPanel() {
         `<div class="tg-row"><span class="tg-label">Tubes géotextiles : prix d'un tube HT (devis 2021) <span class="tg-unit">€</span></span><input type="number" step="10" min="0" data-field="hydrocurage.sacFiltrant.prixTube" value="${t.hydrocurage?.sacFiltrant?.prixTube ?? 1100}"></div>` +
         `<div class="tg-row"><span class="tg-label">Tubes géotextiles : transport HT pour un lot de 6 tubes (2021) <span class="tg-unit">€</span></span><input type="number" step="5" min="0" data-field="hydrocurage.sacFiltrant.transportLot" value="${t.hydrocurage?.sacFiltrant?.transportLot ?? 225}"></div>` +
         `<div class="tg-row"><span class="tg-label">Tubes géotextiles : coefficient d'indexation depuis 2021 <span class="tg-unit">×</span></span><input type="number" step="0.01" min="0" data-field="hydrocurage.sacFiltrant.indexation" value="${t.hydrocurage?.sacFiltrant?.indexation ?? 1.14}"></div>` +
-        `<div class="tg-row"><span class="tg-label">Tubes géotextiles : matière sèche de la vase en place <span class="tg-unit">%</span></span><input type="number" step="1" min="0" data-field="hydrocurage.sacFiltrant.msEnPlacePct" value="${t.hydrocurage?.sacFiltrant?.msEnPlacePct ?? 25}"></div>` +
-        `<div class="tg-row"><span class="tg-label">Tubes géotextiles : matière sèche après filtration <span class="tg-unit">%</span></span><input type="number" step="1" min="0" data-field="hydrocurage.sacFiltrant.msApresPct" value="${t.hydrocurage?.sacFiltrant?.msApresPct ?? 50}"></div>`,
+        `<div class="tg-row"><span class="tg-label">Tubes géotextiles : volume après filtration <span class="tg-unit">% du volume en place</span></span><input type="number" step="1" min="1" max="100" data-field="hydrocurage.sacFiltrant.volumeFiltrePct" value="${t.hydrocurage?.sacFiltrant?.volumeFiltrePct ?? 30}"></div>` +
         tabs('hydrocurage', (svc, cl) =>
           base(`${svc}.${cl}.base`,       'Prestation',       '€/m³', tc(svc,cl).base) +
           base(`${svc}.${cl}.evacuation`, 'Suppl. évacuation','€/m³', tc(svc,cl).evacuation)

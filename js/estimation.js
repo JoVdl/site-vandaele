@@ -1342,9 +1342,8 @@ function bassinEstimate(volHydroM3) {
     cost: { min: hMin * b.tauxPelleH.min, max: hMax * b.tauxPelleH.max } };
 }
 // Tubes géotextiles (hydrocurage) : devis 2021 (1 100 € HT le tube, 225 € HT le transport de 6 tubes), indexé.
-// msEnPlacePct / msApresPct : matière sèche de la vase en place et après filtration (%).
-// Volume après filtration = volume en place × msEnPlacePct ÷ msApresPct. HYPOTHÈSES à caler.
-const SAC_DEF = { longueurM: 10, perimetreM: 10, remplissagePct: 100, prixTube: 1100, transportLot: 225, lot: 6, indexation: 1.14, msEnPlacePct: 25, msApresPct: 50 };
+// volumeFiltrePct : volume de vase après filtration, en % du volume en place (choix de l'équipe : 30 %)
+const SAC_DEF = { longueurM: 10, perimetreM: 10, remplissagePct: 100, prixTube: 1100, transportLot: 225, lot: 6, indexation: 1.14, volumeFiltrePct: 30 };
 function sacParams() {
   const h = (TARIFS.hydrocurage || {}).sacFiltrant || {};
   return { ...SAC_DEF, ...h };
@@ -1353,7 +1352,7 @@ function sacsEstimate(volM3) {
   const sf = sacParams();
   const L = sf.longueurM, P = sf.perimetreM;
   const volTube = P * P / (4 * Math.PI) * L * sf.remplissagePct / 100;   // capacité utile d'un tube (section circulaire)
-  const ratio = sf.msEnPlacePct / sf.msApresPct;                         // volume après filtration / volume en place
+  const ratio = sf.volumeFiltrePct / 100;                                // volume après filtration / volume en place
   const volFiltre = volM3 * ratio;
   const n = volFiltre > 0 ? Math.ceil(volFiltre / volTube) : 0;
   const coutTube = (sf.prixTube + sf.transportLot / sf.lot) * sf.indexation;   // tube + part de transport
