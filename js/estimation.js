@@ -767,6 +767,31 @@ function showBergePhoto(type) {
   fig.hidden = false;
 }
 
+// Zone à broyer : soit tracée sur la carte (la mesure donne la surface), soit une surface indicative saisie. Jamais les deux.
+function setBroyageMeasure(ha) {
+  const slider = document.getElementById('surf-broyage-forestier');
+  const wrap = slider?.closest('.range-wrap');
+  const txt = document.getElementById('surf-mesure');
+  const hint = document.getElementById('surf-hint');
+  const disp = document.getElementById('surf-broyage-forestier-val');
+  if (ha) {
+    const v = Math.round(Math.min(20, Math.max(0.1, ha)) * 100) / 100;
+    state.surfBroyageMesure = v;
+    state.surfBroyageForestier = v;
+    if (slider) { slider.value = Math.round(v * 10) / 10; if (disp) disp.textContent = (Math.round(v * 10) / 10).toFixed(1) + ' ha'; }
+    if (wrap) wrap.hidden = true;
+    if (hint) hint.hidden = true;
+    if (txt) { txt.hidden = false; txt.textContent = `Surface mesurée sur la carte : ${v.toFixed(2).replace('.', ',')} ha`; }
+  } else {
+    state.surfBroyageMesure = null;
+    if (wrap) wrap.hidden = false;
+    if (hint) hint.hidden = false;
+    if (txt) txt.hidden = true;
+    if (slider) { state.surfBroyageForestier = parseFloat(slider.value); if (disp) disp.textContent = parseFloat(slider.value).toFixed(1) + ' ha'; }
+  }
+  computeEstimation();
+}
+
 // Longueur de berges : soit mesurée sur la carte (affichée), soit saisie au curseur. Jamais les deux.
 function setBergesMeasure(dist) {
   const slider = document.getElementById('lg-berges');
@@ -1518,6 +1543,7 @@ if (mapEl && typeof L !== 'undefined') {
     currentDrawMode = 'surface';
     drawnItems.clearLayers();
     if (state.travaux.has('berges')) setBergesMeasure(null);
+    if (mapKind() === 'boise') setBroyageMeasure(null);
     if (isMultiPonds()) {
       pondsLayer.clearLayers();
       state.ponds = [];
@@ -1608,6 +1634,7 @@ if (mapEl && typeof L !== 'undefined') {
 
         const surfEl  = document.getElementById('surface');
         const perimEl = document.getElementById('perimetre');
+        if (mapKind() === 'boise') setBroyageMeasure(areaM2 / 10000);
         if (surfEl)  { const m2 = Math.round(areaM2); surfEl.value = m2; state.surface = m2 / 10000; updateSurfaceHint(m2); }
         if (perimEl) { perimEl.value = perim;  state.perimetre = perim; }
         state.geojson = e.layer.toGeoJSON();
