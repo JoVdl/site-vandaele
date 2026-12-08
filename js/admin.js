@@ -2320,6 +2320,16 @@ function bareList(rows, total) {
       <td class="n">${n}</td></tr>`).join('');
 }
 
+// Graduations de l'axe vertical : pas « rond » (1, 2, 5, 10…) jusqu'au maximum
+function niceScale(max) {
+  const raw = Math.max(1, max) / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = Math.max(1, [1, 2, 5, 10].map(m => m * mag).find(st => st >= raw) || mag * 10);
+  const top = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let t = 0; t <= top + 1e-9; t += step) ticks.push(Math.round(t));
+  return { top, ticks };
+}
 function renderStats(rows, days) {
   if (!rows.length) return '<div class="state-msg">Aucune visite enregistrée sur cette période.</div>';
   const visits = rows.length;
@@ -2343,8 +2353,17 @@ function renderStats(rows, days) {
     const k = dayKey(d);
     series.push({ k, d, v: byDay[k]?.v || 0, s: byDay[k]?.s.size || 0 });
   }
-  const max = Math.max(1, ...series.map(x => x.v));
-  const bars = series.map(x => `<div class="st-bar" title="${x.d.toLocaleDateString('fr-FR')} : ${x.v} vue(s), ${x.s} visiteur(s)"><span style="height:${Math.round(x.v / max * 100)}%"></span></div>`).join('');
+  // Échelle verticale : graduations « rondes » à gauche, valeurs lisibles sans survol
+  const { top, ticks } = niceScale(Math.max(1, ...series.map(x => x.v)));
+  const showVals = days <= 30;
+  const bars = series.map(x => {
+    const pct = Math.round(x.v / top * 100);
+    const val = showVals && x.v > 0 ? `<em class="st-val" style="bottom:${pct}%">${x.v}</em>` : '';
+    return `<div class="st-bar" title="${x.d.toLocaleDateString('fr-FR')} : ${x.v} vue(s), ${x.s} visiteur(s)"><span style="height:${pct}%"></span>${val}</div>`;
+  }).join('');
+  const yAxis = ticks.map(t => `<span style="bottom:${t / top * 100}%">${t}</span>`).join('');
+  const grid = ticks.map(t => `<i class="st-grid" style="bottom:${t / top * 100}%"></i>`).join('');
+  const chart = `<div class="st-chartwrap"><div class="st-yaxis">${yAxis}</div><div class="st-plot">${grid}<div class="st-chart">${bars}</div></div></div>`;
   const first = series[0].d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
   const last = series[series.length - 1].d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
 
@@ -2404,7 +2423,7 @@ function renderStats(rows, days) {
     </div>
     <div class="st-card">
       <h3>Pages vues par jour</h3>
-      <div class="st-chart">${bars}</div>
+      ${chart}
       <div class="st-axis"><span>${first}</span><span>${last}</span></div>
     </div>
     <div class="st-grid">

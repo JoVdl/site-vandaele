@@ -393,6 +393,14 @@
     .st-card { background: var(--white); border-radius: 10px; padding: 1rem; box-shadow: var(--shadow); margin-bottom: 1rem; }
     .st-card h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-500); margin-bottom: .75rem; }
     .st-chart { display: flex; align-items: flex-end; gap: 3px; height: 170px; }
+    .st-chartwrap { display: flex; gap: .5rem; }
+    .st-yaxis { position: relative; width: 34px; height: 170px; flex-shrink: 0; font-size: .7rem; color: var(--gray-500); }
+    .st-yaxis span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+    .st-plot { position: relative; flex: 1; min-width: 0; height: 170px; }
+    .st-grid { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--gray-200); }
+    .st-plot .st-chart { position: absolute; inset: 0; }
+    .st-bar { position: relative; }
+    .st-val { position: absolute; left: 50%; transform: translate(-50%, -100%); margin-bottom: 2px; font-size: .62rem; font-style: normal; font-weight: 700; color: var(--gray-700); white-space: nowrap; pointer-events: none; }
     .st-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 3px; }
     .st-bar span { display: block; width: 100%; background: var(--green-500); border-radius: 3px 3px 0 0; min-height: 2px; }
     .st-bar:hover span { background: var(--green-600); }
