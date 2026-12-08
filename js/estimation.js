@@ -920,7 +920,7 @@ const WORK_INFO = {
   'detail-broyage-roseaux':  { label: '🌾 Broyage de roseaux', color: '#16a34a' },
   'detail-faucardage':       { label: '🌿 Faucardage', color: '#2563eb' },
   'detail-broyage-forestier':{ label: '🌲 Broyage forestier', color: '#92400e' },
-  'detail-hydrocurage':      { label: '💧 Hydrocurage', color: '#3d9e62' },
+  'detail-hydrocurage':      { label: '💧 Curage par aspiration', color: '#3d9e62' },
   'detail-curage':           { label: '🚜 Curage mécanique', color: '#3d9e62' },
   'detail-berges':           { label: '🪨 Défenses de berges', color: '#56B57A' },
   'detail-diagnostic':       { label: '🔍 Diagnostic', color: '#6b7280' },
@@ -1413,7 +1413,7 @@ function computeEstimation() {
       // Deux postes séparés : le curage, puis l'évacuation si elle est demandée
       const evacMin = destHydro === 'evacuation' && tc.evacuation ? vol * tc.evacuation.min : 0;
       const evacMax = destHydro === 'evacuation' && tc.evacuation ? vol * tc.evacuation.max : 0;
-      lines.push({ group: curGroup, label: `Hydrocurage (${vol.toLocaleString('fr')} m³)`, val: fmtRange(cMin - evacMin, cMax - evacMax) });
+      lines.push({ group: curGroup, label: `Curage par aspiration (${vol.toLocaleString('fr')} m³)`, val: fmtRange(cMin - evacMin, cMax - evacMax) });
       if (evacMax > 0) lines.push({ group: curGroup, label: `Évacuation de la vase par nos soins (${vol.toLocaleString('fr')} m³)`, val: fmtRange(evacMin, evacMax) });
       // Bassin de décantation : systématique quand la vase est stockée sur un terrain
       if (destHydro === 'sur-place' && STOCK_TERRAIN.includes(state.stockTypeHydro)) {
@@ -1570,7 +1570,7 @@ function computeEstimation() {
   }
 
   const GROUP_META = {
-    hydro:      { label: '💧 Hydrocurage', color: '#3d9e62' },
+    hydro:      { label: '💧 Curage par aspiration', color: '#3d9e62' },
     curage:     { label: '🚜 Curage mécanique', color: '#3d9e62' },
     faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
     berges:     { label: '🪨 Défenses de berges', color: '#56B57A' },
