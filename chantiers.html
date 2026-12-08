@@ -67,6 +67,8 @@
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: 1.75rem;
     }
+    .real-empty { text-align: center; padding: 2.5rem 1.5rem; margin-bottom: 2rem; background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: var(--radius-xl); color: var(--gray-700); line-height: 1.7; }
+    .real-empty a { color: var(--blue-600); font-weight: 700; }
     .chantier-card-full {
       background: var(--white);
       border-radius: var(--radius-lg);
@@ -219,138 +221,8 @@
       <button class="filter-btn" data-filter="broyage">Broyage</button>
     </div>
 
-    <div id="real-static" class="chantiers-full-grid">
-
-      <article class="chantier-card-full" data-cat="curage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/curage-de-douves.jpg" alt="Curage des douves du château de Dammartin-sur-Tigeaux par drague aspiratrice" loading="lazy" />
-          <span class="chantier-badge">Curage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Dammartin-sur-Tigeaux (77)</div>
-          <h3>Curage des douves d'un château</h3>
-          <p>Plus de 2 000 m³ de vases extraites. L'utilisation de la drague aspiratrice a permis de ne pas endommager les berges ni la végétation patrimoniale bordant les douves.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">📦 2 000 m³</span>
-            <span class="spec-chip">⚙️ Drague aspiratrice</span>
-            <span class="spec-chip">📅 2021</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="faucardage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/fauchage-de-roseaux-avec-exportation.jpg" alt="Fauchage de roseaux dans les marais de la Somme pour le Conservatoire des Espaces Naturels" loading="lazy" />
-          <span class="chantier-badge">Faucardage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Somme (80)</div>
-          <h3>Fauchage de roseaux et touradons</h3>
-          <p>Intervention pour le compte du Conservatoire des Espaces Naturels. Machine équipée de chenilles larges permettant d'accéder aux zones les plus inaccessibles des marais.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">🌿 Roseaux + Touradons</span>
-            <span class="spec-chip">🏛️ Conservatoire EN</span>
-            <span class="spec-chip">⚙️ Chenilles larges</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="curage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/curage-de-lagunes.jpg" alt="Curage d'une lagune industrielle à Frelinghin – gain de 2 mètres de profondeur" loading="lazy" />
-          <span class="chantier-badge">Curage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Frelinghin (Nord, 59)</div>
-          <h3>Curage d'une lagune quasi asséchée</h3>
-          <p>L'étang était presque à sec. Après le passage de la drague aspiratrice, l'étang a retrouvé 2 mètres de profondeur et une qualité d'eau nettement améliorée.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">💧 +2 m profondeur</span>
-            <span class="spec-chip">⚙️ Drague aspiratrice</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="curage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/curage-d-etang-avec-mise-en-assec.jpg" alt="Curage d'étang à sec avec engin à chenilles marais à Albert, Somme" loading="lazy" />
-          <span class="chantier-badge">Curage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Albert (Somme, 80)</div>
-          <h3>Curage d'étang à sec</h3>
-          <p>Curage d'un étang mis à sec à l'aide d'engins équipés de chenilles spéciales marais. Technique adaptée aux terrains meubles et gorgés d'eau pour éviter l'enlisement du matériel.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">⚙️ Chenilles marais</span>
-            <span class="spec-chip">🔓 Mise à sec</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="faucardage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/suppression-de-nenuphars.jpg" alt="Suppression et arrachage de nénuphars sur étang de pêche à Wail, Pas-de-Calais" loading="lazy" />
-          <span class="chantier-badge">Faucardage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Wail (Pas-de-Calais, 62)</div>
-          <h3>Suppression de nénuphars</h3>
-          <p>Arrachage et extraction de nénuphars couvrant une large portion du plan d'eau. Intervention mécanique depuis la berge et par bateau faucardeur pour les zones profondes.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">🌸 Nénuphars</span>
-            <span class="spec-chip">⚙️ Bateau faucardeur</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="berges">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/terrassement-defense-des-berges-enrochements.jpg" alt="Enrochement et terrassement de berges érodées sur étang de chasse dans le Pas-de-Calais" loading="lazy" />
-          <span class="chantier-badge">Défenses de berges</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Pas-de-Calais (62)</div>
-          <h3>Enrochement – Étang de chasse</h3>
-          <p>Protection de berges fortement érodées par pose de blocs calcaires, géotextile et végétalisation adaptée. Résultat immédiat sur la stabilisation des rives.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">🪨 Enrochement</span>
-            <span class="spec-chip">🌱 Végétalisation</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="curage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/location-materiel-avec-ou-sans-chauffeur-2.jpg" alt="Location de drague aspiratrice avec chauffeur pour travaux de dévasement en Hauts-de-France" loading="lazy" />
-          <span class="chantier-badge">Curage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Hauts-de-France</div>
-          <h3>Location de drague avec chauffeur</h3>
-          <p>Mise à disposition de matériel de dévasement (drague aspiratrice, pelle amphibie) avec chauffeur qualifié pour maîtres d'ouvrage publics et privés.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">🚜 Matériel spécialisé</span>
-            <span class="spec-chip">👷 Avec chauffeur</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chantier-card-full" data-cat="curage">
-        <div class="chantier-img" onclick="openSingleLb(this)">
-          <img src="assets/img/travaux-de-curage.jpg" alt="Travaux de curage d'étang privé en Gironde – remise en état et relance piscicole" loading="lazy" />
-          <span class="chantier-badge">Curage</span>
-        </div>
-        <div class="chantier-body">
-          <div class="lieu">📍 Gironde (33)</div>
-          <h3>Entretien plan d'eau – Agence Sud-Ouest</h3>
-          <p>Intervention depuis notre agence d'Arbanats (Gironde) sur un plan d'eau privé. Curage et remise en état des berges pour un propriétaire souhaitant relancer l'activité piscicole.</p>
-          <div class="chantier-specs">
-            <span class="spec-chip">🐟 Remise en pêche</span>
-            <span class="spec-chip">📍 Agence SW</span>
-          </div>
-        </div>
-      </article>
-
+    <div id="real-empty" class="real-empty" hidden>
+      <p>Nos réalisations sont en cours de mise à jour. Pour un chantier comparable au vôtre, appelez-nous au <a href="tel:+33632441117">06 32 44 11 17</a>.</p>
     </div>
     <div id="real-dynamic" class="chantiers-full-grid" hidden></div>
 
@@ -527,11 +399,11 @@ function openChantierLb(ci, startIdx = 0) {
         signal: AbortSignal.timeout(8000)
       }
     );
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('realisations: ' + res.status);
     const data = await res.json();
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) throw new Error('realisations: réponse inattendue');
     const docs = data.filter(r => r.document).map(r => r.document);
-    if (!docs.length) return;
+    if (!docs.length) throw new Error('realisations: aucune réalisation visible');
 
     function fv(f) { return f?.stringValue ?? f?.integerValue ?? f?.doubleValue ?? f?.booleanValue ?? null; }
     function arr(f) { return f?.arrayValue?.values?.map(v => v.stringValue || '') || []; }
@@ -558,7 +430,7 @@ function openChantierLb(ci, startIdx = 0) {
         };
       });
 
-    if (!cards.length) return;
+    if (!cards.length) throw new Error('realisations: aucune carte');
 
     window.chantierCards = cards;
 
@@ -599,13 +471,15 @@ function openChantierLb(ci, startIdx = 0) {
       </article>`;
     }).join('');
 
-    document.getElementById('real-static').hidden = true;
     grid.hidden = false;
 
     // Re-apply active filter if any
     const activeBtn = document.querySelector('.filter-btn.active');
     if (activeBtn && activeBtn.dataset.filter !== 'all') activeBtn.click();
-  } catch (_) { /* silent fail — static cards remain visible */ }
+  } catch (_) {
+    // Pas de réalisation chargée : on n'affiche jamais de contenu figé, seulement le message de repli
+    document.getElementById('real-empty').hidden = false;
+  }
 })();
 </script>
 <script src="js/stats.js?v=2" defer></script>

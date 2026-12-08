@@ -73,8 +73,10 @@ service cloud.firestore {
     }
 
     // Portfolio chantiers géré depuis l'admin
+    // Le public ne lit que les réalisations marquées visibles ; l'admin lit tout.
     match /realisations/{realId} {
-      allow read, write, delete: if estAdmin();
+      allow read: if (resource.data.get('visible', false) == true) || estAdmin();
+      allow create, update, delete: if estAdmin();
     }
 
     // Signalements de problèmes envoyés depuis l'outil d'estimation (js/signaler.js)
