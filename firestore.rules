@@ -85,7 +85,7 @@ service cloud.firestore {
         && request.resource.data.type is string && request.resource.data.type.size() <= 60
         && request.resource.data.zone is string && request.resource.data.zone.size() <= 60
         && request.resource.data.description is string
-        && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000
+        && request.resource.data.description.size() <= 2000
         && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 120))
         && request.resource.data.page is string && request.resource.data.page.size() <= 200
         && (!('etape' in request.resource.data) || (request.resource.data.etape is string && request.resource.data.etape.size() <= 120))

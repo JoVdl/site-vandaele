@@ -73,8 +73,8 @@
           <select name="type" required>${opts(TYPES)}</select></label>
         <label class="sg-field"><span>Où cela s'est-il passé ?</span>
           <select name="zone" required>${opts(ZONES)}</select></label>
-        <label class="sg-field"><span>Décrivez le problème</span>
-          <textarea name="description" maxlength="2000" required placeholder="Ex. : après avoir tracé la zone, le bouton « Suivant » ne s'active pas."></textarea></label>
+        <label class="sg-field"><span>Décrivez le problème (facultatif)</span>
+          <textarea name="description" maxlength="2000" placeholder="Ex. : après avoir tracé la zone, le bouton « Suivant » ne s'active pas."></textarea></label>
         <label class="sg-field"><span>Votre email (facultatif, pour vous répondre)</span>
           <input type="email" name="email" maxlength="120" autocomplete="email" placeholder="vous@exemple.fr" /></label>
         <label class="sg-check"><input type="checkbox" name="joindre" checked />
@@ -151,7 +151,6 @@
 
   function validate(f) {
     const d = f.description.value.trim();
-    if (d.length < 10) return 'Merci de décrire le problème en quelques mots (10 caractères minimum).';
     const e = f.email.value.trim();
     if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return "L'adresse email ne semble pas valide.";
     return '';
