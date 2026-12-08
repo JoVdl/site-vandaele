@@ -391,6 +391,9 @@
         <li><a href="chantiers.html">Nos réalisations</a></li>
         <li><a href="conseils.html">Conseils étangs</a></li>
         <li><a href="estimation.html">Estimation travaux</a></li>
+        <li><a href="prix-curage-etang.html">Prix du curage</a></li>
+        <li><a href="vase-etang.html">Vase d'étang</a></li>
+        <li><a href="etang-de-peche.html">Étang de pêche</a></li>
       </ul>
     </div>
     <div class="footer-services">
@@ -478,7 +481,7 @@ function showCLbItem() {
   const content = document.getElementById('clb-content');
   content.innerHTML = item.type === 'video'
     ? `<video src="${item.url}" controls autoplay playsinline></video>`
-    : `<img src="${item.url}" alt="${item.alt || ''}" />`;
+    : `<img loading="lazy" decoding="async" src="${item.url}" alt="${item.alt || ''}" />`;
   document.getElementById('clb-prev').hidden = clbItems.length <= 1;
   document.getElementById('clb-next').hidden = clbItems.length <= 1;
   document.getElementById('clb-counter').textContent = clbItems.length > 1 ? `${clbIdx + 1} / ${clbItems.length}` : '';
@@ -565,7 +568,7 @@ function openChantierLb(ci, startIdx = 0) {
       const first = items[0] || null;
       const mediaHtml = first
         ? first.type === 'video'
-          ? `<video src="${escHtml(first.url)}" muted autoplay loop playsinline preload="auto"></video>`
+          ? `<video src="${escHtml(first.url)}" muted autoplay loop playsinline preload="metadata"></video>`
           : `<img src="${escHtml(first.url)}" alt="${escHtml(first.alt || r.titre)}" loading="lazy" />`
         : '';
       const extraItems = items.slice(1, 4);
