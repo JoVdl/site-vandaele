@@ -133,149 +133,114 @@
           <div class="svc-details-body">
 
             <figure class="hydro-anim" aria-label="Schéma animé du processus d'hydrocurage par aspiration">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 285" role="img" aria-labelledby="hydro-title hydro-desc">
-                <title id="hydro-title">Processus d'hydrocurage</title>
-                <desc id="hydro-desc">Schéma animé : une drague aspire la vase de l'étang vers un bassin de décantation creusé dans la parcelle agricole. L'eau filtrée retourne dans l'étang ; la vase séchée est épandue sur la parcelle.</desc>
-                <defs>
-                  <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cce8f8"/><stop offset="100%" stop-color="#a8d4ee"/></linearGradient>
-                  <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a9ad0" stop-opacity="0.88"/><stop offset="100%" stop-color="#1260a0"/></linearGradient>
-                  <linearGradient id="gMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b07840"/><stop offset="100%" stop-color="#6b3f18"/></linearGradient>
-                  <linearGradient id="gBasin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4898b8" stop-opacity="0.82"/><stop offset="100%" stop-color="#1c5888"/></linearGradient>
-                  <clipPath id="clipPond"><rect x="30" y="140" width="292" height="84"/></clipPath>
-                  <clipPath id="clipBasin"><rect x="451" y="140" width="182" height="84"/></clipPath>
-                  <filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
-                </defs>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" role="img" aria-labelledby="hydro-title hydro-desc">
+  <title id="hydro-title">Processus d'hydrocurage par aspiration</title>
+  <desc id="hydro-desc">Schéma animé en cinq étapes : une drague aspire la vase au fond de l'étang, la vase est refoulée par tuyau vers un géotube de décantation posé sur la parcelle, la vase se dépose tandis que l'eau claire repart dans l'étang, puis la vase sèche (volume réduit) et est épandue sur la parcelle.</desc>
+  <defs>
+    <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f7fd"/><stop offset="1" stop-color="#bfe3f3"/></linearGradient>
+    <linearGradient id="hWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58b8e6"/><stop offset="0.45" stop-color="#2a86bd"/><stop offset="1" stop-color="#14527e"/></linearGradient>
+    <linearGradient id="hMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87442"/><stop offset="1" stop-color="#5a3818"/></linearGradient>
+    <linearGradient id="hField" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9914c"/><stop offset="1" stop-color="#7d5a22"/></linearGradient>
+    <linearGradient id="hTube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0e6d0"/><stop offset="1" stop-color="#cbb68a"/></linearGradient>
+    <linearGradient id="hTubeMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a2c"/><stop offset="1" stop-color="#4f3014"/></linearGradient>
+    <linearGradient id="hClear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ecfa"/><stop offset="1" stop-color="#8fd3ef"/></linearGradient>
+    <pattern id="hWeave" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0,12 L12,0 M-3,3 L3,-3 M9,15 L15,9" stroke="#8a7450" stroke-width="1" opacity="0.35"/></pattern>
+    <clipPath id="hClipTube"><ellipse cx="735" cy="290" rx="150" ry="42"/></clipPath>
+  </defs>
 
-                <!-- Fond ciel -->
-                <rect width="900" height="285" fill="url(#gSky)"/>
-                <!-- Sous-sol pleine largeur -->
-                <rect x="0" y="148" width="900" height="137" fill="#6b4820"/>
-                <!-- Bande herbeuse -->
-                <rect x="0" y="140" width="900" height="12" fill="#56B57A"/>
+  <!-- Ciel et soleil -->
+  <rect width="960" height="410" fill="url(#hSky)"/>
+  <circle cx="905" cy="104" r="22" fill="#ffd76a"/>
+  <circle cx="905" cy="104" r="30" fill="none" stroke="#ffd76a" stroke-width="2" opacity="0.5"/>
 
-                <!-- ── ÉTANG ── -->
-                <polygon points="0,108 30,108 46,140 0,140" fill="#3d6e30"/>
-                <polygon points="0,140 46,140 46,224 0,224" fill="#3a5a28"/>
-                <polygon points="316,108 344,108 344,140 320,140" fill="#3d6e30"/>
-                <polygon points="316,140 344,140 344,224 320,224" fill="#3a5a28"/>
-                <rect x="30" y="140" width="292" height="84" fill="url(#gWater)" opacity="0.92"/>
-                <ellipse cx="115" cy="145" rx="42" ry="2.5" fill="white" opacity="0.15"/>
-                <ellipse cx="240" cy="150" rx="30" ry="2" fill="white" opacity="0.1"/>
-                <!-- Vase étang — se VIDE (dur=10s, commence épais) -->
-                <g clip-path="url(#clipPond)">
-                  <rect x="30" y="195" width="292" height="25" fill="url(#gMud)" opacity="0.93">
-                    <animate attributeName="y" values="195;207;195" dur="10s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
-                    <animate attributeName="height" values="25;13;25" dur="10s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
-                  </rect>
-                  <path d="M30,195 Q103,192 176,195 Q249,198 322,195" fill="none" stroke="#c49060" stroke-width="1.5" opacity="0.6">
-                    <animate attributeName="d" values="M30,195 Q103,192 176,195 Q249,198 322,195;M30,207 Q103,204 176,207 Q249,210 322,207;M30,195 Q103,192 176,195 Q249,198 322,195" dur="10s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
-                  </path>
-                </g>
+  <!-- Bandeau d'étape (texte qui change) -->
+  <rect x="20" y="14" width="920" height="36" rx="18" fill="#ffffff" opacity="0.9"/>
+  <text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">① Aspiration : la drague pompe la vase au fond de l'étang<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0.000;0.005;0.180;0.195;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">② Refoulement : la vase voyage par tuyau jusqu'au géotube<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.205;0.210;0.380;0.395;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">③ Décantation : la vase se dépose, l'eau se clarifie<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.405;0.410;0.580;0.595;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">④ Retour : l'eau claire repart dans l'étang<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.605;0.610;0.780;0.795;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">⑤ Séchage : le volume baisse, la vase est épandue<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.805;0.810;0.980;0.995;1.000" dur="15s" repeatCount="indefinite"/></text>
 
-                <!-- Arbres rive gauche -->
-                <line x1="8" y1="108" x2="8" y2="140" stroke="#5a3a18" stroke-width="3"/>
-                <polygon points="8,50 -7,108 23,108" fill="#1e5a28"/>
-                <polygon points="8,65 -9,102 25,102" fill="#2d7a3a"/>
-                <line x1="24" y1="102" x2="24" y2="140" stroke="#5a3a18" stroke-width="2.5"/>
-                <polygon points="24,58 11,102 37,102" fill="#246030"/>
-                <polygon points="24,72 9,97 39,97" fill="#327a42"/>
-                <!-- Arbre rive droite -->
-                <line x1="350" y1="100" x2="350" y2="140" stroke="#5a3a18" stroke-width="2.5"/>
-                <polygon points="350,46 336,100 364,100" fill="#1e5a28"/>
-                <polygon points="350,60 334,95 366,95" fill="#2d7a3a"/>
+  <!-- Arbres de fond -->
+  <rect x="478" y="150" width="6" height="40" fill="#5a3a18"/>
+  <ellipse cx="481" cy="140" rx="22" ry="26" fill="#2d7a3a"/>
+  <rect x="868" y="170" width="6" height="36" fill="#5a3a18"/>
+  <ellipse cx="871" cy="158" rx="20" ry="24" fill="#2d7a3a"/>
 
-                <!-- ── DRAGUE ── -->
-                <ellipse cx="178" cy="152" rx="62" ry="4.5" fill="#0a2040" opacity="0.2" filter="url(#blur2)"/>
-                <polygon points="108,140 248,140 256,154 100,154" fill="#1a4472"/>
-                <rect x="115" y="133" width="133" height="9" rx="2" fill="#2358a0"/>
-                <rect x="153" y="112" width="54" height="24" rx="3" fill="#162f50"/>
-                <rect x="161" y="117" width="14" height="12" rx="1" fill="#6ac8f0" opacity="0.72"/>
-                <rect x="179" y="117" width="14" height="12" rx="1" fill="#6ac8f0" opacity="0.72"/>
-                <!-- Portique A -->
-                <line x1="197" y1="112" x2="179" y2="65" stroke="#8090a8" stroke-width="3.5"/>
-                <line x1="163" y1="112" x2="179" y2="65" stroke="#8090a8" stroke-width="2.5"/>
-                <circle cx="179" cy="65" r="4" fill="#607090"/>
-                <!-- Bras d'aspiration -->
-                <line x1="179" y1="65" x2="153" y2="192" stroke="#5c3010" stroke-width="6" stroke-linecap="round"/>
-                <line x1="179" y1="65" x2="153" y2="192" stroke="#8a5020" stroke-width="3" stroke-linecap="round"/>
-                <ellipse cx="152" cy="194" rx="7" ry="4.5" fill="#3c1e08"/>
-                <!-- Pompe sur pont + tuyau de refoulement sur pont -->
-                <rect x="204" y="119" width="30" height="14" rx="3" fill="#0d2440"/>
-                <line x1="179" y1="127" x2="248" y2="127" stroke="#5c3010" stroke-width="7" stroke-linecap="round"/>
-                <line x1="179" y1="127" x2="248" y2="127" stroke="#8a4820" stroke-width="4" stroke-linecap="round"/>
-                <!-- Bulles aspiration -->
-                <circle cx="147" cy="188" r="3" fill="none" stroke="#7dcfef" stroke-width="1.5">
-                  <animate attributeName="cy" values="188;140;140" dur="3s" begin="0s" repeatCount="indefinite"/>
-                  <animate attributeName="opacity" values="0.8;0.8;0" dur="3s" begin="0s" repeatCount="indefinite"/>
-                </circle>
-                <circle cx="159" cy="188" r="2" fill="none" stroke="#7dcfef" stroke-width="1.2">
-                  <animate attributeName="cy" values="188;140;140" dur="3s" begin="1.1s" repeatCount="indefinite"/>
-                  <animate attributeName="opacity" values="0.7;0.7;0" dur="3s" begin="1.1s" repeatCount="indefinite"/>
-                </circle>
+  <!-- Terrain : berge gauche, talus, parcelle agricole -->
+  <rect x="0" y="176" width="22" height="234" fill="#56B57A"/>
+  <rect x="410" y="190" width="200" height="220" fill="#6e9a52"/>
+  <rect x="600" y="206" width="360" height="8" fill="#56B57A"/>
+  <rect x="600" y="214" width="360" height="186" fill="url(#hField)"/>
+  <g stroke="#6b4a18" stroke-width="2" opacity="0.35">
+    <line x1="600" y1="232" x2="960" y2="232"/><line x1="600" y1="252" x2="960" y2="252"/>
+    <line x1="600" y1="272" x2="960" y2="272"/><line x1="600" y1="292" x2="960" y2="292"/>
+    <line x1="600" y1="312" x2="960" y2="312"/><line x1="600" y1="332" x2="960" y2="332"/>
+  </g>
+  <text x="880" y="230" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#3a2a10" text-anchor="middle" opacity="0.85">Parcelle agricole</text>
 
-                <!-- ── TUYAU VASE : au sol (drague → bassin, y=124) ── -->
-                <path d="M248,124 L545,124 L545,140" fill="none" stroke="#5c3010" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M248,124 L545,124 L545,140" fill="none" stroke="#8a4820" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="pipe-flow-mud" d="M248,124 L545,124 L545,140" fill="none" stroke="#d08830" stroke-width="3.5" stroke-dasharray="16 12" stroke-linecap="round"/>
-                <polygon points="416,117 430,124 416,131" fill="#d08830" opacity="0.9"/>
+  <!-- Étang : eau, vase du fond -->
+  <rect x="22" y="190" width="388" height="210" fill="url(#hWater)"/>
+  <path d="M22,190 Q90,184 150,190 T280,190 T410,190 L410,196 L22,196 Z" fill="#9fdcf2" opacity="0.55">
+    <animate attributeName="d" values="M22,190 Q90,184 150,190 T280,190 T410,190 L410,196 L22,196 Z;M22,190 Q90,196 150,190 T280,190 T410,190 L410,196 L22,196 Z;M22,190 Q90,184 150,190 T280,190 T410,190 L410,196 L22,196 Z" dur="4s" repeatCount="indefinite"/>
+  </path>
+  <path d="M22,318 Q120,306 210,316 T410,312 L410,400 L22,400 Z" fill="url(#hMud)">
+    <animate attributeName="d" values="M22,318 Q120,306 210,316 T410,312 L410,400 L22,400 Z;M22,314 Q120,324 210,312 T410,318 L410,400 L22,400 Z;M22,318 Q120,306 210,316 T410,312 L410,400 L22,400 Z" dur="6s" repeatCount="indefinite"/>
+  </path>
+  <text x="215" y="262" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="0.7">ÉTANG</text>
 
-                <!-- ── TUYAU EAU FILTRÉE : au sol (bassin → étang, y=133) ── -->
-                <path d="M451,133 L207,133 L207,140" fill="none" stroke="#0d4060" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M451,133 L207,133 L207,140" fill="none" stroke="#1a7aab" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="pipe-flow-water" d="M451,133 L207,133 L207,140" fill="none" stroke="#5fc8f0" stroke-width="3.5" stroke-dasharray="12 10" stroke-linecap="round"/>
-                <polygon points="288,127 274,133 288,139" fill="#5fc8f0" opacity="0.9"/>
+  <!-- Drague sur l'étang : ponton, cabine, pompe -->
+  <rect x="150" y="186" width="112" height="10" rx="4" fill="#2d4f72"/>
+  <rect x="170" y="158" width="48" height="28" rx="4" fill="#1d3b5e"/>
+  <rect x="176" y="164" width="12" height="10" rx="1" fill="#8ad4f5"/>
+  <rect x="194" y="164" width="12" height="10" rx="1" fill="#8ad4f5"/>
+  <rect x="222" y="168" width="28" height="18" rx="3" fill="#0e2540"/>
+  <text x="200" y="150" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#14532d" text-anchor="middle">Drague</text>
 
-                <!-- ── PARCELLE AGRICOLE ── -->
-                <rect x="348" y="132" width="552" height="20" fill="#9a7830"/>
-                <rect x="348" y="152" width="552" height="5" fill="#7a5f20"/>
-                <rect x="348" y="162" width="552" height="5" fill="#7a5f20"/>
-                <rect x="348" y="172" width="552" height="5" fill="#7a5f20"/>
-                <rect x="348" y="182" width="552" height="5" fill="#7a5f20"/>
-                <rect x="348" y="192" width="552" height="5" fill="#7a5f20"/>
-                <rect x="348" y="202" width="552" height="5" fill="#7a5f20"/>
-                <rect x="348" y="212" width="552" height="5" fill="#7a5f20"/>
+  <!-- Tuyau d'aspiration (vers le fond) et particules de vase qui remontent -->
+  <path d="M150,322 L160,300 L178,186" fill="none" stroke="#5c3010" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150,322 L160,300 L178,186" fill="none" stroke="#a0602a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="322" r="6" fill="#3c1e08"/>
+  <ellipse cx="150" cy="320" rx="20" ry="7" fill="#8a5a2a" opacity="0.35">
+    <animate attributeName="rx" values="16;24;16" dur="2.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.45;0.15;0.45" dur="2.4s" repeatCount="indefinite"/>
+  </ellipse>
+  <circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle><circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="0.6s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle><circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle><circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="1.8s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle>
 
-                <!-- ── BASSIN DE DÉCANTATION ── -->
-                <rect x="441" y="130" width="10" height="94" fill="#4a3018"/>
-                <rect x="633" y="130" width="10" height="94" fill="#4a3018"/>
-                <rect x="451" y="140" width="182" height="84" fill="url(#gBasin)"/>
-                <ellipse cx="542" cy="144" rx="55" ry="2.5" fill="white" opacity="0.22"/>
-                <!-- Vase bassin — se REMPLIT (dur=10s, commence vide = phase opposée) -->
-                <g clip-path="url(#clipBasin)">
-                  <rect x="451" y="205" width="182" height="19" fill="url(#gMud)" opacity="0.9">
-                    <animate attributeName="y" values="205;185;205" dur="10s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
-                    <animate attributeName="height" values="19;39;19" dur="10s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
-                  </rect>
-                </g>
-                <line x1="451" y1="140" x2="633" y2="140" stroke="#3a2010" stroke-width="2.5"/>
+  <!-- Tuyau de refoulement (pompe -> géotube) et particules -->
+  <path d="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266" fill="none" stroke="#5c3010" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266" fill="none" stroke="#9a5a28" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="1.0s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="1.5s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="2.0s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="2.5s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle>
 
-                <!-- Vase épandue -->
-                <ellipse cx="730" cy="148" rx="24" ry="4" fill="#c07040" opacity="0.6"/>
-                <ellipse cx="800" cy="162" rx="30" ry="4.5" fill="#c07040" opacity="0.52"/>
-                <ellipse cx="758" cy="178" rx="20" ry="3.5" fill="#c07040" opacity="0.45"/>
-                <ellipse cx="830" cy="180" rx="18" ry="3.5" fill="#c07040" opacity="0.42"/>
+  <!-- Géotube de décantation : vase qui monte, eau claire au-dessus -->
+  <ellipse cx="735" cy="290" rx="150" ry="42" fill="url(#hTube)" stroke="#8a7450" stroke-width="2"/>
+  <g clip-path="url(#hClipTube)">
+    <rect x="580" y="240" width="310" height="100" fill="url(#hClear)"/>
+    <rect x="580" y="240" width="310" height="100" fill="url(#hWeave)"/>
+    <rect x="580" y="330" width="310" height="60" fill="url(#hTubeMud)">
+      <animate attributeName="y" values="330;262;262;330" keyTimes="0;0.55;0.92;1" dur="15s" repeatCount="indefinite"/>
+      <animate attributeName="height" values="60;128;128;60" keyTimes="0;0.55;0.92;1" dur="15s" repeatCount="indefinite"/>
+    </rect>
+    <path d="M580,262 Q640,256 700,262 T830,262 L830,268 L580,268 Z" fill="#dff4fb" opacity="0.8">
+      <animate attributeName="d" values="M580,262 Q640,256 700,262 T830,262 L830,268 L580,268 Z;M580,262 Q640,268 700,262 T830,262 L830,268 L580,268 Z;M580,262 Q640,256 700,262 T830,262 L830,268 L580,268 Z" dur="3.5s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <ellipse cx="735" cy="290" rx="150" ry="42" fill="none" stroke="#8a7450" stroke-width="2"/>
+  <text x="735" y="236" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#3a2a10" text-anchor="middle">Géotube de décantation</text>
 
-                <!-- Arbres droite -->
-                <line x1="660" y1="112" x2="660" y2="152" stroke="#5a3a18" stroke-width="2.5"/>
-                <polygon points="660,58 647,112 673,112" fill="#1e5a28"/>
-                <polygon points="660,72 645,107 675,107" fill="#2d7a3a"/>
-                <line x1="872" y1="106" x2="872" y2="152" stroke="#5a3a18" stroke-width="3"/>
-                <polygon points="872,50 857,106 887,106" fill="#1e5a28"/>
-                <polygon points="872,65 855,101 889,101" fill="#2d7a3a"/>
+  <!-- Eau claire qui traverse la membrane et retourne dans l'étang -->
+  <path d="M588,306 C540,345 470,345 430,318 L405,292" fill="none" stroke="#0d4060" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M588,306 C540,345 470,345 430,318 L405,292" fill="none" stroke="#1a7aab" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="0s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="0.7s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="1.4s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="2.1s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="2.8s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle>
+  <text x="500" y="352" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#0d4060" text-anchor="middle" opacity="0.9">eau clarifiée → étang</text>
 
-                <!-- ── LABELS ── -->
-                <text x="165" y="162" font-family="'Inter',sans-serif" font-size="12" font-weight="700" fill="white" text-anchor="middle" opacity="0.9">ÉTANG</text>
-                <text x="165" y="207" font-family="'Inter',sans-serif" font-size="9" fill="#f0dfc0" text-anchor="middle">vase</text>
-                <text x="179" y="104" font-family="'Inter',sans-serif" font-size="10" font-weight="600" fill="#133d22" text-anchor="middle">Drague</text>
-                <text x="396" y="113" font-family="'Inter',sans-serif" font-size="9" fill="#8a5028" text-anchor="middle">Refoulement vase →</text>
-                <text x="326" y="144" font-family="'Inter',sans-serif" font-size="9" fill="#1a6090" text-anchor="middle">← Eau filtrée</text>
-                <text x="542" y="122" font-family="'Inter',sans-serif" font-size="10" font-weight="700" fill="#2a1a08" text-anchor="middle">Bassin de décantation</text>
-                <text x="542" y="165" font-family="'Inter',sans-serif" font-size="8.5" fill="white" text-anchor="middle" opacity="0.72">eau clarifiée</text>
-                <text x="542" y="212" font-family="'Inter',sans-serif" font-size="8.5" fill="#f0dfc0" text-anchor="middle" opacity="0.7">vase déposée</text>
-                <text x="785" y="122" font-family="'Inter',sans-serif" font-size="10" font-weight="600" fill="#2a1a08" text-anchor="middle">Parcelle agricole</text>
-                <text x="785" y="136" font-family="'Inter',sans-serif" font-size="8.5" fill="#5a3a10" text-anchor="middle">vase épandue après séchage</text>
-              </svg>
-              <figcaption class="hydro-anim__caption">La drague aspire la vase depuis le fond de l'étang et l'envoie via des tuyaux au sol vers un bassin de décantation creusé dans la parcelle. Au fur et à mesure que la vase quitte l'étang, elle s'accumule dans le bassin. L'eau clarifiée retourne en continu dans l'étang.</figcaption>
+  <!-- Étape 5 : badge de réduction du volume -->
+  <g opacity="0">
+    <rect x="672" y="262" width="126" height="26" rx="13" fill="#14532d"/>
+    <text x="735" y="280" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">volume −70 %</text>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Étape 5 : épandage sur la parcelle -->
+  <ellipse cx="628" cy="366" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="652" cy="378" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="676" cy="362" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="704" cy="384" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="730" cy="368" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="756" cy="380" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="784" cy="364" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="806" cy="384" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="832" cy="370" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="858" cy="382" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="884" cy="366" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="910" cy="380" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="934" cy="368" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="664" cy="392" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="746" cy="396" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="826" cy="396" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse>
+</svg>
+              <figcaption class="hydro-anim__caption">Une drague aspire la vase au fond de l'étang et la refoule par tuyau vers un géotube de décantation posé sur la parcelle. La vase se dépose dans le géotube, l'eau se clarifie et repart dans l'étang. Une fois sèche, la vase a perdu jusqu'à 70 % de son volume et est épandue comme amendement.</figcaption>
             </figure>
 
             <ol class="svc-process-steps">
