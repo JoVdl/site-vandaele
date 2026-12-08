@@ -392,7 +392,6 @@ function openChantierLb(ci, startIdx = 0) {
                 value: { booleanValue: true }
               }
             },
-            orderBy: [{ field: { fieldPath: 'ordre' }, direction: 'ASCENDING' }],
             limit: 100
           }
         }),
@@ -427,8 +426,11 @@ function openChantierLb(ci, startIdx = 0) {
           imageAlt:    fv(f.imageAlt) || '',
           media:       parseMedia(f.media),
           specs:       arr(f.specs),
+          ordre:       Number(fv(f.ordre)) || 0,
         };
-      });
+      })
+      // Tri fait ici plutôt que dans la requête : évite un index Firestore composite à créer
+      .sort((a, b) => a.ordre - b.ordre);
 
     if (!cards.length) throw new Error('realisations: aucune carte');
 
