@@ -412,19 +412,24 @@
   ]
 }
 </script>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
-    <span class="logo"><img src="assets/logo.svg" alt="ETS Vandaele Marcel & Fils" /></span>
-      <nav class="page-nav" aria-label="Navigation du site"><a href="index.html">Accueil</a><a href="services.html">Services</a><a href="chantiers.html">Réalisations</a><a href="conseils.html">Conseils</a><a href="estimation.html" class="page-nav-cta">Estimer mon chantier</a></nav>
-
-    <a href="tel:0632441117" class="header-cta">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.65 19a19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-2.94-8.12A2 2 0 0 1 4.68 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81A2 2 0 0 1 9.93 8.5L8.09 10.34a16 16 0 0 0 6 6l1.84-1.84a2 2 0 0 1 1.97-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-      06 32 44 11 17
+<header class="site-header" id="site-header">
+  <nav class="navbar container">
+    <a href="index.html" class="logo">
+      <img src="assets/logo.svg" alt="Curage Vandaele – ETS Vandaele Marcel & Fils" class="logo-img" />
     </a>
-  </div>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="index.html" class="nav-link">Accueil</a></li>
+      <li><a href="services.html" class="nav-link active">Services</a></li>
+      <li><a href="chantiers.html" class="nav-link">Nos réalisations</a></li>
+      <li><a href="conseils.html" class="nav-link">Conseils étangs</a></li>
+      <li><a href="estimation.html" class="nav-link nav-cta">Estimation gratuite</a></li>
+    </ul>
+  </nav>
 </header>
 
 <section class="hero">
@@ -633,15 +638,62 @@
   </div>
 </section>
 <footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-logo"><img src="assets/logo.svg" alt="Logo ETS Vandaele" /></div>
-    <div class="footer-info">
-      <a href="tel:0632441117">📞 06 32 44 11 17</a>
-      <a href="mailto:vandaelemarcel@orange.fr">✉️ vandaelemarcel@orange.fr</a>
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <div class="logo"><img src="assets/logo.svg" alt="Curage Vandaele" class="logo-img" /></div>
+      <p>Entreprise familiale fondée en 1953, transmise sur trois générations. Spécialiste du curage d'étangs et de l'entretien des plans d'eau partout en France.</p>
+      <div class="footer-social">
+        <p>Suivez-nous</p>
+        <div class="social-icons">
+          <a href="https://www.instagram.com/vandaele_environnement/" target="_blank" rel="noopener" class="social-icon social-icon--instagram" aria-label="Instagram @vandaele_environnement">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+          </a>
+          <a href="https://www.facebook.com/people/Vandaele-Environnement-travaux-en-milieu-naturel/100063510247374/" target="_blank" rel="noopener" class="social-icon social-icon--facebook" aria-label="Facebook Vandaele Environnement">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </a>
+          <a href="https://www.tiktok.com/@etsvandaele" target="_blank" rel="noopener" class="social-icon social-icon--tiktok" aria-label="TikTok @etsvandaele">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.78 1.52V6.78a4.85 4.85 0 01-1.01-.09z"/></svg>
+          </a>
+        </div>
+      </div>    </div>
+    <div class="footer-nav">
+      <h4>Navigation</h4>
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="services.html">Services</a></li>
+        <li><a href="chantiers.html">Nos réalisations</a></li>
+        <li><a href="conseils.html">Conseils étangs</a></li>
+        <li><a href="estimation.html">Estimation travaux</a></li>
+        <li><a href="prix-curage-etang.html">Prix du curage</a></li>
+        <li><a href="vase-etang.html">Vase d'étang</a></li>
+        <li><a href="etang-de-peche.html">Étang de pêche</a></li>
+      </ul>
+    </div>
+    <div class="footer-services">
+      <h4>Nos services</h4>
+      <ul>
+        <li><a href="curage-par-aspiration.html">Curage par aspiration</a></li>
+        <li><a href="#faucardage">Faucardage</a></li>
+        <li><a href="#broyage-roseaux">Broyage de roseaux</a></li>
+        <li><a href="#curage">Curage mécanique</a></li>
+        <li><a href="#berges">Défenses de berges</a></li>
+        <li><a href="#broyage-forestier">Broyage forestier</a></li>
+        <li><a href="#marais">Travaux en marais</a></li>
+        <li><a href="#bathymetrie">Bathymétrie</a></li>
+      </ul>
+    </div>
+    <div class="footer-contact">
+      <h4>Contact</h4>
+      <p><a href="tel:+33632441117">06 32 44 11 17</a></p>
+      <p><a href="mailto:vandaelemarcel@orange.fr">vandaelemarcel@orange.fr</a></p>
+      <p>Tortefontaine (62) · Arbanats (33)</p>
     </div>
   </div>
-    <nav class="footer-copy" aria-label="Liens utiles" style="padding:.5rem 1rem;"><a href="services.html">Nos services</a> · <a href="estimation.html">Estimation en ligne</a> · <a href="prix-curage-etang.html">Prix du curage</a> · <a href="vase-etang.html">Vase d'étang</a> · <a href="etang-de-peche.html">Étang de pêche</a> · <a href="conseils.html">Conseils</a> · <a href="index.html">Accueil</a></nav>
-  <div class="footer-copy">© 2026 ETS Vandaele Marcel &amp; Fils – Tous droits réservés</div>
+  <div class="footer-bottom">
+    <div class="container">
+      <p>© 2026 Curage Vandaele – Tous droits réservés | <a href="mentions-legales.html">Mentions légales</a> | <a href="admin.html" style="opacity:.25; font-size:.75rem; text-decoration:none;">Admin</a></p>
+    </div>
+  </div>
 </footer>
 
 <script>
@@ -685,5 +737,6 @@
 })();
 </script>
 <script src="js/stats.js?v=2" defer></script>
+<script src="js/main.js"></script>
 </body>
 </html>
