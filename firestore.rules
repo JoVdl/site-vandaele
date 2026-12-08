@@ -50,7 +50,10 @@ service cloud.firestore {
     match /demandes/{demandeId} {
 
       // Le formulaire public peut créer une demande (INSERT)
-      allow create: if true;
+      // Le public peut créer une demande, sauf une estimation quand l'outil est désactivé depuis l'admin
+      allow create: if request.resource.data.get('type', '') != 'estimation'
+        || !exists(/databases/$(database)/documents/config/estimation)
+        || get(/databases/$(database)/documents/config/estimation).data.get('active', true) != false;
 
       // Seuls les utilisateurs connectés (admin) peuvent lire et modifier
       allow read, update: if estAdmin();

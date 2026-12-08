@@ -48,11 +48,14 @@ function showEstimationOff(message) {
   hero.appendChild(note);
 }
 function checkEstimationSwitch() {
-  if (!db) return;
+  // Le bouton de démarrage est masqué par défaut : il n'apparaît que si l'outil est actif
+  const btn = document.getElementById('btn-start-estimation');
+  const reveal = () => { if (btn) btn.style.display = ''; };
+  if (!db) { reveal(); return; }
   db.collection('config').doc('estimation').get().then(snap => {
     const d = snap.exists ? snap.data() : {};
-    if (d.active === false) showEstimationOff(d.message);
-  }).catch(e => console.warn('[estimation] interrupteur indisponible :', e && e.code));
+    if (d.active === false) showEstimationOff(d.message); else reveal();
+  }).catch(e => { console.warn('[estimation] interrupteur indisponible :', e && e.code); reveal(); });
 }
 document.addEventListener('DOMContentLoaded', checkEstimationSwitch);
 
