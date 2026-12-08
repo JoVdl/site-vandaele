@@ -47,7 +47,10 @@ function buildDiagnosticForm(container) {
       <label style="${lbl}">Nom et prénom *<input name="nom" autocomplete="name" style="${inp};margin-top:.3rem;"></label>
       <label style="${lbl}">Téléphone *<input name="telephone" type="tel" autocomplete="tel" style="${inp};margin-top:.3rem;"></label>
       <label style="${lbl}">Email (facultatif)<input name="email" type="email" autocomplete="email" style="${inp};margin-top:.3rem;"></label>
-      <label style="${lbl}">Commune ou lieu du projet *<input name="adresse" placeholder="Ex : Tortefontaine (62)" style="${inp};margin-top:.3rem;"></label>
+      <label style="${lbl};position:relative;">Adresse ou commune du projet *
+        <input name="adresse" autocomplete="off" placeholder="Tapez une adresse ou une commune" style="${inp};margin-top:.3rem;">
+        <div class="est-diag-sugg" hidden style="position:absolute;left:0;right:0;top:100%;z-index:5;background:#fff;border:1.5px solid #fdba74;border-radius:8px;margin-top:4px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:260px;overflow:auto;"></div>
+      </label>
       <label style="flex:1 1 100%;display:block;font-size:.85rem;font-weight:600;color:#7c2d12;">Type de travaux (facultatif)
         <select name="travaux" style="${inp};margin-top:.3rem;">
           <option value="">Je ne sais pas encore</option>
@@ -69,6 +72,37 @@ function buildDiagnosticForm(container) {
   container.appendChild(wrap);
   const form = wrap.querySelector('#est-diag-form');
   const status = wrap.querySelector('#est-diag-status');
+  // Adresse : suggestions réelles via la Base Adresse Nationale ; le choix donne aussi les coordonnées
+  const addrInput = form.adresse;
+  const sugg = wrap.querySelector('.est-diag-sugg');
+  let picked = null, timer = null, reqId = 0;
+  const pick = (f) => {
+    picked = { label: f.properties.label, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+    addrInput.value = picked.label;
+    sugg.hidden = true; sugg.innerHTML = '';
+  };
+  addrInput.addEventListener('input', () => {
+    picked = null;
+    clearTimeout(timer);
+    const q = addrInput.value.trim();
+    if (q.length < 3) { sugg.hidden = true; sugg.innerHTML = ''; return; }
+    timer = setTimeout(async () => {
+      const id = ++reqId;
+      try {
+        const res = await fetch('https://api-adresse.data.gouv.fr/search/?q=' + encodeURIComponent(q) + '&limit=6');
+        const json = await res.json();
+        if (id !== reqId) return;
+        const feats = json.features || [];
+        if (!feats.length) { sugg.hidden = true; sugg.innerHTML = ''; return; }
+        sugg.innerHTML = feats.map((f, i) => `<div data-i="${i}" style="padding:.55rem .75rem;cursor:pointer;font-size:.9rem;color:#1f2937;border-bottom:1px solid #fde7c7;">${f.properties.label.replace(/</g, '&lt;')}</div>`).join('');
+        sugg.hidden = false;
+        sugg.querySelectorAll('[data-i]').forEach(el => {
+          el.addEventListener('mousedown', ev => { ev.preventDefault(); pick(feats[+el.dataset.i]); });
+        });
+      } catch (e) { sugg.hidden = true; }
+    }, 250);
+  });
+  addrInput.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; }, 150));
   const say = (msg, ok) => { status.textContent = msg; status.style.color = ok ? '#15803d' : '#b91c1c'; };
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -77,7 +111,7 @@ function buildDiagnosticForm(container) {
     const nom = f.nom.value.trim(), tel = f.telephone.value.trim(), email = f.email.value.trim(), adr = f.adresse.value.trim();
     if (!nom) return say('Indiquez votre nom.', false);
     if (!tel && !email) return say('Indiquez un téléphone ou un email pour vous répondre.', false);
-    if (!adr) return say('Indiquez la commune ou le lieu du projet.', false);
+    if (!adr) return say("Indiquez l'adresse ou la commune du projet.", false);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("L'adresse email ne semble pas valide.", false);
     const btn = wrap.querySelector('#est-diag-send');
     btn.disabled = true; say('Envoi en cours…', true);
@@ -86,6 +120,7 @@ function buildDiagnosticForm(container) {
       await db.collection('demandes').add({
         type: 'contact', source: 'diagnostic', statut: 'nouveau',
         nom, telephone: tel, email, adresse: adr,
+        ...(picked ? { lat: picked.lat, lng: picked.lng } : {}),
         travaux: f.travaux.value ? [f.travaux.value] : [],
         message: f.message.value.trim().slice(0, 2000),
         created_at: firebase.firestore.FieldValue.serverTimestamp(),
