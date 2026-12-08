@@ -60,6 +60,8 @@ function buildDiagnosticForm(container) {
           <option value="broyage-roseaux">Broyage de roseaux</option>
           <option value="berges">Défenses de berges</option>
           <option value="broyage-forestier">Broyage forestier</option>
+          <option value="creation-mare">Création de mare ou d'étang</option>
+          <option value="marais">Travaux dans les marais</option>
         </select></label>
       <label style="flex:1 1 100%;display:block;font-size:.85rem;font-weight:600;color:#7c2d12;">Votre message (facultatif)
         <textarea name="message" rows="3" style="${inp};margin-top:.3rem;resize:vertical;"></textarea></label>
