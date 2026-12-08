@@ -74,6 +74,26 @@ service cloud.firestore {
       allow read, write, delete: if estAdmin();
     }
 
+    // Signalements de problèmes envoyés depuis l'outil d'estimation (js/signaler.js)
+    // Le public peut en créer un, avec des champs et des tailles contrôlés ; seul l'admin les lit.
+    match /signalements/{signalementId} {
+      allow create: if request.resource.data.keys().hasOnly(
+          ['type', 'zone', 'description', 'email', 'page', 'etape', 'navigateur', 'ecran', 'estimation', 'statut', 'createdAt'])
+        && request.resource.data.type is string && request.resource.data.type.size() <= 60
+        && request.resource.data.zone is string && request.resource.data.zone.size() <= 60
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 120))
+        && request.resource.data.page is string && request.resource.data.page.size() <= 200
+        && (!('etape' in request.resource.data) || (request.resource.data.etape is string && request.resource.data.etape.size() <= 120))
+        && (!('navigateur' in request.resource.data) || (request.resource.data.navigateur is string && request.resource.data.navigateur.size() <= 20))
+        && (!('ecran' in request.resource.data) || (request.resource.data.ecran is string && request.resource.data.ecran.size() <= 20))
+        && (!('estimation' in request.resource.data) || request.resource.data.estimation is map)
+        && request.resource.data.statut == 'nouveau'
+        && request.resource.data.createdAt is timestamp;
+      allow read, update, delete: if estAdmin();
+    }
+
     // Mails clients synchronisés depuis la boîte Orange (écrits par la routine)
     match /emails-contacts/{mailId} {
       allow read, update, delete: if estAdmin();
