@@ -49,7 +49,7 @@ document.getElementById('btn-estim-toggle')?.addEventListener('click', async () 
   try {
     if (estimActive) {
       const msg = prompt("Message affiché aux visiteurs à la place de l'outil :",
-        estimMessage || "L'outil d'estimation est en cours d'ajustement. Pour un devis, appelez le 06 32 44 11 17.");
+        estimMessage || "L'outil d'estimation est en cours d'ajustement.");
       if (msg === null) return;
       await ref.set({ active: false, message: msg.trim().slice(0, 300), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     } else {

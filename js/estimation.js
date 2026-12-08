@@ -41,10 +41,11 @@ function showEstimationOff(message) {
   const note = document.createElement('div');
   note.className = 'est-off-notice';
   note.setAttribute('role', 'status');
-  note.style.cssText = 'margin-top:1.5rem;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:1rem 1.2rem;text-align:left;max-width:640px;';
-  note.innerHTML = `<strong style="display:block;font-size:1.05rem;margin-bottom:.35rem;color:#7c2d12;">Outil d'estimation en cours d'ajustement</strong>
+  note.style.cssText = 'margin-top:1.5rem;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:14px;padding:1.2rem 1.4rem;text-align:left;width:100%;max-width:none;box-sizing:border-box;display:block;box-shadow:0 6px 24px rgba(0,0,0,.18);';
+  const hasContact = /appelez|06 32 44 11 17|vandaelemarcel@/i.test(message || '');
+  note.innerHTML = `<strong style="display:block;font-size:1.15rem;margin-bottom:.45rem;color:#7c2d12;">🛠️ Outil d'estimation en cours d'ajustement</strong>
     <p style="margin:0 0 .5rem;color:#7c2d12;">${escapeHtmlSw(message || "L'outil est momentanément indisponible.")}</p>
-    <p style="margin:0;color:#7c2d12;">Pour un devis, appelez le <a href="tel:0632441117" style="color:#7c2d12;font-weight:700;">06 32 44 11 17</a> ou écrivez à <a href="mailto:vandaelemarcel@orange.fr" style="color:#7c2d12;font-weight:700;">vandaelemarcel@orange.fr</a>.</p>`;
+    ${hasContact ? '' : `<p style="margin:0;color:#7c2d12;">Pour un devis, appelez le <a href="tel:0632441117" style="color:#7c2d12;font-weight:700;">06 32 44 11 17</a> ou écrivez à <a href="mailto:vandaelemarcel@orange.fr" style="color:#7c2d12;font-weight:700;">vandaelemarcel@orange.fr</a>.</p>`}`;
   hero.appendChild(note);
 }
 function checkEstimationSwitch() {
