@@ -29,6 +29,37 @@ let openId               = null;
 let unsubscribe          = null;
 let unsubscribeAbandons  = null;
 
+// ── Interrupteur de l'outil d'estimation (config/estimation : active, message) ──
+let estimActive = true;
+let estimMessage = '';
+function renderEstimToggle() {
+  const b = document.getElementById('btn-estim-toggle');
+  if (!b) return;
+  b.textContent = estimActive ? '🧮 Estimation : active' : '⏸ Estimation : désactivée';
+  b.classList.toggle('is-off', !estimActive);
+}
+db.collection('config').doc('estimation').onSnapshot(snap => {
+  const d = snap.exists ? snap.data() : {};
+  estimActive = d.active !== false;
+  estimMessage = d.message || '';
+  renderEstimToggle();
+}, err => console.error('[Estimation] lecture de l\'interrupteur :', err.code, err.message));
+document.getElementById('btn-estim-toggle')?.addEventListener('click', async () => {
+  const ref = db.collection('config').doc('estimation');
+  try {
+    if (estimActive) {
+      const msg = prompt("Message affiché aux visiteurs à la place de l'outil :",
+        estimMessage || "L'outil d'estimation est en cours d'ajustement. Pour un devis, appelez le 06 32 44 11 17.");
+      if (msg === null) return;
+      await ref.set({ active: false, message: msg.trim().slice(0, 300), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    } else {
+      await ref.set({ active: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    }
+  } catch (e) {
+    alert("Impossible de modifier l'outil d'estimation : " + (e.code || e.message));
+  }
+});
+
 // ── AUTH ─────────────────────────────────────────────────────
 const loginScreen = document.getElementById('login-screen');
 const dashboard   = document.getElementById('dashboard');

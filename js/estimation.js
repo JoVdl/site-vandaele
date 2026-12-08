@@ -27,6 +27,35 @@ try {
   console.error('[Firebase] Initialisation échouée :', e);
 }
 
+// ── INTERRUPTEUR DE L'OUTIL (réglé depuis l'admin : config/estimation) ──
+// Si l'outil est désactivé, on affiche un message à la place du formulaire.
+// En cas d'erreur de lecture, l'outil reste accessible.
+function escapeHtmlSw(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function showEstimationOff(message) {
+  document.querySelectorAll('#btn-start-estimation').forEach(b => b.remove());
+  const hero = document.querySelector('.page-hero .container') || document.querySelector('.page-hero');
+  if (!hero || hero.querySelector('.est-off-notice')) return;
+  document.querySelectorAll('.est-test-banner').forEach(el => el.remove());
+  const note = document.createElement('div');
+  note.className = 'est-off-notice';
+  note.setAttribute('role', 'status');
+  note.style.cssText = 'margin-top:1.5rem;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:1rem 1.2rem;text-align:left;max-width:640px;';
+  note.innerHTML = `<strong style="display:block;font-size:1.05rem;margin-bottom:.35rem;color:#7c2d12;">Outil d'estimation en cours d'ajustement</strong>
+    <p style="margin:0 0 .5rem;color:#7c2d12;">${escapeHtmlSw(message || "L'outil est momentanément indisponible.")}</p>
+    <p style="margin:0;color:#7c2d12;">Pour un devis, appelez le <a href="tel:0632441117" style="color:#7c2d12;font-weight:700;">06 32 44 11 17</a> ou écrivez à <a href="mailto:vandaelemarcel@orange.fr" style="color:#7c2d12;font-weight:700;">vandaelemarcel@orange.fr</a>.</p>`;
+  hero.appendChild(note);
+}
+function checkEstimationSwitch() {
+  if (!db) return;
+  db.collection('config').doc('estimation').get().then(snap => {
+    const d = snap.exists ? snap.data() : {};
+    if (d.active === false) showEstimationOff(d.message);
+  }).catch(e => console.warn('[estimation] interrupteur indisponible :', e && e.code));
+}
+document.addEventListener('DOMContentLoaded', checkEstimationSwitch);
+
 // ── TARIFS (fourchettes min/max en €) ─────────────────────────
 // mobilisation + modificateurs % = partagés tous profils
 // prix de prestation = par profil client (particulier / professionnel / collectivite / association)

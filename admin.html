@@ -128,6 +128,7 @@
     }
     .btn-tarifs:hover { background: rgba(255,255,255,.22); }
     .btn-tarifs.active { background: var(--white); color: var(--green-800); border-color: var(--white); }
+    .btn-tarifs.is-off { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 
     /* ── 3-COLUMN LAYOUT ───────────────────────────────── */
     .admin-body {
@@ -1096,6 +1097,7 @@
       </a>
       <div class="admin-user">
         <span id="user-email"></span>
+        <button class="btn-tarifs" id="btn-estim-toggle" type="button" title="Afficher ou masquer l'outil d'estimation sur le site">🧮 Estimation</button>
         <button class="btn-tarifs" id="btn-tarifs">⚙️ Grille tarifaire</button>
         <button id="logout-btn" class="btn-logout">Déconnexion</button>
       </div>
