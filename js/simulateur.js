@@ -211,7 +211,7 @@ function simuRenderPrix() {
   const rateBlock = rateKeys.length
     ? `<div class="sm-sub">Rendements · par journée de 7 h</div>` + rateKeys.map(simuRateEditor).join('')
     : '';
-  box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · ${simuTva(prof)}</div>
+  box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · saisie en ${simuBase(prof)}</div>
     ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
     ${rateBlock}
     ${bassinBlock}
@@ -338,15 +338,27 @@ function simuEngine() {
 function simuTva(profile) {
   return profile === 'professionnel' || profile === 'collectivite' ? 'HT' : 'TTC';
 }
+// Affichage en TTC pour tous les profils, HT en complément. Taux de TVA : 20 % (à confirmer).
+const SIMU_TVA = 0.20;
+// Base des montants saisis dans la grille et calculés par le moteur
+function simuBase(profile) { return simuTva(profile); }
+function simuToTtc(v, profile) { return simuBase(profile) === 'HT' ? v * (1 + SIMU_TVA) : v; }
+function simuToHt(v, profile) { return simuBase(profile) === 'TTC' ? v / (1 + SIMU_TVA) : v; }
+// Convertit chaque montant « X € » d'un texte (ex. « 12 600 € – 21 600 € »)
+function simuConvStr(str, fn) {
+  return String(str).replace(/(\d(?:[\d\s\u00a0\u202f]*\d)?)(?=\s*€)/g,
+    m => Math.round(fn(Number(m.replace(/[\s\u00a0\u202f]/g, '')))).toLocaleString('fr'));
+}
 // Taux horaire et taux journalier que donne l'estimation : prix ÷ heures (bornes croisées), × journée
-function simuRateHtml(r, time, tva) {
+function simuRateHtml(r, time, prof) {
   if (!(time.heuresMax > 0) || !(r.max > 0)) return '';
   const jour = time.heuresJour || JOUR_HEURES;
-  const h1 = r.min / time.heuresMax;               // le moins cher, le plus long
-  const h2 = r.max / Math.max(time.heuresMin, 0.01); // le plus cher, le plus court
+  const bornes = (fn) => [fn(r.min) / time.heuresMax, fn(r.max) / Math.max(time.heuresMin, 0.01)];   // meilleur / moins bon cas
+  const [hT1, hT2] = bornes(v => simuToTtc(v, prof));
+  const [hH1, hH2] = bornes(v => simuToHt(v, prof));
   return `<div class="sm-rate">
-      <div>Taux horaire : <b>${auditEur(h1)} – ${auditEur(h2)} / h ${tva}</b></div>
-      <div>Taux journalier (journée de ${jour} h) : <b>${auditEur(h1 * jour)} – ${auditEur(h2 * jour)} / jour ${tva}</b></div>
+      <div>Taux horaire : <b>${auditEur(hT1)} – ${auditEur(hT2)} / h TTC</b> <span class="sm-ht">(${auditEur(hH1)} – ${auditEur(hH2)} HT)</span></div>
+      <div>Taux journalier (journée de ${jour} h) : <b>${auditEur(hT1 * jour)} – ${auditEur(hT2 * jour)} / jour TTC</b> <span class="sm-ht">(${auditEur(hH1 * jour)} – ${auditEur(hH2 * jour)} HT)</span></div>
     </div>`;
 }
 // Quel rendement sert à quel groupe de l'estimation
@@ -370,14 +382,14 @@ function simuBassinHtml(r) {
 }
 
 // Sacs filtrants : nombre, capacité, tissu et coût, pour l'équipe (pas pour le client)
-function simuSacsHtml(r, tva) {
+function simuSacsHtml(r, prof) {
   if (!r.sacs) return '';
   const parts = Object.entries(r.sacs).map(([k, v]) => {
     const quoi = k === 'hydro' ? 'Hydrocurage' : 'Curage';
-    const cout = v.cout ? `${auditEur(v.cout.min)} ${tva}` : 'sur devis';
+    const cout = v.cout ? `${auditEur(simuToTtc(v.cout.min, prof))} TTC <span class="sm-ht">(${auditEur(simuToHt(v.cout.min, prof))} HT)</span>` : 'sur devis';
     return `<div style="margin-top:.25rem;"><strong>${quoi}</strong> : ${v.n} tube${v.n > 1 ? 's' : ''} de ${v.longueurM} m × périmètre ${v.circonferenceM} m (≈ ${v.volParSac} m³ chacun)<br>
       Vase en place : ${v.volM3} m³ → après filtration ≈ ${v.volFiltreM3} m³ (${v.reductionPct} %)<br>
-      Capacité des tubes : ${v.capaciteM3} m³ · Géotextile : ≈ ${v.geotextileM2} m² · Coût : ${cout} (≈ ${v.coutTube} € par tube)</div>`;
+      Capacité des tubes : ${v.capaciteM3} m³ · Géotextile : ≈ ${v.geotextileM2} m² · Coût : ${cout} (≈ ${v.coutTube} € HT par tube)</div>`;
   });
   return parts.length ? `<div class="sm-note" style="background:#f0fdf4;color:#14532d;"><div style="font-weight:700;">🧵 Sacs filtrants à prévoir (interne)</div>${parts.join('')}</div>` : '';
 }
@@ -390,22 +402,26 @@ function simuResultHtml(r, time, sc) {
     groups.get(g).push(l);
   });
   const both = sc.works.includes('hydrocurage') && sc.works.includes('curage');
-  const tva = simuTva(sc.profile);
+  const prof = sc.profile;
+  const cell = val => {
+    if (!/€/.test(val)) return esc(val);
+    return `${esc(simuConvStr(val, n => simuToTtc(n, prof)))} TTC <span class="sm-ht">${esc(simuConvStr(val, n => simuToHt(n, prof)))} HT</span>`;
+  };
   const body = [...groups.entries()].map(([g, lines]) => `
       <div class="sm-grp">${SIMU_GROUP_LABEL[g] || esc(g)}</div>
       ${simuRatesOfGroup(time, g) ? `<div class="sm-grp-rate">Rendement : ${esc(simuRatesOfGroup(time, g))}</div>` : ''}
-      ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${esc(l.val)}${['Gratuit', 'Sur devis'].includes(l.val) ? '' : ' ' + tva}</b></div>`).join('')}`).join('');
+      ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${cell(l.val)}</b></div>`).join('')}`).join('');
   return `
-    ${simuSacsHtml(r, tva)}
+    ${simuSacsHtml(r, prof)}
     ${simuBassinHtml(r)}
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
     <div class="sm-total">
       <div class="sm-lbl">Estimation</div>
-      <div class="sm-price">${auditEur(r.min)} <span>à</span> ${auditEur(r.max)} <span>${tva}</span></div>
-      <div class="sm-tva">${tva === 'HT' ? 'Hors taxes · TVA 20 % en sus' : 'TTC · TVA incluse'}</div>
+      <div class="sm-price">${auditEur(simuToTtc(r.min, prof))} <span>à</span> ${auditEur(simuToTtc(r.max, prof))} <span>TTC</span></div>
+      <div class="sm-tva">Soit ${auditEur(simuToHt(r.min, prof))} à ${auditEur(simuToHt(r.max, prof))} HT · TVA ${Math.round(SIMU_TVA * 100)} %</div>
     </div>
     <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
-    ${simuRateHtml(r, time, tva)}
+    ${simuRateHtml(r, time, prof)}
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
 
