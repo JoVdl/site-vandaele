@@ -142,6 +142,41 @@ function simuModDefaut(w, k) {
   if (k === 'difficile') return broyage ? 60 : 40;
   return broyage ? 30 : 20;
 }
+// Rendements utilisés par le scénario en cours (pour l'éditeur de la colonne Prix)
+function simuRateKeysFor(sc) {
+  const k = [];
+  if (sc.works.includes('faucardage')) k.push('faucSans', 'faucRamassage');
+  if (sc.works.includes('broyage-forestier')) k.push('forestier');
+  if (sc.works.includes('broyage-roseaux')) k.push('broyageSans', 'broyageRamassage');
+  if (sc.works.includes('berges')) k.push(sc.berge === 'conseil' ? 'enrochement' : sc.berge);
+  if (sc.works.includes('hydrocurage')) {
+    k.push('hydro');
+    if (['pature', 'champ', 'bois', 'friche', 'autre'].includes(sc.stockHydro) && sc.destH === 'sur-place') k.push('bassin');
+  }
+  if (sc.works.includes('curage')) k.push('curage');
+  return k;
+}
+// Une ligne de rendement modifiable : mini, maxi, fourchette ou moyenne (valeurs enregistrées dans la grille)
+function simuRateEditor(key) {
+  const rl = RENDEMENT_LIST.find(x => x.key === key) || { label: key, unit: '', jour: 0 };
+  const rd = (simuT().temps?.rendements || {})[key] || {};
+  const jMin = rd.jourMin ?? rl.jour, jMax = rd.jourMax ?? jMin;
+  const moyenne = rd.mode === 'moyenne';
+  const p = `temps.rendements.${key}`;
+  return `<div class="sm-rrow">
+      <div class="sm-rname">${esc(rl.label)} <em>${esc(rl.unit)} / jour</em></div>
+      <div class="sm-rinputs">
+        <input type="number" step="0.1" class="sm-rin" data-price="${p}.jourMin" data-ha="0" value="${jMin}" aria-label="Mini">
+        <span>–</span>
+        <input type="number" step="0.1" class="sm-rin" data-price="${p}.jourMax" data-ha="0" value="${jMax}" aria-label="Maxi"${moyenne ? ' disabled' : ''}>
+        <div class="sm-rmode">
+          <button type="button" class="sm-rseg${moyenne ? '' : ' on'}" data-rmode="${p}.mode" data-val="fourchette">Fourchette</button>
+          <button type="button" class="sm-rseg${moyenne ? ' on' : ''}" data-rmode="${p}.mode" data-val="moyenne">Moyenne</button>
+        </div>
+      </div>
+    </div>`;
+}
+
 function simuRenderPrix() {
   const box = document.getElementById('simu-prix');
   if (!box) return;
@@ -172,8 +207,13 @@ function simuRenderPrix() {
     + `<div class="sm-prow"><span>Mobilisation pelle <em>€ · tous profils</em></span>${fld('hydrocurage.bassin.mobilisation.min')}<i>–</i>${fld('hydrocurage.bassin.mobilisation.max')}</div>`
     + `<div class="sm-prow"><span>Pelle et chauffeur <em>€/h · tous profils</em></span>${fld('hydrocurage.bassin.tauxPelleH.min')}<i>–</i>${fld('hydrocurage.bassin.tauxPelleH.max')}</div>`
     + `<div class="sm-prow one"><span>Volume du bassin / vase <em>×</em></span>${fld('hydrocurage.bassin.volumeFacteur')}</div>` : '';
+  const rateKeys = simuRateKeysFor(sc);
+  const rateBlock = rateKeys.length
+    ? `<div class="sm-sub">Rendements · par journée de 7 h</div>` + rateKeys.map(simuRateEditor).join('')
+    : '';
   box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · ${simuTva(prof)}</div>
     ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
+    ${rateBlock}
     ${bassinBlock}
     ${sacBlock}
     <div id="simu-prix-status"></div>`;
@@ -429,5 +469,17 @@ document.getElementById('btn-simu-section')?.addEventListener('click', showSimuS
 document.getElementById('simu-section')?.addEventListener('input', simuOnInput);
 document.getElementById('simu-section')?.addEventListener('change', simuOnInput);
 document.getElementById('simu-section')?.addEventListener('click', e => {
+  const rb = e.target.closest && e.target.closest('.sm-rseg');
+  if (rb) {
+    const path = rb.dataset.rmode, v = rb.dataset.val;
+    simuSetPath(simuT(), path, v);
+    SIMU_PENDING[path] = v;
+    simuPriceStatus('Modification…');
+    clearTimeout(simuPriceTimer);
+    simuPriceTimer = setTimeout(simuFlushPrices, 800);
+    simuRenderPrix();
+    simuRun();
+    return;
+  }
   if (e.target.id === 'simu-reset') { simuBuild(); simuRun(); }
 });
