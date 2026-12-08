@@ -133,114 +133,145 @@
           <div class="svc-details-body">
 
             <figure class="hydro-anim" aria-label="Schéma animé du processus d'hydrocurage par aspiration">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" role="img" aria-labelledby="hydro-title hydro-desc">
-  <title id="hydro-title">Processus d'hydrocurage par aspiration</title>
-  <desc id="hydro-desc">Schéma animé en cinq étapes : une drague aspire la vase au fond de l'étang, la vase est refoulée par tuyau vers un géotube de décantation posé sur la parcelle, la vase se dépose tandis que l'eau claire repart dans l'étang, puis la vase sèche (volume réduit) et est épandue sur la parcelle.</desc>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" role="img" aria-labelledby="hydro-title hydro-desc">
+  <title id="hydro-title">Processus d'hydrocurage par aspiration : de l'étang envasé à l'étang propre</title>
+  <desc id="hydro-desc">Schéma animé en cinq étapes. Au début l'étang est envasé. Une drague aspire la vase, la refoule par tuyau vers un géotube de décantation sur la parcelle. La vase se dépose, l'eau claire retourne dans l'étang, la vase sèche et est épandue. À la fin, l'étang ne contient plus de vase.</desc>
   <defs>
-    <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f7fd"/><stop offset="1" stop-color="#bfe3f3"/></linearGradient>
-    <linearGradient id="hWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58b8e6"/><stop offset="0.45" stop-color="#2a86bd"/><stop offset="1" stop-color="#14527e"/></linearGradient>
-    <linearGradient id="hMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87442"/><stop offset="1" stop-color="#5a3818"/></linearGradient>
-    <linearGradient id="hField" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9914c"/><stop offset="1" stop-color="#7d5a22"/></linearGradient>
-    <linearGradient id="hTube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0e6d0"/><stop offset="1" stop-color="#cbb68a"/></linearGradient>
-    <linearGradient id="hTubeMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a2c"/><stop offset="1" stop-color="#4f3014"/></linearGradient>
-    <linearGradient id="hClear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ecfa"/><stop offset="1" stop-color="#8fd3ef"/></linearGradient>
-    <pattern id="hWeave" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0,12 L12,0 M-3,3 L3,-3 M9,15 L15,9" stroke="#8a7450" stroke-width="1" opacity="0.35"/></pattern>
-    <clipPath id="hClipTube"><ellipse cx="735" cy="290" rx="150" ry="42"/></clipPath>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f0fb"/><stop offset="1" stop-color="#f6fbff"/></linearGradient>
+    <linearGradient id="gHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0b0"/><stop offset="1" stop-color="#8cc27a"/></linearGradient>
+    <linearGradient id="gClear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdcf5"/><stop offset="0.5" stop-color="#2f9bd0"/><stop offset="1" stop-color="#14608e"/></linearGradient>
+    <linearGradient id="gMurky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c8a4e"/><stop offset="1" stop-color="#5a4a26"/></linearGradient>
+    <linearGradient id="gMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a77a48"/><stop offset="1" stop-color="#5b3a1b"/></linearGradient>
+    <linearGradient id="gField" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a05a"/><stop offset="1" stop-color="#83602a"/></linearGradient>
+    <linearGradient id="gTube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7efdc"/><stop offset="1" stop-color="#cdb78b"/></linearGradient>
+    <linearGradient id="gTubeMud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a36"/><stop offset="1" stop-color="#4b2f14"/></linearGradient>
+    <linearGradient id="gGauge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4f24"/><stop offset="1" stop-color="#b98a52"/></linearGradient>
+    <pattern id="pWeave" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0,12 L12,0 M-3,3 L3,-3 M9,15 L15,9" stroke="#7a6444" stroke-width="1" opacity="0.3"/></pattern>
+    <clipPath id="cPond"><rect x="40" y="230" width="380" height="170"/></clipPath>
+    <clipPath id="cTube"><ellipse cx="770" cy="330" rx="150" ry="44"/></clipPath>
+    <filter id="fShadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0b2a1a" flood-opacity="0.25"/></filter>
+    <filter id="fSoft"><feGaussianBlur stdDeviation="2"/></filter>
   </defs>
 
-  <!-- Ciel et soleil -->
-  <rect width="960" height="410" fill="url(#hSky)"/>
-  <circle cx="905" cy="104" r="22" fill="#ffd76a"/>
-  <circle cx="905" cy="104" r="30" fill="none" stroke="#ffd76a" stroke-width="2" opacity="0.5"/>
-
-  <!-- Bandeau d'étape (texte qui change) -->
-  <rect x="20" y="14" width="920" height="36" rx="18" fill="#ffffff" opacity="0.9"/>
-  <text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">① Aspiration : la drague pompe la vase au fond de l'étang<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0.000;0.005;0.180;0.195;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">② Refoulement : la vase voyage par tuyau jusqu'au géotube<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.205;0.210;0.380;0.395;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">③ Décantation : la vase se dépose, l'eau se clarifie<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.405;0.410;0.580;0.595;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">④ Retour : l'eau claire repart dans l'étang<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.605;0.610;0.780;0.795;1.000" dur="15s" repeatCount="indefinite"/></text><text x="40" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">⑤ Séchage : le volume baisse, la vase est épandue<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.805;0.810;0.980;0.995;1.000" dur="15s" repeatCount="indefinite"/></text>
-
-  <!-- Arbres de fond -->
-  <rect x="478" y="150" width="6" height="40" fill="#5a3a18"/>
-  <ellipse cx="481" cy="140" rx="22" ry="26" fill="#2d7a3a"/>
-  <rect x="868" y="170" width="6" height="36" fill="#5a3a18"/>
-  <ellipse cx="871" cy="158" rx="20" ry="24" fill="#2d7a3a"/>
-
-  <!-- Terrain : berge gauche, talus, parcelle agricole -->
-  <rect x="0" y="176" width="22" height="234" fill="#56B57A"/>
-  <rect x="410" y="190" width="200" height="220" fill="#6e9a52"/>
-  <rect x="600" y="206" width="360" height="8" fill="#56B57A"/>
-  <rect x="600" y="214" width="360" height="186" fill="url(#hField)"/>
-  <g stroke="#6b4a18" stroke-width="2" opacity="0.35">
-    <line x1="600" y1="232" x2="960" y2="232"/><line x1="600" y1="252" x2="960" y2="252"/>
-    <line x1="600" y1="272" x2="960" y2="272"/><line x1="600" y1="292" x2="960" y2="292"/>
-    <line x1="600" y1="312" x2="960" y2="312"/><line x1="600" y1="332" x2="960" y2="332"/>
+  <!-- Ciel, colline, soleil -->
+  <rect width="960" height="432" fill="url(#gSky)"/>
+  <circle cx="880" cy="92" r="30" fill="#ffe08a" opacity="0.5"/>
+  <circle cx="880" cy="92" r="20" fill="#ffd44f"/>
+  <path d="M0,262 Q130,198 270,244 T540,232 T820,206 T960,236 L960,320 L0,320 Z" fill="url(#gHill)" opacity="0.9"/>
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="160" cy="84" rx="46" ry="12"><animate attributeName="cx" values="160;190;160" dur="18s" repeatCount="indefinite"/></ellipse>
+    <ellipse cx="520" cy="66" rx="58" ry="13"><animate attributeName="cx" values="520;470;520" dur="22s" repeatCount="indefinite"/></ellipse>
   </g>
-  <text x="880" y="230" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#3a2a10" text-anchor="middle" opacity="0.85">Parcelle agricole</text>
 
-  <!-- Étang : eau, vase du fond -->
-  <rect x="22" y="190" width="388" height="210" fill="url(#hWater)"/>
-  <path d="M22,190 Q90,184 150,190 T280,190 T410,190 L410,196 L22,196 Z" fill="#9fdcf2" opacity="0.55">
-    <animate attributeName="d" values="M22,190 Q90,184 150,190 T280,190 T410,190 L410,196 L22,196 Z;M22,190 Q90,196 150,190 T280,190 T410,190 L410,196 L22,196 Z;M22,190 Q90,184 150,190 T280,190 T410,190 L410,196 L22,196 Z" dur="4s" repeatCount="indefinite"/>
-  </path>
-  <path d="M22,318 Q120,306 210,316 T410,312 L410,400 L22,400 Z" fill="url(#hMud)">
-    <animate attributeName="d" values="M22,318 Q120,306 210,316 T410,312 L410,400 L22,400 Z;M22,314 Q120,324 210,312 T410,318 L410,400 L22,400 Z;M22,318 Q120,306 210,316 T410,312 L410,400 L22,400 Z" dur="6s" repeatCount="indefinite"/>
-  </path>
-  <text x="215" y="262" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="0.7">ÉTANG</text>
+  <!-- Bandeau d'étape -->
+  <rect x="20" y="12" width="920" height="36" rx="18" fill="#ffffff" opacity="0.92" filter="url(#fShadow)"/>
+  <text x="44" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">① L'étang est envasé : la vase s'accumule au fond<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0.000;0.005;0.180;0.195;1.000" dur="16s" repeatCount="indefinite"/></text><text x="44" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">② La drague aspire la vase<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.205;0.210;0.380;0.395;1.000" dur="16s" repeatCount="indefinite"/></text><text x="44" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">③ La vase est refoulée vers le géotube<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.405;0.410;0.580;0.595;1.000" dur="16s" repeatCount="indefinite"/></text><text x="44" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">④ La vase se dépose, l'eau claire retourne dans l'étang<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.605;0.610;0.780;0.795;1.000" dur="16s" repeatCount="indefinite"/></text><text x="44" y="38" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="#14532d" opacity="0">⑤ Vase séchée et épandue : l'étang est propre<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.805;0.810;0.980;0.995;1.000" dur="16s" repeatCount="indefinite"/></text>
 
-  <!-- Drague sur l'étang : ponton, cabine, pompe -->
-  <rect x="150" y="186" width="112" height="10" rx="4" fill="#2d4f72"/>
-  <rect x="170" y="158" width="48" height="28" rx="4" fill="#1d3b5e"/>
-  <rect x="176" y="164" width="12" height="10" rx="1" fill="#8ad4f5"/>
-  <rect x="194" y="164" width="12" height="10" rx="1" fill="#8ad4f5"/>
-  <rect x="222" y="168" width="28" height="18" rx="3" fill="#0e2540"/>
-  <text x="200" y="150" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#14532d" text-anchor="middle">Drague</text>
+  <!-- Berge gauche -->
+  <rect x="0" y="226" width="40" height="206" fill="#6fb35c"/>
 
-  <!-- Tuyau d'aspiration (vers le fond) et particules de vase qui remontent -->
-  <path d="M150,322 L160,300 L178,186" fill="none" stroke="#5c3010" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M150,322 L160,300 L178,186" fill="none" stroke="#a0602a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="150" cy="322" r="6" fill="#3c1e08"/>
-  <ellipse cx="150" cy="320" rx="20" ry="7" fill="#8a5a2a" opacity="0.35">
-    <animate attributeName="rx" values="16;24;16" dur="2.4s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0.45;0.15;0.45" dur="2.4s" repeatCount="indefinite"/>
-  </ellipse>
-  <circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle><circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="0.6s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle><circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle><circle r="2.8" fill="#7a4a22"><animateMotion dur="2.4s" begin="1.8s" repeatCount="indefinite" path="M150,322 L160,300 L178,186"/></circle>
-
-  <!-- Tuyau de refoulement (pompe -> géotube) et particules -->
-  <path d="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266" fill="none" stroke="#5c3010" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266" fill="none" stroke="#9a5a28" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="1.0s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="1.5s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="2.0s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle><circle r="3" fill="#c08030"><animateMotion dur="2.8s" begin="2.5s" repeatCount="indefinite" path="M248,178 C300,118 380,118 430,150 L560,150 C575,150 590,160 600,266"/></circle>
-
-  <!-- Géotube de décantation : vase qui monte, eau claire au-dessus -->
-  <ellipse cx="735" cy="290" rx="150" ry="42" fill="url(#hTube)" stroke="#8a7450" stroke-width="2"/>
-  <g clip-path="url(#hClipTube)">
-    <rect x="580" y="240" width="310" height="100" fill="url(#hClear)"/>
-    <rect x="580" y="240" width="310" height="100" fill="url(#hWeave)"/>
-    <rect x="580" y="330" width="310" height="60" fill="url(#hTubeMud)">
-      <animate attributeName="y" values="330;262;262;330" keyTimes="0;0.55;0.92;1" dur="15s" repeatCount="indefinite"/>
-      <animate attributeName="height" values="60;128;128;60" keyTimes="0;0.55;0.92;1" dur="15s" repeatCount="indefinite"/>
+  <!-- Étang : eau claire, eau trouble (disparaît), reflets -->
+  <rect x="40" y="230" width="380" height="170" fill="url(#gClear)"/>
+  <g clip-path="url(#cPond)">
+    <rect x="40" y="230" width="380" height="170" fill="url(#gMurky)" opacity="0.7">
+      <animate attributeName="opacity" values="0.72;0.72;0.04;0.04;0.04" keyTimes="0;0.2;0.8;0.95;1" dur="16s" repeatCount="indefinite"/>
     </rect>
-    <path d="M580,262 Q640,256 700,262 T830,262 L830,268 L580,268 Z" fill="#dff4fb" opacity="0.8">
-      <animate attributeName="d" values="M580,262 Q640,256 700,262 T830,262 L830,268 L580,268 Z;M580,262 Q640,268 700,262 T830,262 L830,268 L580,268 Z;M580,262 Q640,256 700,262 T830,262 L830,268 L580,268 Z" dur="3.5s" repeatCount="indefinite"/>
-    </path>
+    <g fill="#ffffff" opacity="0.14">
+      <polygon points="120,230 150,230 110,400 80,400"><animate attributeName="opacity" values="0.1;0.22;0.1" dur="6s" repeatCount="indefinite"/></polygon>
+      <polygon points="230,230 250,230 200,400 176,400"><animate attributeName="opacity" values="0.18;0.08;0.18" dur="7s" repeatCount="indefinite"/></polygon>
+    </g>
+    <!-- Vase au fond : épaisseur qui diminue -->
+    <rect x="40" y="290" width="380" height="110" fill="url(#gMud)">
+      <animate attributeName="y" values="290;290;400;400;400" keyTimes="0;0.2;0.8;0.95;1" dur="16s" repeatCount="indefinite"/>
+      <animate attributeName="height" values="110;110;0;0;0" keyTimes="0;0.2;0.8;0.95;1" dur="16s" repeatCount="indefinite"/>
+    </rect>
+    <!-- Nuage de particules en suspension pendant l'aspiration -->
+    <g opacity="0">
+      <circle cx="120" cy="300" r="3" fill="#8a6a3a" opacity="0.7"/><circle cx="150" cy="322" r="4" fill="#8a6a3a" opacity="0.7"/><circle cx="200" cy="312" r="3" fill="#8a6a3a" opacity="0.7"/><circle cx="250" cy="330" r="4" fill="#8a6a3a" opacity="0.7"/><circle cx="300" cy="318" r="3" fill="#8a6a3a" opacity="0.7"/>
+      <animate attributeName="opacity" values="0;0;0.9;0.9;0.2;0" keyTimes="0;0.18;0.3;0.6;0.7;1" dur="16s" repeatCount="indefinite"/>
+    </g>
   </g>
-  <ellipse cx="735" cy="290" rx="150" ry="42" fill="none" stroke="#8a7450" stroke-width="2"/>
-  <text x="735" y="236" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#3a2a10" text-anchor="middle">Géotube de décantation</text>
+  <!-- Surface de l'étang -->
+  <path d="M40,230 Q100,224 160,230 T280,230 T420,230" fill="none" stroke="#dff6ff" stroke-width="2.5" opacity="0.8">
+    <animate attributeName="d" values="M40,230 Q100,224 160,230 T280,230 T420,230;M40,230 Q100,236 160,230 T280,230 T420,230;M40,230 Q100,224 160,230 T280,230 T420,230" dur="4.5s" repeatCount="indefinite"/>
+  </path>
 
-  <!-- Eau claire qui traverse la membrane et retourne dans l'étang -->
-  <path d="M588,306 C540,345 470,345 430,318 L405,292" fill="none" stroke="#0d4060" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M588,306 C540,345 470,345 430,318 L405,292" fill="none" stroke="#1a7aab" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="0s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="0.7s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="1.4s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="2.1s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle><circle r="2.6" fill="#5fc8f0"><animateMotion dur="3.4s" begin="2.8s" repeatCount="indefinite" path="M588,306 C540,345 470,345 430,318 L405,292"/></circle>
-  <text x="500" y="352" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#0d4060" text-anchor="middle" opacity="0.9">eau clarifiée → étang</text>
+  <!-- Jauge d'épaisseur de vase -->
+  <rect x="52" y="244" width="16" height="150" rx="8" fill="#ffffff" opacity="0.35"/>
+  <rect x="52" y="244" width="16" height="150" rx="8" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.8"/>
+  <rect x="52" y="394" width="16" height="0" rx="8" fill="url(#gGauge)">
+    <animate attributeName="y" values="290;290;394;394;394" keyTimes="0;0.2;0.8;0.95;1" dur="16s" repeatCount="indefinite"/>
+    <animate attributeName="height" values="104;104;0;0;0" keyTimes="0;0.2;0.8;0.95;1" dur="16s" repeatCount="indefinite"/>
+  </rect>
+  <text x="60" y="262" font-family="Inter,sans-serif" font-size="9" fill="#ffffff" text-anchor="middle" opacity="0.9">vase</text>
+  <text x="78" y="250" font-family="Inter,sans-serif" font-size="13" font-weight="800" fill="#ffffff" opacity="0" style="paint-order:stroke" stroke="#0d3b2a" stroke-width="3">40 cm<animate attributeName="opacity" values="1;1;0;0" keyTimes="0.000;0.190;0.200;1.000" dur="16s" repeatCount="indefinite"/></text><text x="78" y="250" font-family="Inter,sans-serif" font-size="13" font-weight="800" fill="#ffffff" opacity="0" style="paint-order:stroke" stroke="#0d3b2a" stroke-width="3">20 cm<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.390;0.400;0.590;0.600;1.000" dur="16s" repeatCount="indefinite"/></text><text x="78" y="250" font-family="Inter,sans-serif" font-size="13" font-weight="800" fill="#ffffff" opacity="0" style="paint-order:stroke" stroke="#0d3b2a" stroke-width="3">0 cm<animate attributeName="opacity" values="0;0;1;1" keyTimes="0.000;0.790;0.800;1.000" dur="16s" repeatCount="indefinite"/></text>
 
-  <!-- Étape 5 : badge de réduction du volume -->
+  <!-- Drague : ponton, cabine, pompe -->
+  <rect x="150" y="226" width="118" height="10" rx="5" fill="#33506f" filter="url(#fShadow)"/>
+  <path d="M154,226 L268,226 L262,236 L160,236 Z" fill="#244462"/>
+  <rect x="172" y="186" width="56" height="34" rx="6" fill="#f6b73c" filter="url(#fShadow)"/>
+  <rect x="180" y="193" width="14" height="12" rx="2" fill="#bfeaff"/>
+  <rect x="200" y="193" width="14" height="12" rx="2" fill="#bfeaff"/>
+  <rect x="234" y="204" width="32" height="22" rx="4" fill="#33506f"/>
+  <path d="M236,212 L264,212" stroke="#8ab0cc" stroke-width="1.5"/>
+  <line x1="200" y1="186" x2="200" y2="168" stroke="#8090a8" stroke-width="3"/>
+  <line x1="200" y1="168" x2="222" y2="168" stroke="#8090a8" stroke-width="3"/>
+  <!-- Tuyau d'aspiration -->
+  <path d="M190,236 C178,262 162,282 160,306" fill="none" stroke="#5a3210" stroke-width="9" stroke-linecap="round">
+    <animate attributeName="d" values="M190,236 C178,262 162,282 160,306;M190,236 C178,270 162,306 160,334;M190,236 C178,262 162,282 160,306" keyTimes="0;0.25;1" dur="16s" repeatCount="indefinite"/>
+  </path>
+  <path d="M190,236 C178,262 162,282 160,306" fill="none" stroke="#b8763a" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <ellipse cx="160" cy="308" rx="10" ry="5" fill="#3c1e08"><animate attributeName="cy" values="308;336;308" keyTimes="0;0.25;1" dur="16s" repeatCount="indefinite"/></ellipse>
+  <!-- Particules remontant le tuyau -->
+  <circle r="3" fill="#8a5a2a"><animateMotion dur="2.2s" begin="0s" repeatCount="indefinite" path="M160,336 C162,300 178,262 190,236"/></circle><circle r="3" fill="#8a5a2a"><animateMotion dur="2.2s" begin="0.55s" repeatCount="indefinite" path="M160,336 C162,300 178,262 190,236"/></circle><circle r="3" fill="#8a5a2a"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite" path="M160,336 C162,300 178,262 190,236"/></circle><circle r="3" fill="#8a5a2a"><animateMotion dur="2.2s" begin="1.65s" repeatCount="indefinite" path="M160,336 C162,300 178,262 190,236"/></circle>
+
+  <!-- Refoulement vers le géotube -->
+  <path d="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306" fill="none" stroke="#5a3210" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" filter="url(#fShadow)"/>
+  <path d="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306" fill="none" stroke="#a46a34" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle r="3.2" fill="#d4913a"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306"/></circle><circle r="3.2" fill="#d4913a"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306"/></circle><circle r="3.2" fill="#d4913a"><animateMotion dur="2.8s" begin="1.0s" repeatCount="indefinite" path="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306"/></circle><circle r="3.2" fill="#d4913a"><animateMotion dur="2.8s" begin="1.5s" repeatCount="indefinite" path="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306"/></circle><circle r="3.2" fill="#d4913a"><animateMotion dur="2.8s" begin="2.0s" repeatCount="indefinite" path="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306"/></circle><circle r="3.2" fill="#d4913a"><animateMotion dur="2.8s" begin="2.5s" repeatCount="indefinite" path="M262,240 C330,170 430,170 500,210 L600,214 C620,220 634,252 642,306"/></circle>
+
+  <!-- Parcelle agricole -->
+  <rect x="420" y="268" width="180" height="164" fill="#7fae5a"/>
+  <rect x="600" y="262" width="360" height="170" fill="url(#gField)"/>
+  <g stroke="#6b4a18" stroke-width="2" opacity="0.28">
+    <line x1="600" y1="284" x2="960" y2="284"/><line x1="600" y1="308" x2="960" y2="308"/>
+    <line x1="600" y1="332" x2="960" y2="332"/><line x1="600" y1="356" x2="960" y2="356"/>
+    <line x1="600" y1="380" x2="960" y2="380"/>
+  </g>
+  <text x="944" y="300" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#3a2a10" text-anchor="end" opacity="0.9">Parcelle agricole</text>
+
+  <!-- Géotube de décantation -->
+  <g filter="url(#fShadow)">
+    <ellipse cx="770" cy="330" rx="150" ry="44" fill="url(#gTube)"/>
+  </g>
+  <g clip-path="url(#cTube)">
+    <rect x="610" y="280" width="320" height="100" fill="#bfe9f8"/>
+    <rect x="610" y="280" width="320" height="100" fill="url(#pWeave)"/>
+    <rect x="610" y="380" width="320" height="60" fill="url(#gTubeMud)">
+      <animate attributeName="y" values="380;290;290;380" keyTimes="0;0.4;0.9;1" dur="16s" repeatCount="indefinite"/>
+      <animate attributeName="height" values="60;150;150;60" keyTimes="0;0.4;0.9;1" dur="16s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <ellipse cx="770" cy="330" rx="150" ry="44" fill="none" stroke="#8a7248" stroke-width="2"/>
+  <text x="770" y="252" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#3a2a10" text-anchor="middle">Géotube de décantation</text>
+
+  <!-- Eau claire : du géotube vers l'étang -->
+  <path d="M624,334 C560,372 480,372 436,346" fill="none" stroke="#0d4060" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <path d="M624,334 C560,372 480,372 436,346" fill="none" stroke="#1a7aab" stroke-width="4" stroke-linecap="round"/>
+  <circle r="2.8" fill="#8fe0ff"><animateMotion dur="3.2s" begin="0s" repeatCount="indefinite" path="M624,334 C560,372 480,372 436,346 L414,330"/></circle><circle r="2.8" fill="#8fe0ff"><animateMotion dur="3.2s" begin="0.64s" repeatCount="indefinite" path="M624,334 C560,372 480,372 436,346 L414,330"/></circle><circle r="2.8" fill="#8fe0ff"><animateMotion dur="3.2s" begin="1.28s" repeatCount="indefinite" path="M624,334 C560,372 480,372 436,346 L414,330"/></circle><circle r="2.8" fill="#8fe0ff"><animateMotion dur="3.2s" begin="1.92s" repeatCount="indefinite" path="M624,334 C560,372 480,372 436,346 L414,330"/></circle><circle r="2.8" fill="#8fe0ff"><animateMotion dur="3.2s" begin="2.56s" repeatCount="indefinite" path="M624,334 C560,372 480,372 436,346 L414,330"/></circle>
+
+  <!-- Étape 5 : volume réduit + épandage -->
   <g opacity="0">
-    <rect x="672" y="262" width="126" height="26" rx="13" fill="#14532d"/>
-    <text x="735" y="280" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">volume −70 %</text>
-    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/>
+    <rect x="690" y="252" width="150" height="26" rx="13" fill="#14532d" filter="url(#fShadow)"/>
+    <text x="765" y="270" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">volume −70 %</text>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.8;0.85;0.97;1" dur="16s" repeatCount="indefinite"/>
   </g>
+  <ellipse cx="626" cy="398" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="660" cy="410" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="694" cy="396" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="730" cy="412" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="764" cy="398" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="800" cy="410" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="836" cy="396" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="870" cy="412" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="904" cy="398" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="640" cy="424" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="780" cy="424" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse><ellipse cx="900" cy="424" rx="9" ry="3.4" fill="#6e4520" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.8;0.86;0.98;1" dur="16s" repeatCount="indefinite"/></ellipse>
 
-  <!-- Étape 5 : épandage sur la parcelle -->
-  <ellipse cx="628" cy="366" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="652" cy="378" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="676" cy="362" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="704" cy="384" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="730" cy="368" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="756" cy="380" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="784" cy="364" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="806" cy="384" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="832" cy="370" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="858" cy="382" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="884" cy="366" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="910" cy="380" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="934" cy="368" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="664" cy="392" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="746" cy="396" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse><ellipse cx="826" cy="396" rx="9" ry="3.4" fill="#8a5a2a" opacity="0"><animate attributeName="opacity" values="0;0;0.85;0.85;0" keyTimes="0;0.78;0.84;0.98;1" dur="15s" repeatCount="indefinite"/></ellipse>
+  <!-- Barre de progression des 5 étapes -->
+  <rect x="60" y="414" width="160" height="6" rx="3" fill="#d6e9dd"/><rect x="60" y="414" width="160" height="6" rx="3" fill="#16a34a" opacity="0"><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0.000;0.005;0.180;0.195;1.000" dur="16s" repeatCount="indefinite"/></rect><rect x="236" y="414" width="160" height="6" rx="3" fill="#d6e9dd"/><rect x="236" y="414" width="160" height="6" rx="3" fill="#16a34a" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.205;0.210;0.380;0.395;1.000" dur="16s" repeatCount="indefinite"/></rect><rect x="412" y="414" width="160" height="6" rx="3" fill="#d6e9dd"/><rect x="412" y="414" width="160" height="6" rx="3" fill="#16a34a" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.405;0.410;0.580;0.595;1.000" dur="16s" repeatCount="indefinite"/></rect><rect x="588" y="414" width="160" height="6" rx="3" fill="#d6e9dd"/><rect x="588" y="414" width="160" height="6" rx="3" fill="#16a34a" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.605;0.610;0.780;0.795;1.000" dur="16s" repeatCount="indefinite"/></rect><rect x="764" y="414" width="160" height="6" rx="3" fill="#d6e9dd"/><rect x="764" y="414" width="160" height="6" rx="3" fill="#16a34a" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.000;0.805;0.810;0.980;0.995;1.000" dur="16s" repeatCount="indefinite"/></rect>
 </svg>
-              <figcaption class="hydro-anim__caption">Une drague aspire la vase au fond de l'étang et la refoule par tuyau vers un géotube de décantation posé sur la parcelle. La vase se dépose dans le géotube, l'eau se clarifie et repart dans l'étang. Une fois sèche, la vase a perdu jusqu'à 70 % de son volume et est épandue comme amendement.</figcaption>
+              <figcaption class="hydro-anim__caption">Au départ, l'étang est envasé. La drague aspire la vase et la refoule vers un géotube de décantation posé sur la parcelle. La vase se dépose, l'eau claire retourne dans l'étang, et une fois sèche la vase est épandue. En fin de cycle, l'étang ne contient plus de vase.</figcaption>
             </figure>
 
             <ol class="svc-process-steps">
