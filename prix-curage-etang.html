@@ -24,25 +24,110 @@
   <meta name="twitter:description" content="Combien coûte le curage d'un étang ? Mobilisation, volume de vase, accès, destination de la vase : les postes d'un devis expliqués. Estimation en ligne." />
   <meta name="twitter:image" content="https://www.curagevandaele.fr/assets/og-image.jpg" />
 
-    <style>
-    .article { max-width: 780px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; color: var(--gray-700); line-height: 1.7; }
-    .article h1 { font-family: 'Sora', sans-serif; font-size: clamp(1.7rem, 4vw, 2.3rem); color: var(--green-800); line-height: 1.2; margin-bottom: .8rem; }
-    .article .lead { font-size: 1.08rem; color: var(--gray-700); margin-bottom: 1.6rem; }
-    .article h2 { font-family: 'Sora', sans-serif; font-size: 1.25rem; color: var(--green-800); margin: 2rem 0 .6rem; }
-    .article h3 { font-size: 1rem; color: var(--green-800); margin: 1.1rem 0 .3rem; }
-    .article ul { margin: .4rem 0 .9rem 1.2rem; }
-    .article li { margin-bottom: .35rem; }
-    .article .cta-box { background: var(--green-50, #f0fdf4); border: 1px solid var(--green-200, #bbf7d0); border-radius: 12px; padding: 1.1rem 1.2rem; margin: 2rem 0 0; }
-    .article .cta-box p { margin: 0 0 .7rem; }
-    .article .note { font-size: .85rem; color: var(--gray-500); }
-      .related { margin-top: 2rem; }
-    .related h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
-    .related-links { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .related-links a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .45rem .85rem; border-radius: 999px; text-decoration: none; font-size: .88rem; font-weight: 600; }
-    .related-links a:hover { background: #f0fdf4; }
-    .article .cta-box .btn + .btn { margin-left: .5rem; }
+    <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Pages de contenu : mise en forme ── */
+    .pg-hero { position: relative; overflow: hidden; color: #fff; padding: 8.5rem 1.25rem 5.5rem;
+      background: radial-gradient(1200px 500px at 85% -10%, rgba(86,181,122,.35), transparent 60%), linear-gradient(135deg, #0b2e1b 0%, #14532d 55%, #1f7a44 100%); }
+    .pg-hero::after { content: ''; position: absolute; right: -120px; bottom: -160px; width: 420px; height: 420px; border-radius: 50%;
+      background: rgba(255,255,255,.05); }
+    .pg-hero-inner { position: relative; max-width: 1080px; margin: 0 auto; }
+    .pg-crumbs { font-size: .8rem; color: rgba(255,255,255,.7); margin-bottom: 1rem; }
+    .pg-crumbs a { color: rgba(255,255,255,.85); text-decoration: none; }
+    .pg-kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      background: rgba(255,255,255,.12); color: #bff0cf; padding: .38rem .85rem; border-radius: 999px; }
+    .pg-hero h1 { font-family: 'Sora', sans-serif; font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.12; margin: 1rem 0 .9rem; max-width: 20ch; color: #fff; }
+    .pg-lead { font-size: 1.1rem; line-height: 1.7; color: rgba(255,255,255,.88); max-width: 60ch; margin: 0; }
+    .pg-cta-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.7rem; }
+    .pg-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .85rem 1.35rem; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: .95rem; transition: transform .15s, box-shadow .15s; }
+    .pg-btn:hover { transform: translateY(-2px); }
+    .pg-btn-main { background: #56B57A; color: #052e16; box-shadow: 0 8px 22px rgba(86,181,122,.35); }
+    .pg-btn-ghost { border: 1.5px solid rgba(255,255,255,.55); color: #fff; }
+    .pg-btn-dark { background: #14532d; color: #fff; }
+    .pg-wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+    .pg-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: -2.8rem; position: relative; }
+    .pg-fact { background: #fff; border-radius: 18px; padding: 1.2rem 1.3rem; box-shadow: 0 16px 40px rgba(11,46,27,.14); border: 1px solid #e8f5ec; }
+    .pg-fact b { display: block; font-family: 'Sora', sans-serif; font-size: 1.35rem; color: #14532d; }
+    .pg-fact span { font-size: .85rem; color: #4b5563; }
+    .pg-section { margin: 3.4rem auto 0; max-width: 1080px; padding: 0 1.25rem; }
+    .pg-section > h2 { font-family: 'Sora', sans-serif; font-size: 1.65rem; color: #133d22; margin: 0 0 .5rem; }
+    .pg-section > .pg-intro { color: #374151; line-height: 1.75; max-width: 68ch; margin: 0; }
+    .pg-kicker-dark { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #15803d; margin-bottom: .4rem; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+    .pg-grid.pg-g4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 980px) { .pg-grid.pg-g4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .pg-grid.pg-g4 { grid-template-columns: 1fr; } }
+    .pg-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 1.3rem 1.3rem 1.2rem; transition: transform .2s, box-shadow .2s, border-color .2s; }
+    .pg-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.08); border-color: #bbf7d0; }
+    .pg-ico { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #dcfce7, #bbf7d0); display: grid; place-items: center; font-size: 1.35rem; margin-bottom: .85rem; }
+    .pg-card h3 { font-family: 'Sora', sans-serif; font-size: 1.02rem; color: #133d22; margin: 0 0 .4rem; }
+    .pg-card p { margin: 0; color: #4b5563; font-size: .93rem; line-height: 1.6; }
+    .pg-card a { color: #15803d; font-weight: 700; text-decoration: none; }
+    .pg-card a:hover { text-decoration: underline; }
+    .pg-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2rem; align-items: center; margin-top: 1.4rem; }
+    .pg-split img { width: 100%; height: 100%; min-height: 280px; object-fit: cover; border-radius: 22px; box-shadow: 0 18px 44px rgba(0,0,0,.14); }
+    .pg-split p { color: #374151; line-height: 1.75; }
+    .pg-steps { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .9rem; counter-reset: st; }
+    .pg-steps li { counter-increment: st; display: grid; grid-template-columns: 52px 1fr; gap: 1rem; align-items: start; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1rem 1.1rem; }
+    .pg-steps li::before { content: counter(st); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #56B57A, #14532d); color: #fff; font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.05rem; }
+    .pg-steps h3 { font-size: 1rem; color: #133d22; margin: .15rem 0 .25rem; }
+    .pg-steps p { margin: 0; color: #4b5563; font-size: .93rem; line-height: 1.6; }
+    .pg-callout { display: flex; gap: 1rem; align-items: flex-start; background: linear-gradient(90deg, #ecfdf3, #f7fee7); border: 1px solid #bbf7d0; border-left: 6px solid #16a34a; border-radius: 16px; padding: 1.2rem 1.4rem; margin-top: 1.6rem; }
+    .pg-callout .pg-ico { flex-shrink: 0; margin: 0; }
+    .pg-callout p { margin: 0; color: #1f2937; line-height: 1.65; }
+    .pg-callout strong { color: #14532d; }
+    .pg-checks { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .6rem; }
+    .pg-checks li { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: .75rem .95rem .75rem 2.5rem; position: relative; color: #374151; font-size: .95rem; line-height: 1.5; }
+    .pg-checks li::before { content: '✓'; position: absolute; left: .9rem; top: .7rem; width: 20px; height: 20px; border-radius: 50%; background: #16a34a; color: #fff; font-size: .75rem; font-weight: 800; display: grid; place-items: center; }
+    .pg-figure { margin: 1.6rem 0 0; }
+    .pg-figure img { width: 100%; border-radius: 20px; display: block; box-shadow: 0 16px 40px rgba(0,0,0,.12); max-height: 460px; object-fit: cover; }
+    .pg-figure figcaption { font-size: .82rem; color: #6b7280; margin-top: .55rem; }
+    .pg-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+    .pg-option { border-radius: 20px; padding: 1.4rem; color: #fff; position: relative; overflow: hidden; }
+    .pg-option h3 { font-family: 'Sora', sans-serif; font-size: 1.1rem; margin: .4rem 0 .5rem; color: #fff; }
+    .pg-option p { margin: 0; font-size: .93rem; line-height: 1.6; color: rgba(255,255,255,.92); }
+    .pg-option .pg-tag { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: rgba(255,255,255,.2); padding: .25rem .6rem; border-radius: 999px; display: inline-block; }
+    .pg-opt-1 { background: linear-gradient(135deg, #15803d, #0b3d22); }
+    .pg-opt-2 { background: linear-gradient(135deg, #b45309, #7c2d12); }
+    .pg-opt-3 { background: linear-gradient(135deg, #1e3a8a, #0f172a); }
+    .pg-faq { margin-top: 1.2rem; }
+    .pg-faq details { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: .95rem 1.15rem; margin-bottom: .6rem; }
+    .pg-faq details[open] { border-color: #86efac; box-shadow: 0 8px 22px rgba(22,163,74,.08); }
+    .pg-faq summary { cursor: pointer; font-weight: 700; color: #133d22; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .pg-faq summary::-webkit-details-marker { display: none; }
+    .pg-faq summary::after { content: '+'; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #dcfce7; color: #15803d; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; }
+    .pg-faq details[open] summary::after { content: '–'; }
+    .pg-faq details p { margin: .7rem 0 0; color: #4b5563; line-height: 1.7; }
+    .pg-band { max-width: 1080px; margin: 3.6rem auto 0; padding: 2.2rem 2rem; border-radius: 24px; color: #fff;
+      background: radial-gradient(700px 300px at 100% 0%, rgba(86,181,122,.45), transparent 60%), linear-gradient(135deg, #0b2e1b, #14532d); display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; justify-content: space-between; }
+    .pg-band h2 { font-family: 'Sora', sans-serif; font-size: 1.5rem; color: #fff; margin: 0 0 .35rem; }
+    .pg-band p { margin: 0; color: rgba(255,255,255,.86); max-width: 52ch; line-height: 1.6; }
+    .pg-band .pg-cta-row { margin-top: 0; }
+    .pg-related { max-width: 1080px; margin: 2.6rem auto 0; padding: 0 1.25rem; }
+    .pg-related h2 { font-family: 'Sora', sans-serif; font-size: 1.1rem; color: #133d22; margin: 0 0 .7rem; }
+    .pg-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pg-chips a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .5rem .95rem; border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .pg-chips a:hover { background: #f0fdf4; }
+    .pg-note { max-width: 1080px; margin: 1.6rem auto 0; padding: 0 1.25rem; font-size: .8rem; color: #9ca3af; }
+    @media (max-width: 760px) {
+      .pg-hero { padding-top: 7.2rem; padding-bottom: 4.5rem; }
+      .pg-facts { grid-template-columns: 1fr; margin-top: -2rem; }
+      .pg-split { grid-template-columns: 1fr; }
+      .pg-band { padding: 1.6rem 1.3rem; }
+    }
   </style>
-<script type="application/ld+json">
+  <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -60,7 +145,7 @@
       "name": "Faut-il vider l'étang pour le curer ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Non avec l'hydrocurage par aspiration, qui s'effectue sans mise à sec. D'autres méthodes peuvent nécessiter un assèchement partiel."
+        "text": "Non avec le curage par aspiration, qui s'effectue sans mise à sec. D'autres méthodes peuvent nécessiter un assèchement partiel."
       }
     },
     {
@@ -102,14 +187,8 @@
   ]
 }
 </script>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
 </head>
-
 <body>
-
 <header class="site-header" id="site-header">
   <nav class="navbar container">
     <a href="index.html" class="logo">
@@ -124,59 +203,64 @@
       <li><a href="estimation.html" class="nav-link nav-cta">Estimation gratuite</a></li>
     </ul>
   </nav>
-</header><main>
-  <article class="article">
-    <h1>Prix du curage d'étang : ce qui fait varier le coût</h1>
-    <p class="lead">Il n'existe pas de prix unique pour le curage d'un étang. Le coût dépend du volume de vase à extraire, de la méthode, de l'accès au plan d'eau et de ce qu'on fait de la vase. Voici les postes qui composent un devis.</p>
-    <h2>Les postes d'un devis</h2>
-    <ul>
-      <li><strong>Mobilisation du matériel :</strong> transport et mise en place de l'engin, plus ou moins coûteux selon la distance depuis notre dépôt.</li>
-      <li><strong>Prestation :</strong> le curage lui-même, calculé au mètre cube de vase extraite ou à la surface traitée selon la méthode.</li>
-      <li><strong>Accès :</strong> un plan d'eau accessible à l'engin coûte moins qu'un étang isolé ou difficile d'accès.</li>
-      <li><strong>Destination de la vase :</strong> stockage sur votre terrain, évacuation par nos soins ou valorisation. Chaque option a son coût propre.</li>
-      <li><strong>Équipements complémentaires :</strong> bassin de décantation à creuser si la vase est stockée sur place, sacs ou géotubes filtrants en cas de manque de place.</li>
-    </ul>
+</header>
 
-    <figure class="article-photo"><img src="assets/img/curage-d-etang-avec-mise-en-assec-2.jpg" alt="Chantier de curage d'étang avec engin de terrassement" loading="lazy" /><figcaption>Un devis tient compte de l'accès, de l'engin nécessaire et de la quantité de matière à extraire.</figcaption></figure>
-    <h2>Comment obtenir une estimation</h2>
-    <p>Notre outil d'estimation vous demande la surface du plan d'eau, l'épaisseur estimée de vase, l'accès et la destination de la vase. Vous obtenez une fourchette indicative, à confirmer par un devis après visite. L'outil est en cours de test : les montants sont donnés à titre indicatif.</p>
+<main>
+<header class="pg-hero"><div class="pg-hero-inner">
+      <nav class="pg-crumbs"><a href="index.html">Accueil</a> › Prix du curage d'étang</nav>
+      <span class="pg-kicker">Tarifs et devis</span>
+      <h1>Combien coûte un curage d'étang ?</h1>
+      <p class="pg-lead">Il n'existe pas de prix unique : le coût dépend du volume de vase, de la méthode, de l'accès et de ce qu'on fait de la matière. Voici ce qui compose un devis, et comment obtenir une estimation.</p>
+      <div class="pg-cta-row"><a class="pg-btn pg-btn-main" href="estimation.html">Estimer mon chantier</a><a class="pg-btn pg-btn-ghost" href="boues-de-curage.html">Que faire des boues ?</a></div>
+    </div></header>
 
-    <h2>Ce qui peut faire baisser le coût</h2>
-    <ul>
-      <li>disposer d'une parcelle proche pour stocker la vase ;</li>
-      <li>un accès engin dégagé jusqu'au bord de l'étang ;</li>
-      <li>un diagnostic (bathymétrie) pour connaître précisément le volume à extraire ;</li>
-      <li>planifier les travaux hors des périodes de forte demande.</li>
-    </ul>
-    <h2>Questions fréquentes</h2>
-    <h3>Combien coûte le curage d'un étang d'un hectare ?</h3>
-    <p>Le coût dépend surtout de l'épaisseur de vase à extraire, de l'accès au plan d'eau et de la destination de la vase. Une estimation en ligne donne une fourchette indicative ; un devis précis suit une visite sur place.</p>
-    <h3>Faut-il vider l'étang pour le curer ?</h3>
-    <p>Non avec le curage par aspiration, qui s'effectue sans mise à sec. D'autres méthodes peuvent nécessiter un assèchement partiel.</p>
-    <h3>Faut-il une autorisation pour curer un étang ?</h3>
-    <p>Cela dépend du projet et du milieu concerné (zone Natura 2000, ZNIEFF, cours d'eau). Nous vous orientons vers les démarches nécessaires avant le chantier.</p>
-    <h3>Quelle différence entre curage et faucardage ?</h3>
-    <p>Le curage enlève la vase du fond de l'étang. Le faucardage coupe la végétation aquatique pour dégager les abords et la surface.</p>
+<section class="pg-section" style="margin-top:0"><div class="pg-facts">
+  <div class="pg-fact"><b>Estimation en ligne</b><span>Une fourchette en quelques minutes</span></div>
+  <div class="pg-fact"><b>Visite sur place</b><span>Pour mesurer et chiffrer précisément</span></div>
+  <div class="pg-fact"><b>Devis détaillé</b><span>Chaque poste est expliqué</span></div>
+</div></section>
 
-    <div class="cta-box">
-      <p><strong>Un chantier à chiffrer ?</strong> Notre outil d'estimation donne une fourchette indicative en quelques minutes. Un devis précis suit une visite sur place.</p>
-      <a href="estimation.html" class="btn btn-primary">Estimer mon chantier →</a>
-      <a href="boues-de-curage.html" class="btn btn-outline">Que faire des boues de curage ?</a>
-    </div>
-    <div class="related">
-      <h2>Pour aller plus loin</h2>
-      <div class="related-links">
-        <a href="curage-par-aspiration.html">Curage par aspiration</a>
-        <a href="services.html">Tous nos services</a>
-        <a href="boues-de-curage.html">Que faire des boues de curage ?</a>
-        <a href="etang-de-peche.html">Étang de pêche</a>
-        <a href="chantiers.html">Nos réalisations</a>
-        <a href="conseils.html">Conseils d'entretien</a>
-        <a href="index.html">Accueil</a>
-      </div>
-    </div>
-    <p class="note" style="margin-top:1.4rem;">Dernière mise à jour : décembre 2026.</p>
-  </article>
+<section class="pg-section"><span class="pg-kicker-dark">Décortiquer le devis</span>
+  <h2>Les postes qui composent le prix</h2>
+  <p class="pg-intro">Il n'existe pas de prix unique : chaque étang a son histoire, son accès et sa vase. Voici les postes qui font varier le montant.</p>
+  <div class="pg-grid">
+    <div class="pg-card"><div class="pg-ico">🚛</div><h3>Mobilisation du matériel</h3><p>Transport et mise en place de l'engin. Plus le chantier est loin de notre dépôt, plus ce poste pèse.</p></div>
+    <div class="pg-card"><div class="pg-ico">🧪</div><h3>La prestation</h3><p>Le curage lui-même, calculé au mètre cube de vase extraite ou à la surface traitée selon la méthode.</p></div>
+    <div class="pg-card"><div class="pg-ico">🛣️</div><h3>L'accès</h3><p>Un plan d'eau accessible à l'engin coûte moins qu'un étang isolé ou difficile à atteindre.</p></div>
+    <div class="pg-card"><div class="pg-ico">♻️</div><h3>La destination de la vase</h3><p>Stockage sur votre terrain, évacuation par nos soins ou valorisation : chaque option a son coût.</p></div>
+    <div class="pg-card"><div class="pg-ico">🕳️</div><h3>Un bassin si besoin</h3><p>Quand la vase est stockée sur place, un bassin de décantation est creusé à la pelle.</p></div>
+    <div class="pg-card"><div class="pg-ico">🧵</div><h3>Géotubes en cas de manque de place</h3><p>Des tubes en géotextile permettent de déshydrater la vase sur un espace réduit.</p></div>
+  </div>
+</section>
+
+<section class="pg-section"><div class="pg-split">
+  <div><span class="pg-kicker-dark">Sur le terrain</span><h2>Un devis tient compte de la réalité du site</h2>
+    <p>L'accès des engins, la quantité de matière à extraire et l'emplacement du stockage déterminent le chantier. C'est pour cela que nous venons toujours voir l'étang avant de chiffrer.</p>
+    <p>Un diagnostic préalable (bathymétrie) permet de connaître précisément l'épaisseur de vase et d'éviter les mauvaises surprises.</p></div>
+  <img src="assets/img/curage-d-etang-avec-mise-en-assec-2.jpg" alt="Chantier de curage d'étang avec engin" loading="lazy" />
+</div></section>
+
+<section class="pg-section"><span class="pg-kicker-dark">Trois étapes simples</span><h2>Comment obtenir une estimation</h2>
+  <ol class="pg-steps">
+    <li><div><h3>Décrivez votre étang</h3><p>Surface, épaisseur estimée de vase, accès et destination de la matière : quelques réponses suffisent.</p></div></li>
+    <li><div><h3>Recevez une fourchette indicative</h3><p>Le résultat s'affiche immédiatement, avec le détail de chaque poste.</p></div></li>
+    <li><div><h3>Validez avec une visite</h3><p>Nous confirmons les données sur place et vous remettons un devis précis.</p></div></li>
+  </ol>
+  <div class="pg-callout"><div class="pg-ico">💡</div><p><strong>Bon à savoir :</strong> les montants de l'outil sont donnés à titre indicatif. Seul le devis, établi après visite, fait référence.</p></div>
+</section>
+
+<section class="pg-section"><span class="pg-kicker-dark">Économiser sans sacrifier la qualité</span><h2>Ce qui peut faire baisser le coût</h2>
+  <ul class="pg-checks">
+    <li>Disposer d'une parcelle proche pour stocker la vase</li>
+    <li>Un accès engin dégagé jusqu'au bord de l'étang</li>
+    <li>Un diagnostic pour connaître le volume exact à extraire</li>
+    <li>Planifier hors des périodes de forte demande</li>
+  </ul>
+</section>
+
+<div class="pg-wrap"><section class="pg-band"><div><h2>Estimez votre chantier en quelques minutes</h2><p>Une fourchette indicative tout de suite, un devis précis après visite.</p></div><div class="pg-cta-row"><a class="pg-btn pg-btn-main" href="estimation.html">Estimer mon chantier →</a><a class="pg-btn pg-btn-ghost" href="curage-par-aspiration.html">Notre méthode</a></div></section></div>
+<div class="pg-related"><h2>Pour aller plus loin</h2><div class="pg-chips"><a href="curage-par-aspiration.html">Curage par aspiration</a><a href="boues-de-curage.html">Que faire des boues de curage ?</a><a href="etang-de-peche.html">Étang de pêche</a><a href="services.html">Tous nos services</a><a href="chantiers.html">Nos réalisations</a><a href="conseils.html">Conseils d'entretien</a></div></div>
+<p class="pg-note">Dernière mise à jour : décembre 2026. Les montants de l'outil d'estimation sont indicatifs ; le devis suit une visite sur place.</p>
 </main>
 
   <footer class="site-footer">
@@ -237,26 +321,6 @@
     </div>
   </div>
 </footer>
-
-<div class="fab-group">
-  <a href="estimation.html" class="fab-cta" aria-label="Demander une estimation gratuite">
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-    <span class="fab-long">Estimer mes travaux</span><span class="fab-short">Estimation</span>
-  </a>
-  <a href="tel:+33632441117" class="fab-phone" aria-label="Appeler Vandaele">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
-    <span>06 32 44 11 17</span>
-  </a>
-</div>
-<div id="cookie-banner" role="dialog" aria-label="Gestion des cookies">
-  <p>Ce site utilise des cookies pour améliorer votre expérience. Aucune donnée n'est transmise à des tiers. <a href="mentions-legales.html">En savoir plus</a>.</p>
-  <div class="cookie-actions">
-    <button id="cookie-refuse">Refuser</button>
-    <button id="cookie-accept">Accepter</button>
-  </div>
-</div>
-<script src="js/main.js"></script>
-<script src="js/stats.js?v=2" defer></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
-

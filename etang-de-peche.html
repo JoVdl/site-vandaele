@@ -24,25 +24,110 @@
   <meta name="twitter:description" content="Entretenir un étang de pêche : curage sans mise à sec, faucardage, défenses de berges et diagnostic. Quand intervenir, comment préserver le poisson, combien ça coûte." />
   <meta name="twitter:image" content="https://www.curagevandaele.fr/assets/og-image.jpg" />
 
-    <style>
-    .article { max-width: 780px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; color: var(--gray-700); line-height: 1.7; }
-    .article h1 { font-family: 'Sora', sans-serif; font-size: clamp(1.7rem, 4vw, 2.3rem); color: var(--green-800); line-height: 1.2; margin-bottom: .8rem; }
-    .article .lead { font-size: 1.08rem; color: var(--gray-700); margin-bottom: 1.6rem; }
-    .article h2 { font-family: 'Sora', sans-serif; font-size: 1.25rem; color: var(--green-800); margin: 2rem 0 .6rem; }
-    .article h3 { font-size: 1rem; color: var(--green-800); margin: 1.1rem 0 .3rem; }
-    .article ul { margin: .4rem 0 .9rem 1.2rem; }
-    .article li { margin-bottom: .35rem; }
-    .article .cta-box { background: var(--green-50, #f0fdf4); border: 1px solid var(--green-200, #bbf7d0); border-radius: 12px; padding: 1.1rem 1.2rem; margin: 2rem 0 0; }
-    .article .cta-box p { margin: 0 0 .7rem; }
-    .article .note { font-size: .85rem; color: var(--gray-500); }
-      .related { margin-top: 2rem; }
-    .related h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
-    .related-links { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .related-links a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .45rem .85rem; border-radius: 999px; text-decoration: none; font-size: .88rem; font-weight: 600; }
-    .related-links a:hover { background: #f0fdf4; }
-    .article .cta-box .btn + .btn { margin-left: .5rem; }
+    <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Pages de contenu : mise en forme ── */
+    .pg-hero { position: relative; overflow: hidden; color: #fff; padding: 8.5rem 1.25rem 5.5rem;
+      background: radial-gradient(1200px 500px at 85% -10%, rgba(86,181,122,.35), transparent 60%), linear-gradient(135deg, #0b2e1b 0%, #14532d 55%, #1f7a44 100%); }
+    .pg-hero::after { content: ''; position: absolute; right: -120px; bottom: -160px; width: 420px; height: 420px; border-radius: 50%;
+      background: rgba(255,255,255,.05); }
+    .pg-hero-inner { position: relative; max-width: 1080px; margin: 0 auto; }
+    .pg-crumbs { font-size: .8rem; color: rgba(255,255,255,.7); margin-bottom: 1rem; }
+    .pg-crumbs a { color: rgba(255,255,255,.85); text-decoration: none; }
+    .pg-kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      background: rgba(255,255,255,.12); color: #bff0cf; padding: .38rem .85rem; border-radius: 999px; }
+    .pg-hero h1 { font-family: 'Sora', sans-serif; font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.12; margin: 1rem 0 .9rem; max-width: 20ch; color: #fff; }
+    .pg-lead { font-size: 1.1rem; line-height: 1.7; color: rgba(255,255,255,.88); max-width: 60ch; margin: 0; }
+    .pg-cta-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.7rem; }
+    .pg-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .85rem 1.35rem; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: .95rem; transition: transform .15s, box-shadow .15s; }
+    .pg-btn:hover { transform: translateY(-2px); }
+    .pg-btn-main { background: #56B57A; color: #052e16; box-shadow: 0 8px 22px rgba(86,181,122,.35); }
+    .pg-btn-ghost { border: 1.5px solid rgba(255,255,255,.55); color: #fff; }
+    .pg-btn-dark { background: #14532d; color: #fff; }
+    .pg-wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+    .pg-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: -2.8rem; position: relative; }
+    .pg-fact { background: #fff; border-radius: 18px; padding: 1.2rem 1.3rem; box-shadow: 0 16px 40px rgba(11,46,27,.14); border: 1px solid #e8f5ec; }
+    .pg-fact b { display: block; font-family: 'Sora', sans-serif; font-size: 1.35rem; color: #14532d; }
+    .pg-fact span { font-size: .85rem; color: #4b5563; }
+    .pg-section { margin: 3.4rem auto 0; max-width: 1080px; padding: 0 1.25rem; }
+    .pg-section > h2 { font-family: 'Sora', sans-serif; font-size: 1.65rem; color: #133d22; margin: 0 0 .5rem; }
+    .pg-section > .pg-intro { color: #374151; line-height: 1.75; max-width: 68ch; margin: 0; }
+    .pg-kicker-dark { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #15803d; margin-bottom: .4rem; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+    .pg-grid.pg-g4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 980px) { .pg-grid.pg-g4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .pg-grid.pg-g4 { grid-template-columns: 1fr; } }
+    .pg-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 1.3rem 1.3rem 1.2rem; transition: transform .2s, box-shadow .2s, border-color .2s; }
+    .pg-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.08); border-color: #bbf7d0; }
+    .pg-ico { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #dcfce7, #bbf7d0); display: grid; place-items: center; font-size: 1.35rem; margin-bottom: .85rem; }
+    .pg-card h3 { font-family: 'Sora', sans-serif; font-size: 1.02rem; color: #133d22; margin: 0 0 .4rem; }
+    .pg-card p { margin: 0; color: #4b5563; font-size: .93rem; line-height: 1.6; }
+    .pg-card a { color: #15803d; font-weight: 700; text-decoration: none; }
+    .pg-card a:hover { text-decoration: underline; }
+    .pg-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2rem; align-items: center; margin-top: 1.4rem; }
+    .pg-split img { width: 100%; height: 100%; min-height: 280px; object-fit: cover; border-radius: 22px; box-shadow: 0 18px 44px rgba(0,0,0,.14); }
+    .pg-split p { color: #374151; line-height: 1.75; }
+    .pg-steps { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .9rem; counter-reset: st; }
+    .pg-steps li { counter-increment: st; display: grid; grid-template-columns: 52px 1fr; gap: 1rem; align-items: start; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1rem 1.1rem; }
+    .pg-steps li::before { content: counter(st); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #56B57A, #14532d); color: #fff; font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.05rem; }
+    .pg-steps h3 { font-size: 1rem; color: #133d22; margin: .15rem 0 .25rem; }
+    .pg-steps p { margin: 0; color: #4b5563; font-size: .93rem; line-height: 1.6; }
+    .pg-callout { display: flex; gap: 1rem; align-items: flex-start; background: linear-gradient(90deg, #ecfdf3, #f7fee7); border: 1px solid #bbf7d0; border-left: 6px solid #16a34a; border-radius: 16px; padding: 1.2rem 1.4rem; margin-top: 1.6rem; }
+    .pg-callout .pg-ico { flex-shrink: 0; margin: 0; }
+    .pg-callout p { margin: 0; color: #1f2937; line-height: 1.65; }
+    .pg-callout strong { color: #14532d; }
+    .pg-checks { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .6rem; }
+    .pg-checks li { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: .75rem .95rem .75rem 2.5rem; position: relative; color: #374151; font-size: .95rem; line-height: 1.5; }
+    .pg-checks li::before { content: '✓'; position: absolute; left: .9rem; top: .7rem; width: 20px; height: 20px; border-radius: 50%; background: #16a34a; color: #fff; font-size: .75rem; font-weight: 800; display: grid; place-items: center; }
+    .pg-figure { margin: 1.6rem 0 0; }
+    .pg-figure img { width: 100%; border-radius: 20px; display: block; box-shadow: 0 16px 40px rgba(0,0,0,.12); max-height: 460px; object-fit: cover; }
+    .pg-figure figcaption { font-size: .82rem; color: #6b7280; margin-top: .55rem; }
+    .pg-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+    .pg-option { border-radius: 20px; padding: 1.4rem; color: #fff; position: relative; overflow: hidden; }
+    .pg-option h3 { font-family: 'Sora', sans-serif; font-size: 1.1rem; margin: .4rem 0 .5rem; color: #fff; }
+    .pg-option p { margin: 0; font-size: .93rem; line-height: 1.6; color: rgba(255,255,255,.92); }
+    .pg-option .pg-tag { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: rgba(255,255,255,.2); padding: .25rem .6rem; border-radius: 999px; display: inline-block; }
+    .pg-opt-1 { background: linear-gradient(135deg, #15803d, #0b3d22); }
+    .pg-opt-2 { background: linear-gradient(135deg, #b45309, #7c2d12); }
+    .pg-opt-3 { background: linear-gradient(135deg, #1e3a8a, #0f172a); }
+    .pg-faq { margin-top: 1.2rem; }
+    .pg-faq details { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: .95rem 1.15rem; margin-bottom: .6rem; }
+    .pg-faq details[open] { border-color: #86efac; box-shadow: 0 8px 22px rgba(22,163,74,.08); }
+    .pg-faq summary { cursor: pointer; font-weight: 700; color: #133d22; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .pg-faq summary::-webkit-details-marker { display: none; }
+    .pg-faq summary::after { content: '+'; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #dcfce7; color: #15803d; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; }
+    .pg-faq details[open] summary::after { content: '–'; }
+    .pg-faq details p { margin: .7rem 0 0; color: #4b5563; line-height: 1.7; }
+    .pg-band { max-width: 1080px; margin: 3.6rem auto 0; padding: 2.2rem 2rem; border-radius: 24px; color: #fff;
+      background: radial-gradient(700px 300px at 100% 0%, rgba(86,181,122,.45), transparent 60%), linear-gradient(135deg, #0b2e1b, #14532d); display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; justify-content: space-between; }
+    .pg-band h2 { font-family: 'Sora', sans-serif; font-size: 1.5rem; color: #fff; margin: 0 0 .35rem; }
+    .pg-band p { margin: 0; color: rgba(255,255,255,.86); max-width: 52ch; line-height: 1.6; }
+    .pg-band .pg-cta-row { margin-top: 0; }
+    .pg-related { max-width: 1080px; margin: 2.6rem auto 0; padding: 0 1.25rem; }
+    .pg-related h2 { font-family: 'Sora', sans-serif; font-size: 1.1rem; color: #133d22; margin: 0 0 .7rem; }
+    .pg-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pg-chips a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .5rem .95rem; border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .pg-chips a:hover { background: #f0fdf4; }
+    .pg-note { max-width: 1080px; margin: 1.6rem auto 0; padding: 0 1.25rem; font-size: .8rem; color: #9ca3af; }
+    @media (max-width: 760px) {
+      .pg-hero { padding-top: 7.2rem; padding-bottom: 4.5rem; }
+      .pg-facts { grid-template-columns: 1fr; margin-top: -2rem; }
+      .pg-split { grid-template-columns: 1fr; }
+      .pg-band { padding: 1.6rem 1.3rem; }
+    }
   </style>
-<script type="application/ld+json">
+  <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -110,14 +195,8 @@
   ]
 }
 </script>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
 </head>
-
 <body>
-
 <header class="site-header" id="site-header">
   <nav class="navbar container">
     <a href="index.html" class="logo">
@@ -132,80 +211,83 @@
       <li><a href="estimation.html" class="nav-link nav-cta">Estimation gratuite</a></li>
     </ul>
   </nav>
-</header><main>
-  <article class="article">
-    <h1>Entretenir un étang de pêche : curage, faucardage et berges</h1>
-    <p class="lead">Un étang de pêche bien entretenu reste profond, oxygéné et accessible. L'envasement, la végétation qui envahit les abords et les berges qui s'effondrent sont les problèmes les plus courants. Voici comment les traiter, et quand.</p>
+</header>
 
-    <h2>Les signes qu'un étang de pêche a besoin d'entretien</h2>
-    <p>Certains signes ne trompent pas : l'eau devient trouble, la profondeur diminue d'année en année, les roseaux et les plantes envahissent les abords, et des berges s'effondrent ou s'érodent.</p>
-    <figure class="article-photo"><img src="assets/img/problemes/prob-envase.jpg" alt="Étang envasé qui doit être entretenu" loading="lazy" /><figcaption>Un étang envasé perd peu à peu de sa profondeur utile.</figcaption></figure>
+<main>
+<header class="pg-hero"><div class="pg-hero-inner">
+      <nav class="pg-crumbs"><a href="index.html">Accueil</a> › Étang de pêche</nav>
+      <span class="pg-kicker">Entretien de plan d'eau</span>
+      <h1>Entretenir un étang de pêche sans le déranger</h1>
+      <p class="pg-lead">Envasement, végétation et berges qui s'effondrent : un étang de pêche bien entretenu reste profond, oxygéné et accessible. Voici comment agir, et quand.</p>
+      <div class="pg-cta-row"><a class="pg-btn pg-btn-main" href="estimation.html">Estimer mon chantier</a><a class="pg-btn pg-btn-ghost" href="curage-par-aspiration.html">Curage par aspiration</a></div>
+    </div></header>
 
-    <h2>Pourquoi l'envasement gêne la pêche</h2>
-    <p>Moins d'eau au fond signifie une eau qui se réchauffe plus vite en été, un oxygène plus rare, et des zones de pêche qui se comblent. La vase accumulée favorise aussi la prolifération de végétaux, qui gagnent peu à peu la surface.</p>
+<section class="pg-section" style="margin-top:0"><div class="pg-facts">
+  <div class="pg-fact"><b>Sans mise à sec</b><span>Le plan d'eau reste en eau</span></div>
+  <div class="pg-fact"><b>Poisson préservé</b><span>Méthode et calendrier adaptés</span></div>
+  <div class="pg-fact"><b>Diagnostic d'abord</b><span>Pour planifier au bon moment</span></div>
+</div></section>
 
-    <h2>Les interventions possibles</h2>
-    <ul>
-      <li><strong>Le curage par aspiration :</strong> il retire la vase du fond sans mise à sec. <a href="curage-par-aspiration.html">Découvrez la méthode</a>.</li>
-      <li><strong>Le faucardage :</strong> il coupe la végétation aquatique pour dégager les abords et la surface.</li>
-      <li><strong>Le broyage de roseaux et les défenses de berges :</strong> ils protègent les rives contre l'érosion, par enrochement ou génie végétal selon le cas.</li>
-      <li><strong>La bathymétrie :</strong> elle mesure la profondeur et l'épaisseur de vase avant travaux, pour un devis précis.</li>
-    </ul>
-    <figure class="article-photo"><img src="assets/img/fauchage-de-roseaux-avec-exportation.jpg" alt="Fauchage de roseaux avec exportation des végétaux" loading="lazy" /><figcaption>Le faucardage dégage les abords et la surface du plan d'eau.</figcaption></figure>
+<section class="pg-section"><div class="pg-split">
+  <div><span class="pg-kicker-dark">Les signaux</span><h2>Quand un étang de pêche a besoin d'entretien</h2>
+    <p>L'eau devient trouble, la profondeur diminue d'année en année, les roseaux envahissent les abords, et des berges s'effondrent.</p>
+    <p>Un étang envasé perd peu à peu sa profondeur utile, et avec elle, son attrait pour la pêche.</p></div>
+  <img src="assets/img/problemes/prob-envase.jpg" alt="Étang envasé qui doit être entretenu" loading="lazy" />
+</div></section>
 
-    <h2>Un chantier sans vider l'étang</h2>
-    <p>Avec le curage par aspiration, l'eau reste en place pendant toute l'intervention. Le poisson n'a donc pas à être déplacé dans la plupart des cas. La matière extraite est ensuite stockée ou évacuée : <a href="boues-de-curage.html">que deviennent les boues de curage ?</a></p>
+<section class="pg-section"><span class="pg-kicker-dark">Pourquoi agir</span><h2>L'envasement gêne la pêche</h2>
+  <div class="pg-grid pg-g4">
+    <div class="pg-card"><div class="pg-ico">🌡️</div><h3>L'eau se réchauffe</h3><p>Moins d'eau au fond : l'étang chauffe plus vite en été.</p></div>
+    <div class="pg-card"><div class="pg-ico">🫧</div><h3>L'oxygène manque</h3><p>Une eau moins profonde et plus chargée en matière organique en contient moins pour le poisson.</p></div>
+    <div class="pg-card"><div class="pg-ico">🎣</div><h3>Les zones de pêche se comblent</h3><p>Les postes et les fosses disparaissent sous la vase.</p></div>
+    <div class="pg-card"><div class="pg-ico">🌿</div><h3>La végétation gagne</h3><p>La vase favorise les végétaux, qui gagnent peu à peu la surface.</p></div>
+  </div>
+</section>
 
-    <h2>Préserver le poisson et la faune</h2>
-    <ul>
-      <li>planifier les travaux en dehors des périodes sensibles, notamment la reproduction ;</li>
-      <li>se rapprocher du gestionnaire du plan d'eau et de la fédération de pêche ;</li>
-      <li>prévoir un sauvetage de la faune si la configuration l'exige ;</li>
-      <li>adapter la méthode à chaque plan d'eau.</li>
-    </ul>
+<section class="pg-section"><span class="pg-kicker-dark">Notre programme</span><h2>Les interventions possibles</h2>
+  <div class="pg-grid pg-g4">
+    <div class="pg-card"><div class="pg-ico">💧</div><h3>Curage par aspiration</h3><p>Il retire la vase du fond sans mise à sec. <a href="curage-par-aspiration.html">Découvrir la méthode →</a></p></div>
+    <div class="pg-card"><div class="pg-ico">🌾</div><h3>Faucardage</h3><p>Il coupe la végétation aquatique pour dégager les abords et la surface.</p></div>
+    <div class="pg-card"><div class="pg-ico">🪨</div><h3>Broyage et berges</h3><p>Broyage de roseaux et défenses de berges, par enrochement ou génie végétal selon le cas.</p></div>
+    <div class="pg-card"><div class="pg-ico">📏</div><h3>Bathymétrie</h3><p>Mesure de la profondeur et de l'épaisseur de vase avant travaux, pour un devis précis.</p></div>
+  </div>
+</section>
 
-    <h2>Les étapes d'un chantier</h2>
-    <ul>
-      <li><strong>1. Diagnostic :</strong> bathymétrie et visite du plan d'eau, accès, volume de vase à extraire.</li>
-      <li><strong>2. Devis :</strong> une estimation en ligne d'abord, puis un devis précis après visite.</li>
-      <li><strong>3. Préparation :</strong> accès des engins, zone de stockage ou d'évacuation, calendrier.</li>
-      <li><strong>4. Intervention :</strong> curage par aspiration, faucardage et travaux de berges selon le programme.</li>
-      <li><strong>5. Gestion de la matière :</strong> stockage en bassin ou en géotubes, épandage ou évacuation.</li>
-      <li><strong>6. Suivi :</strong> nouvelle mesure de profondeur pour planifier l'entretien suivant.</li>
-    </ul>
+<section class="pg-section"><div class="pg-split">
+  <img src="assets/img/fauchage-de-roseaux-avec-exportation.jpg" alt="Fauchage de roseaux avec exportation des végétaux" loading="lazy" />
+  <div><span class="pg-kicker-dark">Sans vider l'étang</span><h2>Un chantier qui ne demande pas de vidange</h2>
+    <p>Avec le curage par aspiration, l'eau reste en place pendant toute l'intervention. Dans la plupart des cas, le poisson n'a donc pas à être déplacé.</p>
+    <p>La matière extraite est ensuite stockée ou évacuée : <a href="boues-de-curage.html" style="color:#15803d;font-weight:700;">que deviennent les boues de curage ?</a></p></div>
+</div></section>
 
-    <h2>Combien coûte l'entretien d'un étang de pêche ?</h2>
-    <p>Le coût dépend de l'épaisseur de vase, de l'accès, de la destination de la matière et des travaux de berges éventuels. <a href="prix-curage-etang.html">Découvrez ce qui fait varier le prix</a>, ou <a href="estimation.html">estimez votre chantier en ligne</a>.</p>
+<section class="pg-section"><span class="pg-kicker-dark">Respecter le vivant</span><h2>Préserver le poisson et la faune</h2>
+  <ul class="pg-checks">
+    <li>Planifier les travaux hors des périodes sensibles, notamment la reproduction</li>
+    <li>Se rapprocher du gestionnaire et de la fédération de pêche</li>
+    <li>Prévoir un sauvetage de la faune si la configuration l'exige</li>
+    <li>Adapter la méthode à chaque plan d'eau</li>
+  </ul>
+</section>
 
-    <h2>Questions fréquentes</h2>
-    <h3>Faut-il vider l'étang de pêche pour le curer ?</h3>
-    <p>Non avec le curage par aspiration, qui s'effectue sans mise à sec. Le plan d'eau reste en eau pendant toute l'intervention.</p>
-    <h3>Le curage nuit-il aux poissons ?</h3>
-    <p>L'impact dépend de la méthode et de la période choisies. Un sauvetage de la faune peut être prévu selon la configuration du plan d'eau.</p>
-    <h3>À quelle fréquence faut-il curer un étang de pêche ?</h3>
-    <p>Cela dépend de la vitesse d'envasement. Un diagnostic (bathymétrie) mesure l'épaisseur de vase et permet de planifier la prochaine intervention.</p>
-    <h3>Faut-il une autorisation pour entretenir un étang de pêche ?</h3>
-    <p>Cela dépend du projet et du milieu. Renseignez-vous auprès de la mairie, de la DDT et de la fédération de pêche ; nous vous orientons avant le chantier.</p>
-    <h3>Que deviennent les boues sorties de l'étang ?</h3>
-    <p>Elles peuvent être stockées en bassin ou en tubes géotextiles sur une parcelle proche, épandues sous conditions, ou évacuées vers une filière agréée. Notre page dédiée détaille ces solutions.</p>
-    <div class="cta-box">
-      <p><strong>Votre étang de pêche à entretenir ?</strong> Estimez votre chantier en ligne : vous obtenez une fourchette indicative en quelques minutes. Un devis précis suit une visite sur place.</p>
-      <a href="estimation.html" class="btn btn-primary">Estimer mon chantier →</a>
-      <a href="prix-curage-etang.html" class="btn btn-outline">Combien coûte un curage d'étang ?</a>
-    </div>
-    <div class="related">
-      <h2>Pour aller plus loin</h2>
-      <div class="related-links">
-        <a href="curage-par-aspiration.html">Curage par aspiration</a>
-        <a href="boues-de-curage.html">Que faire des boues de curage ?</a>
-        <a href="services.html">Tous nos services</a>
-        <a href="chantiers.html">Nos réalisations</a>
-        <a href="conseils.html">Conseils d'entretien</a>
-        <a href="index.html">Accueil</a>
-      </div>
-    </div>
-    <p class="note" style="margin-top:1.4rem;">Dernière mise à jour : décembre 2026.</p>
-  </article>
+<section class="pg-section"><span class="pg-kicker-dark">De A à Z</span><h2>Les étapes d'un chantier</h2>
+  <ol class="pg-steps">
+    <li><div><h3>Diagnostic</h3><p>Bathymétrie et visite du plan d'eau : accès, volume de vase à extraire.</p></div></li>
+    <li><div><h3>Devis</h3><p>Une estimation en ligne d'abord, puis un devis précis après visite.</p></div></li>
+    <li><div><h3>Préparation</h3><p>Accès des engins, zone de stockage ou d'évacuation, calendrier.</p></div></li>
+    <li><div><h3>Intervention</h3><p>Curage par aspiration, faucardage et travaux de berges selon le programme.</p></div></li>
+    <li><div><h3>Gestion de la matière</h3><p>Stockage en bassin ou en géotubes, épandage ou évacuation.</p></div></li>
+    <li><div><h3>Suivi</h3><p>Une nouvelle mesure de profondeur pour planifier le prochain entretien.</p></div></li>
+  </ol>
+</section>
+
+<section class="pg-section"><span class="pg-kicker-dark">Le budget</span><h2>Combien coûte l'entretien ?</h2>
+  <p class="pg-intro">Le coût dépend de l'épaisseur de vase, de l'accès, de la destination de la matière et des travaux de berges éventuels. Notre outil donne une fourchette indicative, et le devis suit la visite.</p>
+  <div class="pg-cta-row" style="margin-top:1.2rem;"><a class="pg-btn pg-btn-dark" href="estimation.html">Estimer mon chantier →</a><a class="pg-btn" style="border:1.5px solid #14532d;color:#14532d;" href="prix-curage-etang.html">Ce qui fait varier le prix</a></div>
+</section>
+
+<div class="pg-wrap"><section class="pg-band"><div><h2>Votre étang de pêche à entretenir ?</h2><p>Estimez votre chantier en ligne, ou demandez un diagnostic : nous vous répondons.</p></div><div class="pg-cta-row"><a class="pg-btn pg-btn-main" href="estimation.html">Estimer mon chantier →</a><a class="pg-btn pg-btn-ghost" href="curage-par-aspiration.html">Notre méthode</a></div></section></div>
+<div class="pg-related"><h2>Pour aller plus loin</h2><div class="pg-chips"><a href="curage-par-aspiration.html">Curage par aspiration</a><a href="boues-de-curage.html">Que faire des boues de curage ?</a><a href="prix-curage-etang.html">Prix du curage d'étang</a><a href="services.html">Tous nos services</a><a href="chantiers.html">Nos réalisations</a><a href="conseils.html">Conseils d'entretien</a></div></div>
+<p class="pg-note">Dernière mise à jour : décembre 2026. Les montants de l'outil d'estimation sont indicatifs ; le devis suit une visite sur place.</p>
 </main>
 
   <footer class="site-footer">
@@ -266,26 +348,6 @@
     </div>
   </div>
 </footer>
-
-<div class="fab-group">
-  <a href="estimation.html" class="fab-cta" aria-label="Demander une estimation gratuite">
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-    <span class="fab-long">Estimer mes travaux</span><span class="fab-short">Estimation</span>
-  </a>
-  <a href="tel:+33632441117" class="fab-phone" aria-label="Appeler Vandaele">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
-    <span>06 32 44 11 17</span>
-  </a>
-</div>
-<div id="cookie-banner" role="dialog" aria-label="Gestion des cookies">
-  <p>Ce site utilise des cookies pour améliorer votre expérience. Aucune donnée n'est transmise à des tiers. <a href="mentions-legales.html">En savoir plus</a>.</p>
-  <div class="cookie-actions">
-    <button id="cookie-refuse">Refuser</button>
-    <button id="cookie-accept">Accepter</button>
-  </div>
-</div>
-<script src="js/main.js"></script>
-<script src="js/stats.js?v=2" defer></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
-

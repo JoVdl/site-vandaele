@@ -24,25 +24,110 @@
   <meta name="twitter:description" content="Que faire des boues de curage après un curage d'étang ? Stockage en bassin ou en tubes géotextiles, épandage agricole sous conditions, évacuation. Les solutions expliquées." />
   <meta name="twitter:image" content="https://www.curagevandaele.fr/assets/og-image.jpg" />
 
-    <style>
-    .article { max-width: 780px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; color: var(--gray-700); line-height: 1.7; }
-    .article h1 { font-family: 'Sora', sans-serif; font-size: clamp(1.7rem, 4vw, 2.3rem); color: var(--green-800); line-height: 1.2; margin-bottom: .8rem; }
-    .article .lead { font-size: 1.08rem; color: var(--gray-700); margin-bottom: 1.6rem; }
-    .article h2 { font-family: 'Sora', sans-serif; font-size: 1.25rem; color: var(--green-800); margin: 2rem 0 .6rem; }
-    .article h3 { font-size: 1rem; color: var(--green-800); margin: 1.1rem 0 .3rem; }
-    .article ul { margin: .4rem 0 .9rem 1.2rem; }
-    .article li { margin-bottom: .35rem; }
-    .article .cta-box { background: var(--green-50, #f0fdf4); border: 1px solid var(--green-200, #bbf7d0); border-radius: 12px; padding: 1.1rem 1.2rem; margin: 2rem 0 0; }
-    .article .cta-box p { margin: 0 0 .7rem; }
-    .article .note { font-size: .85rem; color: var(--gray-500); }
-      .related { margin-top: 2rem; }
-    .related h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
-    .related-links { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .related-links a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .45rem .85rem; border-radius: 999px; text-decoration: none; font-size: .88rem; font-weight: 600; }
-    .related-links a:hover { background: #f0fdf4; }
-    .article .cta-box .btn + .btn { margin-left: .5rem; }
+    <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Pages de contenu : mise en forme ── */
+    .pg-hero { position: relative; overflow: hidden; color: #fff; padding: 8.5rem 1.25rem 5.5rem;
+      background: radial-gradient(1200px 500px at 85% -10%, rgba(86,181,122,.35), transparent 60%), linear-gradient(135deg, #0b2e1b 0%, #14532d 55%, #1f7a44 100%); }
+    .pg-hero::after { content: ''; position: absolute; right: -120px; bottom: -160px; width: 420px; height: 420px; border-radius: 50%;
+      background: rgba(255,255,255,.05); }
+    .pg-hero-inner { position: relative; max-width: 1080px; margin: 0 auto; }
+    .pg-crumbs { font-size: .8rem; color: rgba(255,255,255,.7); margin-bottom: 1rem; }
+    .pg-crumbs a { color: rgba(255,255,255,.85); text-decoration: none; }
+    .pg-kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      background: rgba(255,255,255,.12); color: #bff0cf; padding: .38rem .85rem; border-radius: 999px; }
+    .pg-hero h1 { font-family: 'Sora', sans-serif; font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.12; margin: 1rem 0 .9rem; max-width: 20ch; color: #fff; }
+    .pg-lead { font-size: 1.1rem; line-height: 1.7; color: rgba(255,255,255,.88); max-width: 60ch; margin: 0; }
+    .pg-cta-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.7rem; }
+    .pg-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .85rem 1.35rem; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: .95rem; transition: transform .15s, box-shadow .15s; }
+    .pg-btn:hover { transform: translateY(-2px); }
+    .pg-btn-main { background: #56B57A; color: #052e16; box-shadow: 0 8px 22px rgba(86,181,122,.35); }
+    .pg-btn-ghost { border: 1.5px solid rgba(255,255,255,.55); color: #fff; }
+    .pg-btn-dark { background: #14532d; color: #fff; }
+    .pg-wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+    .pg-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: -2.8rem; position: relative; }
+    .pg-fact { background: #fff; border-radius: 18px; padding: 1.2rem 1.3rem; box-shadow: 0 16px 40px rgba(11,46,27,.14); border: 1px solid #e8f5ec; }
+    .pg-fact b { display: block; font-family: 'Sora', sans-serif; font-size: 1.35rem; color: #14532d; }
+    .pg-fact span { font-size: .85rem; color: #4b5563; }
+    .pg-section { margin: 3.4rem auto 0; max-width: 1080px; padding: 0 1.25rem; }
+    .pg-section > h2 { font-family: 'Sora', sans-serif; font-size: 1.65rem; color: #133d22; margin: 0 0 .5rem; }
+    .pg-section > .pg-intro { color: #374151; line-height: 1.75; max-width: 68ch; margin: 0; }
+    .pg-kicker-dark { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #15803d; margin-bottom: .4rem; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+    .pg-grid.pg-g4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 980px) { .pg-grid.pg-g4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .pg-grid.pg-g4 { grid-template-columns: 1fr; } }
+    .pg-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 1.3rem 1.3rem 1.2rem; transition: transform .2s, box-shadow .2s, border-color .2s; }
+    .pg-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.08); border-color: #bbf7d0; }
+    .pg-ico { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #dcfce7, #bbf7d0); display: grid; place-items: center; font-size: 1.35rem; margin-bottom: .85rem; }
+    .pg-card h3 { font-family: 'Sora', sans-serif; font-size: 1.02rem; color: #133d22; margin: 0 0 .4rem; }
+    .pg-card p { margin: 0; color: #4b5563; font-size: .93rem; line-height: 1.6; }
+    .pg-card a { color: #15803d; font-weight: 700; text-decoration: none; }
+    .pg-card a:hover { text-decoration: underline; }
+    .pg-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2rem; align-items: center; margin-top: 1.4rem; }
+    .pg-split img { width: 100%; height: 100%; min-height: 280px; object-fit: cover; border-radius: 22px; box-shadow: 0 18px 44px rgba(0,0,0,.14); }
+    .pg-split p { color: #374151; line-height: 1.75; }
+    .pg-steps { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .9rem; counter-reset: st; }
+    .pg-steps li { counter-increment: st; display: grid; grid-template-columns: 52px 1fr; gap: 1rem; align-items: start; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1rem 1.1rem; }
+    .pg-steps li::before { content: counter(st); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #56B57A, #14532d); color: #fff; font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.05rem; }
+    .pg-steps h3 { font-size: 1rem; color: #133d22; margin: .15rem 0 .25rem; }
+    .pg-steps p { margin: 0; color: #4b5563; font-size: .93rem; line-height: 1.6; }
+    .pg-callout { display: flex; gap: 1rem; align-items: flex-start; background: linear-gradient(90deg, #ecfdf3, #f7fee7); border: 1px solid #bbf7d0; border-left: 6px solid #16a34a; border-radius: 16px; padding: 1.2rem 1.4rem; margin-top: 1.6rem; }
+    .pg-callout .pg-ico { flex-shrink: 0; margin: 0; }
+    .pg-callout p { margin: 0; color: #1f2937; line-height: 1.65; }
+    .pg-callout strong { color: #14532d; }
+    .pg-checks { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .6rem; }
+    .pg-checks li { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: .75rem .95rem .75rem 2.5rem; position: relative; color: #374151; font-size: .95rem; line-height: 1.5; }
+    .pg-checks li::before { content: '✓'; position: absolute; left: .9rem; top: .7rem; width: 20px; height: 20px; border-radius: 50%; background: #16a34a; color: #fff; font-size: .75rem; font-weight: 800; display: grid; place-items: center; }
+    .pg-figure { margin: 1.6rem 0 0; }
+    .pg-figure img { width: 100%; border-radius: 20px; display: block; box-shadow: 0 16px 40px rgba(0,0,0,.12); max-height: 460px; object-fit: cover; }
+    .pg-figure figcaption { font-size: .82rem; color: #6b7280; margin-top: .55rem; }
+    .pg-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+    .pg-option { border-radius: 20px; padding: 1.4rem; color: #fff; position: relative; overflow: hidden; }
+    .pg-option h3 { font-family: 'Sora', sans-serif; font-size: 1.1rem; margin: .4rem 0 .5rem; color: #fff; }
+    .pg-option p { margin: 0; font-size: .93rem; line-height: 1.6; color: rgba(255,255,255,.92); }
+    .pg-option .pg-tag { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: rgba(255,255,255,.2); padding: .25rem .6rem; border-radius: 999px; display: inline-block; }
+    .pg-opt-1 { background: linear-gradient(135deg, #15803d, #0b3d22); }
+    .pg-opt-2 { background: linear-gradient(135deg, #b45309, #7c2d12); }
+    .pg-opt-3 { background: linear-gradient(135deg, #1e3a8a, #0f172a); }
+    .pg-faq { margin-top: 1.2rem; }
+    .pg-faq details { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: .95rem 1.15rem; margin-bottom: .6rem; }
+    .pg-faq details[open] { border-color: #86efac; box-shadow: 0 8px 22px rgba(22,163,74,.08); }
+    .pg-faq summary { cursor: pointer; font-weight: 700; color: #133d22; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .pg-faq summary::-webkit-details-marker { display: none; }
+    .pg-faq summary::after { content: '+'; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #dcfce7; color: #15803d; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; }
+    .pg-faq details[open] summary::after { content: '–'; }
+    .pg-faq details p { margin: .7rem 0 0; color: #4b5563; line-height: 1.7; }
+    .pg-band { max-width: 1080px; margin: 3.6rem auto 0; padding: 2.2rem 2rem; border-radius: 24px; color: #fff;
+      background: radial-gradient(700px 300px at 100% 0%, rgba(86,181,122,.45), transparent 60%), linear-gradient(135deg, #0b2e1b, #14532d); display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; justify-content: space-between; }
+    .pg-band h2 { font-family: 'Sora', sans-serif; font-size: 1.5rem; color: #fff; margin: 0 0 .35rem; }
+    .pg-band p { margin: 0; color: rgba(255,255,255,.86); max-width: 52ch; line-height: 1.6; }
+    .pg-band .pg-cta-row { margin-top: 0; }
+    .pg-related { max-width: 1080px; margin: 2.6rem auto 0; padding: 0 1.25rem; }
+    .pg-related h2 { font-family: 'Sora', sans-serif; font-size: 1.1rem; color: #133d22; margin: 0 0 .7rem; }
+    .pg-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pg-chips a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .5rem .95rem; border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .pg-chips a:hover { background: #f0fdf4; }
+    .pg-note { max-width: 1080px; margin: 1.6rem auto 0; padding: 0 1.25rem; font-size: .8rem; color: #9ca3af; }
+    @media (max-width: 760px) {
+      .pg-hero { padding-top: 7.2rem; padding-bottom: 4.5rem; }
+      .pg-facts { grid-template-columns: 1fr; margin-top: -2rem; }
+      .pg-split { grid-template-columns: 1fr; }
+      .pg-band { padding: 1.6rem 1.3rem; }
+    }
   </style>
-<script type="application/ld+json">
+  <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -102,14 +187,8 @@
   ]
 }
 </script>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
 </head>
-
 <body>
-
 <header class="site-header" id="site-header">
   <nav class="navbar container">
     <a href="index.html" class="logo">
@@ -124,85 +203,74 @@
       <li><a href="estimation.html" class="nav-link nav-cta">Estimation gratuite</a></li>
     </ul>
   </nav>
-</header><main>
-  <main>
-  <article class="article">
-    <h1>Que faire des boues de curage après un curage d'étang ?</h1>
-    <p class="lead">Une fois la matière extraite du fond, il faut décider où elle va. Stockage sur place, épandage agricole ou évacuation : le choix dépend de la place disponible, de la composition de la matière et des autorisations. Voici les trois solutions, et ce qu'elles impliquent.</p>
+</header>
 
-    <h2>Ce que sont les boues de curage</h2>
-    <p>Les boues de curage sont la matière extraite du fond du plan d'eau : un mélange d'eau, de sédiments fins et de matière organique. Pompées, elles sont très liquides. Laissées au repos, elles se tassent et perdent une grande partie de leur eau. C'est ce qui permet de réduire fortement leur volume avant de les gérer.</p>
-    <figure class="article-photo"><img src="assets/img/essorage-des-boues.jpg" alt="Tubes géotextiles de décantation des boues de curage" loading="lazy" /><figcaption>Tubes géotextiles de décantation des boues de curage.</figcaption></figure>
+<main>
+<header class="pg-hero"><div class="pg-hero-inner">
+      <nav class="pg-crumbs"><a href="index.html">Accueil</a> › Boues de curage</nav>
+      <span class="pg-kicker">Après le curage</span>
+      <h1>Que faire des boues de curage ?</h1>
+      <p class="pg-lead">Une fois la matière extraite du fond, il faut décider où elle va : stockage sur place, épandage agricole ou évacuation. Voici les trois voies, et comment choisir.</p>
+      <div class="pg-cta-row"><a class="pg-btn pg-btn-main" href="estimation.html">Estimer le stockage de mon chantier</a><a class="pg-btn pg-btn-ghost" href="prix-curage-etang.html">Combien coûte un curage ?</a></div>
+    </div></header>
 
-    <h2>Les trois destinations possibles</h2>
-    <ul>
-      <li><strong>Le stockage sur un terrain :</strong> décantation en bassin ou en tubes géotextiles, sur une parcelle proche.</li>
-      <li><strong>L'épandage agricole :</strong> valorisation comme amendement sur des parcelles voisines, sous conditions.</li>
-      <li><strong>L'évacuation :</strong> transport vers une filière de traitement agréée, quand il n'y a pas de place ni d'accord pour épandre.</li>
-    </ul>
+<section class="pg-section" style="margin-top:0"><div class="pg-facts">
+  <div class="pg-fact"><b>3 destinations</b><span>Stockage, épandage ou évacuation</span></div>
+  <div class="pg-fact"><b>≈ 70 %</b><span>de volume en moins après séchage, selon les conditions</span></div>
+  <div class="pg-fact"><b>Plusieurs semaines</b><span>pour que la matière sèche</span></div>
+</div></section>
 
-    <h2>Le stockage sur place</h2>
-    <p>C'est souvent la solution la plus économique quand une parcelle proche est disponible. Deux procédés sont possibles.</p>
-    <h3>Le bassin de décantation</h3>
-    <p>Un bassin est creusé à la pelle sur la parcelle. La matière s'y dépose, l'eau se clarifie et repart dans le plan d'eau. Le bassin doit être proche de l'étang et accessible aux engins. Son creusement entre dans le devis.</p>
-    <h3>Les tubes géotextiles</h3>
-    <p>Quand la place manque, des tubes en géotextile retiennent la matière et laissent passer l'eau filtrée. Ils occupent moins de place et se posent directement sur la parcelle. Ce procédé a un coût propre, qui dépend du volume à traiter.</p>
-    <figure class="article-photo"><img src="assets/img/geotube-schema.png" alt="Schéma d'un tube géotextile de décantation" loading="lazy" /><figcaption>Principe d'un tube géotextile : la matière reste à l'intérieur, l'eau filtrée ressort par la membrane.</figcaption></figure>
-    <p>Dans les deux cas, l'eau clarifiée est renvoyée dans le plan d'eau, et le volume de matière diminue au fil du séchage, de l'ordre de 70 % selon les conditions.</p>
+<section class="pg-section"><div class="pg-split">
+  <div><span class="pg-kicker-dark">Comprendre la matière</span><h2>Qu'est-ce que les boues de curage ?</h2>
+    <p>C'est la matière extraite du fond du plan d'eau : un mélange d'eau, de sédiments fins et de matière organique. Pompées, elles sont très liquides.</p>
+    <p>Laissées au repos, elles se tassent et perdent une grande partie de leur eau. C'est ce qui permet de réduire fortement leur volume avant de les gérer.</p></div>
+  <img src="assets/img/essorage-des-boues.jpg" alt="Tubes géotextiles de décantation des boues de curage" loading="lazy" />
+</div></section>
 
-    <h2>L'épandage agricole : possible, sous conditions</h2>
-    <p>Une fois séchée, la matière est riche en matière organique et peut être valorisée comme amendement sur des parcelles voisines. Elle ne peut pas être épandue sans précautions :</p>
-    <ul>
-      <li>une analyse de la composition de la matière est nécessaire ;</li>
-      <li>l'accord du propriétaire ou de l'exploitant de la parcelle est requis ;</li>
-      <li>les règles d'épandage doivent être respectées (distances aux cours d'eau, périodes, quantités) ;</li>
-      <li>les autorisations administratives dépendent du projet.</li>
-    </ul>
-    <p>Les résultats des analyses déterminent si l'épandage est possible, et sur quelles parcelles.</p>
+<section class="pg-section"><span class="pg-kicker-dark">Trois issues possibles</span><h2>Où vont les boues ?</h2>
+  <p class="pg-intro">Le bon choix dépend de la place disponible, de la composition de la matière et des autorisations.</p>
+  <div class="pg-compare">
+    <div class="pg-option pg-opt-1"><span class="pg-tag">Le plus souvent</span><h3>Stockage sur un terrain</h3><p>Décantation en bassin ou en tubes géotextiles, sur une parcelle proche. Souvent la solution la plus économique.</p></div>
+    <div class="pg-option pg-opt-2"><span class="pg-tag">Sous conditions</span><h3>Épandage agricole</h3><p>Valorisation comme amendement sur des parcelles voisines, après analyses et accord de l'exploitant.</p></div>
+    <div class="pg-option pg-opt-3"><span class="pg-tag">Sans place sur site</span><h3>Évacuation</h3><p>Transport vers une filière de traitement agréée. Simple à mettre en œuvre, mais souvent le poste le plus coûteux.</p></div>
+  </div>
+</section>
 
-    <h2>L'évacuation vers une filière agréée</h2>
-    <p>Quand il n'y a pas de place sur place, ni d'accord pour épandre, la matière est transportée vers une filière de traitement agréée. Le coût dépend du volume, de la distance et des frais de dépôt. C'est la solution la plus simple à mettre en œuvre, mais souvent la plus coûteuse.</p>
+<section class="pg-section"><span class="pg-kicker-dark">Le stockage sur place</span><h2>Bassin ou tubes géotextiles ?</h2>
+  <div class="pg-grid">
+    <div class="pg-card"><div class="pg-ico">🕳️</div><h3>Le bassin de décantation</h3><p>Creusé à la pelle sur la parcelle. La matière s'y dépose, l'eau se clarifie et repart dans le plan d'eau. Le bassin doit être proche et accessible aux engins.</p></div>
+    <div class="pg-card"><div class="pg-ico">🧵</div><h3>Les tubes géotextiles</h3><p>Quand la place manque : la matière reste dans le tube, l'eau filtrée ressort par la membrane. Ils se posent directement sur la parcelle.</p></div>
+  </div>
+  <figure class="pg-figure"><img src="assets/img/geotube-schema.png" alt="Schéma d'un tube géotextile de décantation" loading="lazy" style="max-height:340px;object-fit:contain;background:#fff;padding:1rem;" /><figcaption>Principe d'un tube géotextile : la matière reste à l'intérieur, l'eau filtrée ressort par la membrane.</figcaption></figure>
+</section>
 
-    <h2>Comment choisir</h2>
-    <ul>
-      <li><strong>Une parcelle proche et disponible :</strong> stockage en bassin de décantation.</li>
-      <li><strong>Peu de place :</strong> tubes géotextiles.</li>
-      <li><strong>Un terrain voisin et des analyses favorables :</strong> épandage agricole.</li>
-      <li><strong>Pas de place et pas d'accord :</strong> évacuation.</li>
-    </ul>
+<section class="pg-section"><span class="pg-kicker-dark">À vérifier avant</span><h2>L'épandage, sous conditions</h2>
+  <p class="pg-intro">Une fois séchée, la matière est riche en matière organique et peut servir d'amendement. Mais elle ne se répand pas sans précautions.</p>
+  <ul class="pg-checks">
+    <li>Une analyse de la composition est nécessaire</li>
+    <li>L'accord du propriétaire ou de l'exploitant est requis</li>
+    <li>Les règles d'épandage doivent être respectées</li>
+    <li>Les autorisations dépendent du projet</li>
+  </ul>
+  <div class="pg-callout"><div class="pg-ico">🔬</div><p><strong>Les résultats des analyses décident</strong> de l'épandage possible, et sur quelles parcelles.</p></div>
+</section>
 
-    <h2>Ce que cela change dans le devis</h2>
-    <p>La destination de la matière est l'un des postes qui font le plus varier le prix : création d'un bassin, tubes géotextiles, transport et dépôt. Notre outil d'estimation permet de comparer les options. Pour le coût global d'un curage, consultez notre page dédiée.</p>
-    <p><a href="estimation.html" class="btn btn-primary">Estimer le stockage de mon chantier →</a> <a href="prix-curage-etang.html" class="btn btn-outline">Combien coûte un curage d'étang ?</a></p>
+<section class="pg-section"><span class="pg-kicker-dark">Choisir sans se tromper</span><h2>Quelle solution pour votre chantier ?</h2>
+  <ol class="pg-steps">
+    <li><div><h3>Une parcelle proche et disponible</h3><p>Stockage en bassin de décantation : la solution la plus économique.</p></div></li>
+    <li><div><h3>Peu de place</h3><p>Tubes géotextiles, qui occupent moins d'espace.</p></div></li>
+    <li><div><h3>Un terrain voisin et des analyses favorables</h3><p>Épandage agricole, sous conditions.</p></div></li>
+    <li><div><h3>Ni place, ni accord</h3><p>Évacuation vers une filière agréée.</p></div></li>
+  </ol>
+</section>
 
-    <h2>Questions fréquentes</h2>
-    <h3>Les boues de curage peuvent-elles être épandues ?</h3>
-    <p>Oui, sous conditions : une analyse de la composition, l'accord du propriétaire ou de l'exploitant de la parcelle, le respect des règles d'épandage et les autorisations administratives. Les résultats des analyses décident de la suite.</p>
-    <h3>Combien de temps faut-il pour sécher les boues de curage ?</h3>
-    <p>Plusieurs semaines, selon le climat, l'épaisseur des dépôts et le procédé choisi. Le volume diminue fortement pendant ce séchage.</p>
-    <h3>Quelle surface faut-il pour stocker les boues de curage ?</h3>
-    <p>Repère indicatif : environ 1,5 m² de stockage par m³ de matière en place. Ce repère est à affiner selon la méthode choisie.</p>
-    <h3>Faut-il une autorisation pour stocker les boues sur un terrain ?</h3>
-    <p>Cela dépend du projet et du milieu concerné. Renseignez-vous auprès de la mairie ou de la DDT ; nous vous orientons avant le chantier.</p>
-    <div class="cta-box">
-      <p><strong>Un chantier à chiffrer ?</strong> Notre outil d'estimation vous donne une fourchette indicative, avec le stockage ou l'évacuation de la matière. Un devis précis suit une visite sur place.</p>
-      <a href="estimation.html" class="btn btn-primary">Estimer mon chantier →</a>
-      <a href="curage-par-aspiration.html" class="btn btn-outline">Notre curage par aspiration</a>
-    </div>
-    <div class="related">
-      <h2>Pour aller plus loin</h2>
-      <div class="related-links">
-        <a href="curage-par-aspiration.html">Curage par aspiration</a>
-        <a href="prix-curage-etang.html">Prix du curage d'étang</a>
-        <a href="etang-de-peche.html">Étang de pêche</a>
-        <a href="services.html">Tous nos services</a>
-        <a href="chantiers.html">Nos réalisations</a>
-        <a href="conseils.html">Conseils d'entretien</a>
-        <a href="index.html">Accueil</a>
-      </div>
-    </div>
-    <p class="note" style="margin-top:1.4rem;">Dernière mise à jour : décembre 2026.</p>
-  </article>
+<section class="pg-section"><span class="pg-kicker-dark">Dans votre devis</span><h2>Ce que la destination change au prix</h2>
+  <p class="pg-intro">Création de bassin, tubes géotextiles, transport et dépôt : c'est souvent le poste qui fait le plus varier le montant. Notre outil permet de comparer les options avant de vous engager.</p>
+</section>
+
+<div class="pg-wrap"><section class="pg-band"><div><h2>Estimez le stockage de votre chantier</h2><p>L'outil compare les options et donne une fourchette indicative.</p></div><div class="pg-cta-row"><a class="pg-btn pg-btn-main" href="estimation.html">Estimer mon chantier →</a><a class="pg-btn pg-btn-ghost" href="curage-par-aspiration.html">Notre méthode</a></div></section></div>
+<div class="pg-related"><h2>Pour aller plus loin</h2><div class="pg-chips"><a href="curage-par-aspiration.html">Curage par aspiration</a><a href="prix-curage-etang.html">Prix du curage d'étang</a><a href="etang-de-peche.html">Étang de pêche</a><a href="services.html">Tous nos services</a><a href="chantiers.html">Nos réalisations</a><a href="conseils.html">Conseils d'entretien</a></div></div>
+<p class="pg-note">Dernière mise à jour : décembre 2026. Les montants de l'outil d'estimation sont indicatifs ; le devis suit une visite sur place.</p>
 </main>
 
   <footer class="site-footer">
@@ -263,26 +331,6 @@
     </div>
   </div>
 </footer>
-
-<div class="fab-group">
-  <a href="estimation.html" class="fab-cta" aria-label="Demander une estimation gratuite">
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-    <span class="fab-long">Estimer mes travaux</span><span class="fab-short">Estimation</span>
-  </a>
-  <a href="tel:+33632441117" class="fab-phone" aria-label="Appeler Vandaele">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
-    <span>06 32 44 11 17</span>
-  </a>
-</div>
-<div id="cookie-banner" role="dialog" aria-label="Gestion des cookies">
-  <p>Ce site utilise des cookies pour améliorer votre expérience. Aucune donnée n'est transmise à des tiers. <a href="mentions-legales.html">En savoir plus</a>.</p>
-  <div class="cookie-actions">
-    <button id="cookie-refuse">Refuser</button>
-    <button id="cookie-accept">Accepter</button>
-  </div>
-</div>
-<script src="js/main.js"></script>
-<script src="js/stats.js?v=2" defer></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
-
