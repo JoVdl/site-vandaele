@@ -43,8 +43,9 @@
       border: 1.5px solid #d1d5db; border-radius: 8px; background: #fff; box-sizing: border-box; width: 100%; }
     .sg-field textarea { min-height: 96px; resize: vertical; }
     .sg-field select:focus, .sg-field textarea:focus, .sg-field input:focus { outline: none; border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
-    .sg-check { display: flex; gap: .5rem; align-items: flex-start; font-size: .82rem; color: #374151; margin: .2rem 0 .9rem; line-height: 1.4; }
-    .sg-check input { margin-top: .2rem; accent-color: #16a34a; }
+    .sg-check { display: flex !important; flex-direction: row !important; gap: .55rem; align-items: flex-start; width: auto; font-size: .82rem; font-weight: 400; color: #374151; margin: .2rem 0 .9rem; line-height: 1.4; cursor: pointer; }
+    .sg-check > span { flex: 1 1 auto; min-width: 0; }
+    .sg-check input[type=checkbox] { width: 16px !important; height: 16px; min-width: 16px; padding: 0 !important; margin: .15rem 0 0; flex: 0 0 16px; accent-color: #16a34a; border: 0; }
     .sg-ctx { font-size: .74rem; color: #6b7280; background: #f9fafb; border-radius: 8px; padding: .45rem .6rem; margin-bottom: .9rem; line-height: 1.5; }
     .sg-actions { display: flex; gap: .5rem; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
     .sg-btn { font: 600 .85rem 'Inter', sans-serif; border-radius: 8px; padding: .55rem 1rem; cursor: pointer; border: 1.5px solid #d1d5db; background: #fff; color: #374151; }
@@ -179,7 +180,8 @@
       setTimeout(close, 2200);
     } catch (e) {
       console.error('[signaler]', e);
-      setStatus("Impossible d'envoyer le signalement pour le moment. Réessayez plus tard.", 'err');
+      const code = e && e.code ? ` (${e.code})` : '';
+      setStatus("Impossible d'envoyer le signalement pour le moment" + code + ". Réessayez plus tard.", 'err');
     } finally {
       send.disabled = false;
     }
