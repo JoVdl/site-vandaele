@@ -33,6 +33,72 @@ try {
 function escapeHtmlSw(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+// Demande de diagnostic simple, affichée quand l'outil est désactivé : enregistrée comme « contact » dans l'admin
+function buildDiagnosticForm(container) {
+  const inp = 'width:100%;box-sizing:border-box;padding:.6rem .75rem;border:1.5px solid #fdba74;border-radius:8px;font:inherit;font-size:.95rem;background:#fff;color:#1f2937;';
+  const lbl = 'flex:1 1 240px;display:block;font-size:.85rem;font-weight:600;color:#7c2d12;';
+  const wrap = document.createElement('div');
+  wrap.className = 'est-diag';
+  wrap.style.cssText = 'margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid #fdba74;';
+  wrap.innerHTML = `
+    <strong style="display:block;font-size:1.05rem;margin-bottom:.3rem;color:#7c2d12;">Demander un diagnostic simple</strong>
+    <p style="margin:0 0 .9rem;color:#7c2d12;font-size:.9rem;">Décrivez-nous votre projet en quelques mots : nous vous recontactons. Aucune information technique n'est nécessaire.</p>
+    <form id="est-diag-form" novalidate style="display:flex;flex-wrap:wrap;gap:.8rem .9rem;position:relative;">
+      <label style="${lbl}">Nom et prénom *<input name="nom" autocomplete="name" style="${inp};margin-top:.3rem;"></label>
+      <label style="${lbl}">Téléphone *<input name="telephone" type="tel" autocomplete="tel" style="${inp};margin-top:.3rem;"></label>
+      <label style="${lbl}">Email (facultatif)<input name="email" type="email" autocomplete="email" style="${inp};margin-top:.3rem;"></label>
+      <label style="${lbl}">Commune ou lieu du projet *<input name="adresse" placeholder="Ex : Tortefontaine (62)" style="${inp};margin-top:.3rem;"></label>
+      <label style="flex:1 1 100%;display:block;font-size:.85rem;font-weight:600;color:#7c2d12;">Type de travaux (facultatif)
+        <select name="travaux" style="${inp};margin-top:.3rem;">
+          <option value="">Je ne sais pas encore</option>
+          <option value="hydrocurage">Curage par aspiration</option>
+          <option value="curage">Curage mécanique</option>
+          <option value="faucardage">Faucardage</option>
+          <option value="broyage-roseaux">Broyage de roseaux</option>
+          <option value="berges">Défenses de berges</option>
+          <option value="broyage-forestier">Broyage forestier</option>
+        </select></label>
+      <label style="flex:1 1 100%;display:block;font-size:.85rem;font-weight:600;color:#7c2d12;">Votre message (facultatif)
+        <textarea name="message" rows="3" style="${inp};margin-top:.3rem;resize:vertical;"></textarea></label>
+      <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+      <div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;">
+        <button type="submit" id="est-diag-send" style="background:#7c2d12;color:#fff;border:0;border-radius:10px;padding:.7rem 1.3rem;font-weight:700;font-size:.95rem;cursor:pointer;">Envoyer ma demande</button>
+        <span id="est-diag-status" role="status" style="font-size:.9rem;color:#7c2d12;"></span>
+      </div>
+    </form>`;
+  container.appendChild(wrap);
+  const form = wrap.querySelector('#est-diag-form');
+  const status = wrap.querySelector('#est-diag-status');
+  const say = (msg, ok) => { status.textContent = msg; status.style.color = ok ? '#15803d' : '#b91c1c'; };
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = form;
+    if (f.website.value) { say('Merci, votre demande a bien été envoyée.', true); return; }
+    const nom = f.nom.value.trim(), tel = f.telephone.value.trim(), email = f.email.value.trim(), adr = f.adresse.value.trim();
+    if (!nom) return say('Indiquez votre nom.', false);
+    if (!tel && !email) return say('Indiquez un téléphone ou un email pour vous répondre.', false);
+    if (!adr) return say('Indiquez la commune ou le lieu du projet.', false);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("L'adresse email ne semble pas valide.", false);
+    const btn = wrap.querySelector('#est-diag-send');
+    btn.disabled = true; say('Envoi en cours…', true);
+    try {
+      if (!db) throw new Error('service indisponible');
+      await db.collection('demandes').add({
+        type: 'contact', source: 'diagnostic', statut: 'nouveau',
+        nom, telephone: tel, email, adresse: adr,
+        travaux: f.travaux.value ? [f.travaux.value] : [],
+        message: f.message.value.trim().slice(0, 2000),
+        created_at: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      f.reset();
+      say('Merci ! Votre demande a bien été envoyée. Nous vous recontactons rapidement.', true);
+    } catch (e) {
+      console.error('[diagnostic]', e);
+      say("Impossible d'envoyer la demande pour le moment. Vous pouvez aussi appeler le 06 32 44 11 17.", false);
+    } finally { btn.disabled = false; }
+  });
+}
+
 function showEstimationOff(message) {
   document.querySelectorAll('#btn-start-estimation').forEach(b => b.remove());
   const hero = document.querySelector('.page-hero .container') || document.querySelector('.page-hero');
@@ -49,6 +115,7 @@ function showEstimationOff(message) {
     ${custom ? `<p style="margin:0 0 .5rem;color:#7c2d12;">${escapeHtmlSw(custom)}</p>` : ''}
     <p style="margin:0;color:#7c2d12;">Pour un devis, appelez le <a href="tel:+33632441117" style="${link}">06 32 44 11 17</a> ou envoyez un mail à <a href="mailto:vandaelemarcel@orange.fr" style="${link}">vandaelemarcel@orange.fr</a>.</p>`;
   hero.appendChild(note);
+  buildDiagnosticForm(note);
 }
 function checkEstimationSwitch() {
   // Le bouton de démarrage est masqué par défaut : il n'apparaît que si l'outil est actif
