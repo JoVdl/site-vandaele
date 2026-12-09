@@ -1006,8 +1006,14 @@
     /* Repère de tracé de Leaflet Draw qui suit la souris : il ne doit pas intercepter les clics sur les plans d'eau */
     .leaflet-mouse-marker { pointer-events: none !important; }
     .est-map-tools { display: flex; flex-direction: column; gap: 6px; border: 0; box-shadow: none; background: transparent; }
-    .est-map-tools .map-tab { background: #fff; border: 1px solid #cbd5d0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: .35rem .6rem; font-size: .8rem; white-space: nowrap; cursor: pointer; }
-    .est-map-tools .map-tab.active-surface { background: var(--green-500); color: #fff; border-color: var(--green-500); }
+    .est-map-tools .map-tab { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; background: #fff; border: 2px solid rgba(0,0,0,.2); border-radius: 6px; cursor: pointer; opacity: .65; }
+    .est-map-tools .map-tab.active-surface { background: #E3F2FD; border-color: #1E88E5; opacity: 1; }
+    /* Poignées de retouche à l'échelle du zoom */
+    #leaflet-map .leaflet-editing-icon { width: var(--edit-handle, 10px) !important; height: var(--edit-handle, 10px) !important; margin-left: calc(var(--edit-handle, 10px) / -2) !important; margin-top: calc(var(--edit-handle, 10px) / -2) !important; border-radius: 3px; }
+    #leaflet-map .leaflet-middle-icon { opacity: .45 !important; }
+    /* Numéro des étangs sur la carte */
+    .leaflet-tooltip.pond-label { background: #fff; border: 1px solid #3A5B4D; color: #2F4A3F; font-weight: 700; font-size: .72rem; padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+    .leaflet-tooltip.pond-label::before { display: none; }
     #ponds-list { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
     .pond-row {
       display: flex; align-items: center; justify-content: space-between; gap: .5rem;
@@ -1365,7 +1371,7 @@
                 <button type="button" class="btn btn-outline ponds-add" id="btn-ponds-add" hidden>➕ Ajouter un étang</button>
               </div>
               <div id="zone-info" class="map-tool" style="display:none; margin-bottom:.5rem;"></div>
-              <p class="map-instruction"><strong>Tracez le contour de votre plan d'eau</strong> : cliquez sur « Tracer la surface », posez les points le long du bord, puis cliquez sur « Terminer le tracé ». La surface se calcule toute seule.</p>
+              <p class="map-instruction"><strong>Sélectionnez votre plan d'eau</strong> : les plans d'eau connus s'affichent en bleu, cliquez dessus pour les ajouter (et à nouveau pour les retirer). S'il n'apparaît pas, cliquez sur « Tracer la surface », posez les points le long du bord, puis « Terminer le tracé ». La surface se calcule toute seule.</p>
             </div>
 
             <div class="form-row">
@@ -2083,7 +2089,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=67"></script>
+<script src="js/estimation.js?v=69"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

@@ -1269,7 +1269,7 @@ function applyMapModeForTravaux() {
   const grp = document.getElementById('leaflet-map')?.closest('.form-group');
   const titles = {
     linear: '🗺️ Tracez le linéaire de vos berges',
-    pond: zoneTypesSelected().length ? "🗺️ Tracez le contour de votre plan d'eau et vos zones de travail" : "🗺️ Tracez le contour de votre plan d'eau",
+    pond: zoneTypesSelected().length ? "🗺️ Sélectionnez votre plan d'eau et tracez vos zones de travail" : "🗺️ Sélectionnez ou tracez votre plan d'eau",
     zones: '🗺️ Tracez vos zones de travail',
   };
   if (grp) {
@@ -1959,6 +1959,7 @@ if (mapEl && typeof L !== 'undefined') {
 
   // Liste des étangs + question « un autre étang ? »
   function renderPonds() {
+    labelPonds();
     const box = document.getElementById('ponds-box');
     if (!box) return;
     const n = state.ponds.length;
@@ -2174,12 +2175,15 @@ if (mapEl && typeof L !== 'undefined') {
   const waterLayer = L.featureGroup().addTo(map);
   let waterCandidates = [];
   let waterOn = false, waterTimer = null, waterReq = 0, waterMsgWanted = false;
-  let keepWater = false;   // vrai pendant le passage en « plusieurs étangs » déclenché par un clic
+  let keepWater = false;
+  let waterUserOff = false;   // l'utilisateur a masqué les plans d'eau : on ne les réaffiche pas d'office   // vrai pendant le passage en « plusieurs étangs » déclenché par un clic
   const btnWater = document.createElement('button');
   btnWater.type = 'button';
   btnWater.className = 'map-tab';
   btnWater.id = 'btn-water-view';
-  btnWater.textContent = "💧 Plans d'eau";
+  btnWater.textContent = '💧';
+  btnWater.title = "Afficher ou masquer les plans d'eau";
+  btnWater.setAttribute('aria-label', "Afficher ou masquer les plans d'eau");
   // Commande Leaflet : elle reste au-dessus de la carte et n'est pas masquée
   const ToolsControl = L.Control.extend({
     options: { position: 'topleft' },
@@ -2231,10 +2235,24 @@ if (mapEl && typeof L !== 'undefined') {
       + (n && map.getZoom() < 15 ? ' Zoomez pour ajuster un contour.' : '');
   }
 
+  // Numéro affiché sur chaque étang, dans l'ordre de la liste
+  function labelPonds() {
+    state.ponds.forEach((p, i) => {
+      if (!p.layer) return;
+      const txt = `Étang ${i + 1}`;
+      if (p.layer.getTooltip()) p.layer.setTooltipContent(txt);
+      else p.layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label' });
+    });
+  }
+
   // Poignées de retouche : seulement quand on est assez près ; plus loin, elles recouvriraient les petits étangs
   const EDIT_ZOOM = 15;
   function updatePondEditors() {
-    const on = map.getZoom() >= EDIT_ZOOM;
+    const z = map.getZoom();
+    // Taille des poignées selon le zoom (un peu plus grandes sur écran tactile)
+    const size = (z >= 18 ? 14 : z >= 17 ? 11 : 8) + (L.Browser.touch ? 4 : 0);
+    map.getContainer().style.setProperty('--edit-handle', size + 'px');
+    const on = z >= EDIT_ZOOM;
     state.ponds.forEach(p => {
       if (!p.editor) return;
       if (on && !p.editor.enabled()) p.editor.enable();
@@ -2367,13 +2385,15 @@ if (mapEl && typeof L !== 'undefined') {
   }
 
   // Deux modes qui s'excluent : sélection des plans d'eau par clic, ou tracé à la main (« Tracer la surface »)
-  function setWaterOn(on) {
+  function setWaterOn(on, opts = {}) {
     if (on) {
       setMode('water');          // coupe l'outil de tracé à la main, sinon il capte les clics
       waterOn = true;
       btnWater.classList.add('active-surface');
-      if (map.getZoom() < 11) map.setZoom(12);
-      waterMsgWanted = true;
+      if (!opts.auto) {
+        if (map.getZoom() < 11) map.setZoom(12);
+        waterMsgWanted = true;
+      }
       refreshWaterView();
     } else {
       waterOn = false;
@@ -2383,7 +2403,7 @@ if (mapEl && typeof L !== 'undefined') {
       setMode('surface');        // on revient au tracé à la main
     }
   }
-  btnWater.addEventListener('click', () => setWaterOn(!waterOn));
+  btnWater.addEventListener('click', () => { waterUserOff = waterOn; setWaterOn(!waterOn); });
   map.on('moveend', () => { clearTimeout(waterTimer); waterTimer = setTimeout(refreshWaterView, 400); });
   refreshWaterView();
 
@@ -2433,7 +2453,11 @@ if (mapEl && typeof L !== 'undefined') {
       if (infoBar) infoBar.innerHTML = '';
     }
   }
-  window._setMapMode = setMode;
+  // En mode étang, les plans d'eau cliquables sont affichés d'office (sauf si l'utilisateur les a masqués)
+  window._setMapMode = mode => {
+    if (mode === 'surface' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
+    setMode(mode);
+  };
 
   // ── TERMINER LE TRACÉ (bouton "Terminer") ──────────────────────
   function finishCurrentDrawing() {
