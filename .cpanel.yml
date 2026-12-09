@@ -4,4 +4,4 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/jula9249/public_html/
-    - /bin/cp -R *.html robots.txt sitemap.xml css js assets $DEPLOYPATH
+    - /bin/cp -R *.html robots.txt sitemap.xml .htaccess css js assets $DEPLOYPATH

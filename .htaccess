@@ -1,0 +1,33 @@
+# ============================================================
+# Curage Vandaele : domaine unique, anciennes adresses, redirections
+# Géré depuis le dépôt Git et copié dans public_html par .cpanel.yml
+# L'ordre compte : les règles précises doivent rester avant les règles générales.
+# ============================================================
+
+RewriteEngine On
+
+# 1. Une seule adresse : HTTPS et « www » (domaine nu et http redirigés en 301)
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^curagevandaele\.fr$ [NC]
+RewriteRule ^(.*)$ https://www.curagevandaele.fr/$1 [L,R=301]
+
+# 2. Ancienne page « hydrocurage » -> curage par aspiration
+Redirect 301 /hydrocurage.html https://www.curagevandaele.fr/curage-par-aspiration.html
+
+# 3. Anciennes adresses du précédent site (encore indexées par Google)
+Redirect 301 /ressources/devasement-etang/ https://www.curagevandaele.fr/curage-par-aspiration.html
+Redirect 301 /ressources/faq-question/dois-je-curer-mon-etang/ https://www.curagevandaele.fr/conseils.html#quand-curer
+Redirect 301 /ressources/faq-question/quelle-est-la-meilleure-periode-pour-curer-un-etang/ https://www.curagevandaele.fr/conseils.html#quand-curer
+Redirect 301 /ressources/faq-question/que-faire-de-la-vase-extraite/ https://www.curagevandaele.fr/boues-de-curage.html
+Redirect 301 /ressources/faq-question/ https://www.curagevandaele.fr/conseils.html
+Redirect 301 /ressources/comment-supprimer-les-nenuphars/ https://www.curagevandaele.fr/services.html
+Redirect 301 /ressources/realisation/ https://www.curagevandaele.fr/chantiers.html
+Redirect 301 /nos-realisations/ https://www.curagevandaele.fr/chantiers.html
+Redirect 301 /services/les-travaux-de-curage-d-etang/ https://www.curagevandaele.fr/services.html
+Redirect 301 /services/faucardage-d-etang-et-suppression-de-vegetation/ https://www.curagevandaele.fr/services.html
+Redirect 301 /services/location-materiel-devasement-plan-deau/ https://www.curagevandaele.fr/services.html
+Redirect 301 /services/terrassement-defenses-de-berges-enrochements/ https://www.curagevandaele.fr/services.html
+Redirect 301 /nous-connaitre-entretien-d-etang/ https://www.curagevandaele.fr/
+Redirect 301 /contact/ https://www.curagevandaele.fr/estimation.html
+Redirect 301 /ressources/ https://www.curagevandaele.fr/conseils.html
+Redirect 301 /services/ https://www.curagevandaele.fr/services.html
