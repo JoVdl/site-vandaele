@@ -1011,6 +1011,7 @@
     /* Poignées de retouche à l'échelle du zoom */
     #leaflet-map .leaflet-editing-icon { width: var(--edit-handle, 10px) !important; height: var(--edit-handle, 10px) !important; margin-left: calc(var(--edit-handle, 10px) / -2) !important; margin-top: calc(var(--edit-handle, 10px) / -2) !important; border-radius: 3px; }
     #leaflet-map .leaflet-middle-icon { opacity: .45 !important; }
+    #leaflet-map.edit-no-middle .leaflet-middle-icon { display: none !important; }
     /* Numéro des étangs sur la carte */
     .leaflet-tooltip.pond-label { background: #fff; border: 1px solid #3A5B4D; color: #2F4A3F; font-weight: 700; font-size: .72rem; padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
     .leaflet-tooltip.pond-label::before { display: none; }
@@ -2110,7 +2111,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=69"></script>
+<script src="js/estimation.js?v=70"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>
