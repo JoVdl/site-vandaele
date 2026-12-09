@@ -14,8 +14,8 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --green-900: #0a1f12; --green-800: #133d22; --green-600: #2d7a4a;
-      --green-500: #3d9e62; --green-400: #56B57A; --green-50: #f0f8f2;
+      --green-900: #1F3129; --green-800: #2F4A3F; --green-600: #3A5B4D;
+      --green-500: #4E7D68; --green-400: #8DBBA5; --green-50: #F3F7F5;
       --gray-900: #111827; --gray-600: #4b5563; --gray-500: #6b7280;
       --gray-100: #f3f4f6; --gray-50: #f9fafb; --white: #ffffff;
       --font-sans: 'Inter', system-ui, sans-serif;
@@ -30,7 +30,7 @@
     /* HEADER */
     .site-header {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 64px;
-      background: rgba(10,31,18,.96); backdrop-filter: blur(12px);
+      background: rgba(31,49,41,.96); backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(255,255,255,.07);
       display: flex; align-items: center;
     }
@@ -59,7 +59,7 @@
     }
     .hero-overlay {
       position: absolute; inset: 0;
-      background: linear-gradient(to bottom, rgba(10,31,18,.35) 0%, rgba(10,31,18,.5) 55%, rgba(10,31,18,.88) 100%);
+      background: linear-gradient(to bottom, rgba(31,49,41,.35) 0%, rgba(31,49,41,.5) 55%, rgba(31,49,41,.88) 100%);
     }
     .hero-content {
       position: relative; z-index: 1; width: 100%;
@@ -96,7 +96,7 @@
       border-radius: 100px; transition: all var(--transition);
       letter-spacing: .01em;
     }
-    .btn-hero:hover { background: var(--green-400); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(61,158,98,.45); }
+    .btn-hero:hover { background: var(--green-400); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(78,125,104,.45); }
     .hero-scroll {
       position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
       z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .55rem;
@@ -115,7 +115,7 @@
       animation: bounceArrow 2.2s ease-in-out infinite;
     }
     .hero-scroll:hover .hero-scroll-arrow {
-      border-color: var(--green-400); background: rgba(86,181,122,.2);
+      border-color: var(--green-400); background: rgba(141,187,165,.2);
     }
     @keyframes bounceArrow {
       0%, 100% { transform: translateY(0); }
@@ -203,7 +203,7 @@
     .step-pip.active {
       background: var(--green-500); border-color: var(--green-500);
       color: var(--white); transform: scale(1.15);
-      box-shadow: 0 0 0 4px rgba(86,181,122,.22);
+      box-shadow: 0 0 0 4px rgba(141,187,165,.22);
       border-radius: 7px;
     }
     .step-line {
@@ -368,13 +368,13 @@
       .page-nav { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; font-size: .85rem; }
     .page-nav a { color: #fff; text-decoration: none; opacity: .85; }
     .page-nav a:hover { opacity: 1; text-decoration: underline; }
-    .page-nav .page-nav-cta { background: var(--green-500, #56B57A); padding: .35rem .8rem; border-radius: 999px; opacity: 1; font-weight: 700; }
-    .next-steps { padding: 3rem 1.5rem; background: #f0fdf4; text-align: center; }
-    .next-steps h2 { font-size: 1.4rem; color: #14532d; margin-bottom: .4rem; }
+    .page-nav .page-nav-cta { background: var(--green-500, #8DBBA5); padding: .35rem .8rem; border-radius: 999px; opacity: 1; font-weight: 700; }
+    .next-steps { padding: 3rem 1.5rem; background: #F3F7F5; text-align: center; }
+    .next-steps h2 { font-size: 1.4rem; color: #2F4A3F; margin-bottom: .4rem; }
     .next-steps p { color: #374151; max-width: 620px; margin: 0 auto 1.2rem; }
     .next-steps .links { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-bottom: 1.4rem; }
-    .next-steps .links a { background: #fff; border: 1px solid #bbf7d0; color: #14532d; padding: .5rem .9rem; border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 600; }
-    .next-steps .btn-estim { display: inline-block; background: #14532d; color: #fff; padding: .8rem 1.4rem; border-radius: 10px; text-decoration: none; font-weight: 700; }
+    .next-steps .links a { background: #fff; border: 1px solid #E9EFEB; color: #2F4A3F; padding: .5rem .9rem; border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .next-steps .btn-estim { display: inline-block; background: #2F4A3F; color: #fff; padding: .8rem 1.4rem; border-radius: 10px; text-decoration: none; font-weight: 700; }
   </style>
   <link rel="canonical" href="https://www.curagevandaele.fr/curage-par-aspiration.html" />
   <script type="application/ld+json">

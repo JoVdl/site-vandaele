@@ -378,7 +378,7 @@ function simuRatesOfGroup(time, g) {
 function simuBassinHtml(r) {
   if (!r.bassin) return '';
   const f = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
-  return `<div class="sm-note" style="background:#f0fdf4;color:#14532d;">🕳️ Bassin de décantation (interne) : ≈ ${r.bassin.vB} m³ à creuser · ${f(r.bassin.hMin)} à ${f(r.bassin.hMax)} h de pelle</div>`;
+  return `<div class="sm-note" style="background:#F3F7F5;color:#2F4A3F;">🕳️ Bassin de décantation (interne) : ≈ ${r.bassin.vB} m³ à creuser · ${f(r.bassin.hMin)} à ${f(r.bassin.hMax)} h de pelle</div>`;
 }
 
 // Sacs filtrants : nombre, capacité, tissu et coût, pour l'équipe (pas pour le client)
@@ -391,7 +391,7 @@ function simuSacsHtml(r, prof) {
       Vase en place : ${v.volM3} m³ → après filtration ≈ ${v.volFiltreM3} m³ (${v.reductionPct} %)<br>
       Capacité des tubes : ${v.capaciteM3} m³ · Géotextile : ≈ ${v.geotextileM2} m² · Coût : ${cout} (≈ ${v.coutTube} € HT par tube)</div>`;
   });
-  return parts.length ? `<div class="sm-note" style="background:#f0fdf4;color:#14532d;"><div style="font-weight:700;">🧵 Sacs filtrants à prévoir (interne)</div>${parts.join('')}</div>` : '';
+  return parts.length ? `<div class="sm-note" style="background:#F3F7F5;color:#2F4A3F;"><div style="font-weight:700;">🧵 Sacs filtrants à prévoir (interne)</div>${parts.join('')}</div>` : '';
 }
 
 function simuResultHtml(r, time, sc) {

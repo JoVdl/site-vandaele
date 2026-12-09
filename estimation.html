@@ -292,12 +292,12 @@
       box-shadow: 0 2px 8px rgba(0,0,0,.25); z-index: 2;
     }
     .probleme-toggle input:checked + label {
-      border-color: #2d7a4f; background: #e8f5ee;
-      box-shadow: 0 0 0 4px rgba(61,158,98,.28);
+      border-color: #3A5B4D; background: #e8f5ee;
+      box-shadow: 0 0 0 4px rgba(78,125,104,.28);
       transform: translateY(-2px);
     }
-    .probleme-toggle input:checked + label::after { background: #2d7a4f; color: #fff; }
-    .probleme-toggle input:checked + label .prob-text { color: #14532d; }
+    .probleme-toggle input:checked + label::after { background: #3A5B4D; color: #fff; }
+    .probleme-toggle input:checked + label .prob-text { color: #2F4A3F; }
     .probleme-toggle input:checked + label .prob-img { filter: none; }
     .probleme-toggle input:not(:checked) + label .prob-img { filter: saturate(.6) brightness(.95); }
     .probleme-toggle input:not(:checked) + label:hover .prob-img { filter: saturate(.9); }
@@ -422,7 +422,7 @@
       background: var(--blue-500);
       cursor: pointer;
       border: 3px solid #fff;
-      box-shadow: 0 2px 6px rgba(61,158,98,.4);
+      box-shadow: 0 2px 6px rgba(78,125,104,.4);
     }
     .range-val {
       min-width: 60px;
@@ -601,14 +601,14 @@
     .client-type-opt { flex: 1; min-width: 110px; cursor: pointer; }
     .client-type-opt input[type="radio"] { display: none; }
     .client-type-card { display: flex; flex-direction: column; align-items: center; gap: .28rem; padding: .7rem .4rem .6rem; border: 2px solid var(--gray-200); border-radius: var(--radius); cursor: pointer; transition: border-color .18s, background .18s; background: var(--white); text-align: center; }
-    .client-type-opt input:checked + .client-type-card { border-color: var(--blue-400); background: #f0fdf4; }
+    .client-type-opt input:checked + .client-type-card { border-color: var(--blue-400); background: #F3F7F5; }
     .client-type-icon { font-size: 1.3rem; line-height: 1; }
     .client-type-label { font-size: .78rem; font-weight: 600; color: var(--gray-700); }
     .result-tva-note { font-size: .72rem; color: rgba(255,255,255,.75); margin-top: .2rem; background: rgba(255,255,255,.08); border-radius: 4px; padding: .2rem .6rem; display: inline-block; }
 
     /* ── ZONE ENVIRONNEMENTALE INFO ── */
     .zone-checking { padding: .6rem .9rem; font-size: .82rem; color: var(--gray-500); font-style: italic; background: var(--gray-50); border-radius: var(--radius-sm); }
-    .zone-ok { padding: .7rem 1rem; font-size: .82rem; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-sm); line-height: 1.55; }
+    .zone-ok { padding: .7rem 1rem; font-size: .82rem; color: #3A5B4D; background: #F3F7F5; border: 1px solid #E9EFEB; border-radius: var(--radius-sm); line-height: 1.55; }
     .zone-ok span { font-size: .76rem; opacity: .8; }
     .zone-indispo { padding: .7rem 1rem; font-size: .82rem; color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--radius-sm); line-height: 1.55; }
     .zone-indispo span { font-size: .76rem; opacity: .8; }
@@ -633,14 +633,14 @@
     .zone-accomp-text strong { font-size: .84rem; color: #78350f; }
     .zone-accomp-text em { font-size: .76rem; color: #92400e; font-style: normal; opacity: .85; }
     .zone-accomp-label { transition: background .25s ease, border-color .25s ease; }
-    .zone-accomp-label.is-checked { background: #e8f5ee; border-color: #3d9e62; box-shadow: 0 0 0 3px rgba(61,158,98,.15); }
-    .zone-accomp-label.is-checked input[type="checkbox"] { accent-color: #2d7a4f; }
-    .zone-accomp-label.is-checked .zone-accomp-text strong { color: #14532d; }
-    .zone-accomp-label.is-checked .zone-accomp-text em { color: #166534; }
+    .zone-accomp-label.is-checked { background: #e8f5ee; border-color: #4E7D68; box-shadow: 0 0 0 3px rgba(78,125,104,.15); }
+    .zone-accomp-label.is-checked input[type="checkbox"] { accent-color: #3A5B4D; }
+    .zone-accomp-label.is-checked .zone-accomp-text strong { color: #2F4A3F; }
+    .zone-accomp-label.is-checked .zone-accomp-text em { color: #3A5B4D; }
 
     /* ── RESULT CARD ── */
     .result-card {
-      background: linear-gradient(160deg, #0a1f12 0%, #1e5c34 60%, #3d9e62 100%);
+      background: linear-gradient(160deg, #1F3129 0%, #3A5B4D 60%, #4E7D68 100%);
       border-radius: var(--radius-xl);
       padding: 2rem;
       color: #fff;
@@ -789,13 +789,13 @@
     .btn-epandage-draw:hover { background: var(--blue-600); }
     .btn-epandage-reset { padding: .42rem .9rem; background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-200); border-radius: 7px; font-size: .82rem; font-weight: 600; cursor: pointer; font-family: inherit; }
     .btn-epandage-reset:hover { background: var(--gray-200); }
-    .epandage-result { background: #dcfce7; border: 1px solid #86efac; border-radius: 7px; padding: .45rem .9rem; font-size: .88rem; color: #15803d; margin-bottom: .5rem; }
+    .epandage-result { background: #E9EFEB; border: 1px solid #C5DDD1; border-radius: 7px; padding: .45rem .9rem; font-size: .88rem; color: #3A5B4D; margin-bottom: .5rem; }
     .epandage-no-storage { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: .85rem 1rem; margin-top: 1rem; font-size: .88rem; color: #9a3412; }
     .epandage-no-storage p { margin: .3rem 0 0; color: var(--gray-700); font-size: .85rem; }
     .stock-type-group { margin-bottom: .85rem; }
     /* ── PANEL 6 – RÉSULTAT & RECONTACT ── */
     .p6-result-box {
-      background: linear-gradient(160deg, #0a1f12 0%, #1e5c34 60%, #3d9e62 100%);
+      background: linear-gradient(160deg, #1F3129 0%, #3A5B4D 60%, #4E7D68 100%);
       border-radius: var(--radius-md); padding: 1.35rem 1.5rem; margin-bottom: 1.5rem; color: #fff;
     }
     .p6-result-box h3 { font-family: var(--font-display); font-size: 1rem; color: #fff; margin-bottom: .85rem; }
@@ -834,7 +834,7 @@
     #panel-4 .wz-sq .t { font-size: .74rem; font-weight: 700; color: var(--green-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     #panel-4 .wz-sq .v { font-size: .78rem; font-weight: 600; color: var(--gray-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
     #panel-4 .wz-sq.done { border-color: var(--green-500); background: var(--green-100); }
-    #panel-4 .wz-sq.current { border-color: var(--green-800); box-shadow: 0 0 0 3px rgba(19,61,34,.15); }
+    #panel-4 .wz-sq.current { border-color: var(--green-800); box-shadow: 0 0 0 3px rgba(58,91,77,.15); }
     @media (max-width: 800px) {
       #panel-4 .wz-layout { flex-direction: column; }
       #panel-4 .wz-side { width: 100%; position: static; }
@@ -856,18 +856,18 @@
     }
     .zone-toggle input:not(:checked) + label:hover,
     .travail-toggle input:not(:checked) + label:hover,
-    .probleme-toggle input:not(:checked) + label:hover { border-color: #b7dcc4; }
+    .probleme-toggle input:not(:checked) + label:hover { border-color: #C5DDD1; }
     .zone-toggle input:checked + label,
     .travail-toggle input:checked + label,
     .probleme-toggle input:checked + label {
-      border-color: #2d7a4f; background: #e8f5ee; box-shadow: 0 0 0 4px rgba(61,158,98,.28);
+      border-color: #3A5B4D; background: #e8f5ee; box-shadow: 0 0 0 4px rgba(78,125,104,.28);
     }
     .zone-toggle input:checked + label::after,
     .travail-toggle input:checked + label::after,
-    .probleme-toggle input:checked + label::after { background: #2d7a4f; color: #fff; }
+    .probleme-toggle input:checked + label::after { background: #3A5B4D; color: #fff; }
     .zone-toggle input:checked + label .zone-label,
     .travail-toggle input:checked + label .t-label,
-    .probleme-toggle input:checked + label .prob-text { background: #e8f5ee; color: #14532d; }
+    .probleme-toggle input:checked + label .prob-text { background: #e8f5ee; color: #2F4A3F; }
 
     /* Options en liste (cases à cocher, boutons radio, accompagnement) */
     .radio-option, .zone-accomp-label, .client-type-card { position: relative; }
@@ -885,18 +885,18 @@
     }
     .radio-option:has(input:checked), .zone-accomp-label:has(input:checked),
     .client-type-opt input:checked + .client-type-card {
-      border-color: #2d7a4f; background: #e8f5ee; color: #14532d; box-shadow: 0 0 0 3px rgba(61,158,98,.28);
+      border-color: #3A5B4D; background: #e8f5ee; color: #2F4A3F; box-shadow: 0 0 0 3px rgba(78,125,104,.28);
     }
     .radio-option:has(input:checked)::after, .zone-accomp-label:has(input:checked)::after,
     .client-type-opt input:checked + .client-type-card::after {
-      background: #2d7a4f; border-color: #2d7a4f; color: #fff;
+      background: #3A5B4D; border-color: #3A5B4D; color: #fff;
     }
     /* Boutons de mode de tracé : même couleur de sélection */
     .map-tab.active-surface, .map-tab.active-berges {
-      background: #e8f5ee; border-color: #2d7a4f; color: #14532d;
+      background: #e8f5ee; border-color: #3A5B4D; color: #2F4A3F;
     }
     /* Carré de progression courant : même couleur de sélection */
-    #panel-4 .wz-sq.current { border-color: #2d7a4f; background: #e8f5ee; }
+    #panel-4 .wz-sq.current { border-color: #3A5B4D; background: #e8f5ee; }
 
     /* Téléphone : toutes les étapes sur une seule ligne.
        Étape en cours = bloc plein avec son nom et sa réponse ; les autres = petit carré avec le numéro */
@@ -904,19 +904,19 @@
       #panel-4 .wz-squares { flex-wrap: nowrap; gap: 4px; margin-bottom: .9rem; align-items: stretch; }
       #panel-4 .wz-sq {
         flex: 0 0 24px; width: 24px; min-height: 0; padding: 0; border-radius: 7px;
-        border: 2px solid #2d7a4f; background: #fff;
+        border: 2px solid #3A5B4D; background: #fff;
         align-items: center; justify-content: center; box-shadow: none;
       }
-      #panel-4 .wz-sq .n { color: #2d7a4f; font-size: .78rem; font-weight: 800; }
+      #panel-4 .wz-sq .n { color: #3A5B4D; font-size: .78rem; font-weight: 800; }
       #panel-4 .wz-sq:not(.current) .t, #panel-4 .wz-sq:not(.current) .v { display: none; }
-      #panel-4 .wz-sq.done { background: #fff; border-color: #2d7a4f; }
+      #panel-4 .wz-sq.done { background: #fff; border-color: #3A5B4D; }
       #panel-4 .wz-squares { align-items: center; }
       #panel-4 .wz-sq { height: 30px; }
       /* Étape en cours : une seule ligne (numéro · nom · réponse), coupée si besoin */
       #panel-4 .wz-sq.current {
         flex: 1 1 0; min-width: 0; width: auto; height: 30px; padding: 0 .55rem;
         flex-direction: row; align-items: center; gap: .35rem;
-        background: #2d7a4f; border-color: #2d7a4f; box-shadow: none;
+        background: #3A5B4D; border-color: #3A5B4D; box-shadow: none;
       }
       #panel-4 .wz-sq.current .t, #panel-4 .wz-sq.current .v { color: #fff; }
       #panel-4 .wz-sq.current .n { display: none; }
@@ -938,7 +938,7 @@
     /* Étape Mesures : question en cours mise en évidence, carte sous les questions, bandeau du travail */
     #panel-4.wz-mode .wz-main { display: flex; flex-direction: column; }
     #panel-4 .wz-work { color: #fff; font-weight: 800; padding: .55rem .9rem; border-radius: 10px; margin-bottom: .9rem; font-size: .95rem; }
-    #panel-4.wz-mode .wz-current { background: #f0faf4; border-left: 5px solid #2d7a4f; border-radius: 10px; padding: .75rem .9rem; box-shadow: 0 0 0 3px rgba(61,158,98,.12); }
+    #panel-4.wz-mode .wz-current { background: #f0faf4; border-left: 5px solid #3A5B4D; border-radius: 10px; padding: .75rem .9rem; box-shadow: 0 0 0 3px rgba(78,125,104,.12); }
     #panel-4.wz-mode .wz-map-below { order: 10; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--gray-200); }
     #panel-4.wz-mode .wz-map-below .map-instruction { display: none; }
     /* Carte réduite en barre quand ce n'est plus la question en cours (on la rouvre au clic) */
@@ -973,10 +973,10 @@
     /* Distance d'export : texte seul, sans fond, dans la couleur du travail */
     .leaflet-tooltip.zone-tip { background: none; border: 0; box-shadow: none; padding: 0; font-weight: 800; font-size: .8rem; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
     .leaflet-tooltip.zone-tip::before { display: none; }
-    .leaflet-tooltip.zt-roseaux-depot { color: #16a34a; }
+    .leaflet-tooltip.zt-roseaux-depot { color: #4E7D68; }
     .leaflet-tooltip.zt-faucardage-depot { color: #2563eb; }
-    @keyframes zpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.55); } 50% { box-shadow: 0 0 0 8px rgba(22,163,74,0); } }
-    .pulse-zone { animation: zpulse 1.2s ease-in-out infinite; outline: 2px solid #16a34a; outline-offset: 2px; }
+    @keyframes zpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(78,125,104,.55); } 50% { box-shadow: 0 0 0 8px rgba(78,125,104,0); } }
+    .pulse-zone { animation: zpulse 1.2s ease-in-out infinite; outline: 2px solid #4E7D68; outline-offset: 2px; }
     /* Estimation regroupée par travail */
     .result-group { margin-bottom: .9rem; }
     .result-group-title { font-weight: 800; padding: .2rem 0 .2rem .6rem; margin-bottom: .3rem; color: #fff; font-size: .95rem; }
@@ -1006,11 +1006,11 @@
     #ponds-list { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
     .pond-row {
       display: flex; align-items: center; justify-content: space-between; gap: .5rem;
-      padding: .45rem .7rem; border: 2px solid #2d7a4f; background: #e8f5ee; border-radius: 8px;
-      font-size: .85rem; font-weight: 600; color: #14532d;
+      padding: .45rem .7rem; border: 2px solid #3A5B4D; background: #e8f5ee; border-radius: 8px;
+      font-size: .85rem; font-weight: 600; color: #2F4A3F;
     }
-    .pond-row button { background: none; border: none; color: #14532d; cursor: pointer; font-size: 1rem; padding: 0 .25rem; }
-    .pond-total { font-size: .85rem; font-weight: 700; color: #14532d; padding: .2rem .1rem; }
+    .pond-row button { background: none; border: none; color: #2F4A3F; cursor: pointer; font-size: 1rem; padding: 0 .25rem; }
+    .pond-total { font-size: .85rem; font-weight: 700; color: #2F4A3F; padding: .2rem .1rem; }
     .ponds-ask { border: 2px solid var(--gray-200); border-radius: 10px; padding: .75rem; margin-bottom: .6rem; background: #fff; }
     .ponds-ask-q { font-weight: 700; color: var(--gray-800); margin-bottom: .6rem; }
     .ponds-ask-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -1264,29 +1264,29 @@
 
             <!-- Comparatif hydrocurage vs curage mécanique -->
             <div id="curage-compare" style="display:none; margin-top:.5rem; margin-bottom:1.25rem;">
-              <div style="background:var(--blue-50,#f0faf4); border:1.5px solid var(--blue-200,#a8dbb8); border-radius:var(--radius-md); padding:1rem 1.1rem .9rem; font-size:.88rem;">
-                <div style="font-weight:700; color:var(--blue-800,#133d22); margin-bottom:.75rem; display:flex; align-items:center; gap:.4rem;">
+              <div style="background:var(--blue-50,#f0faf4); border:1.5px solid var(--blue-200,#C5DDD1); border-radius:var(--radius-md); padding:1rem 1.1rem .9rem; font-size:.88rem;">
+                <div style="font-weight:700; color:var(--blue-800,#2F4A3F); margin-bottom:.75rem; display:flex; align-items:center; gap:.4rem;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
                   Ces deux méthodes peuvent s'utiliser ensemble ou séparément
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
-                  <div style="background:var(--white,#fff); border-radius:var(--radius); padding:.75rem; border:1px solid var(--blue-100,#d4eedd);">
-                    <div style="font-weight:700; color:var(--blue-700,#1a5c32); margin-bottom:.5rem;">💧 Curage par aspiration</div>
+                  <div style="background:var(--white,#fff); border-radius:var(--radius); padding:.75rem; border:1px solid var(--blue-100,#E9EFEB);">
+                    <div style="font-weight:700; color:var(--blue-700,#3A5B4D); margin-bottom:.5rem;">💧 Curage par aspiration</div>
                     <div style="line-height:1.6;">
-                      <div style="color:#16a34a; margin-bottom:.2rem;">✔ Pas de mise à sec nécessaire</div>
-                      <div style="color:#16a34a; margin-bottom:.2rem;">✔ Accès à tout le plan d'eau, même les zones inaccessibles depuis les berges</div>
-                      <div style="color:#16a34a; margin-bottom:.2rem;">✔ Aucun impact sur le terrain et les berges</div>
-                      <div style="color:#16a34a; margin-bottom:.2rem;">✔ La faune (poissons et autres) n'est pas impactée durant les travaux</div>
-                      <div style="color:#16a34a; margin-bottom:.5rem;">✔ Export par tuyau — pas de déplacement d'engins sur le terrain</div>
+                      <div style="color:#4E7D68; margin-bottom:.2rem;">✔ Pas de mise à sec nécessaire</div>
+                      <div style="color:#4E7D68; margin-bottom:.2rem;">✔ Accès à tout le plan d'eau, même les zones inaccessibles depuis les berges</div>
+                      <div style="color:#4E7D68; margin-bottom:.2rem;">✔ Aucun impact sur le terrain et les berges</div>
+                      <div style="color:#4E7D68; margin-bottom:.2rem;">✔ La faune (poissons et autres) n'est pas impactée durant les travaux</div>
+                      <div style="color:#4E7D68; margin-bottom:.5rem;">✔ Export par tuyau — pas de déplacement d'engins sur le terrain</div>
                       <div style="color:#b45309; margin-bottom:.2rem;">✗ Moins rapide qu'un curage mécanique</div>
                       <div style="color:#b45309;">✗ Nécessite de l'eau — intervention en période humide</div>
                     </div>
                   </div>
-                  <div style="background:var(--white,#fff); border-radius:var(--radius); padding:.75rem; border:1px solid var(--blue-100,#d4eedd);">
-                    <div style="font-weight:700; color:var(--blue-700,#1a5c32); margin-bottom:.5rem;">🚜 Curage mécanique</div>
+                  <div style="background:var(--white,#fff); border-radius:var(--radius); padding:.75rem; border:1px solid var(--blue-100,#E9EFEB);">
+                    <div style="font-weight:700; color:var(--blue-700,#3A5B4D); margin-bottom:.5rem;">🚜 Curage mécanique</div>
                     <div style="line-height:1.6;">
-                      <div style="color:#16a34a; margin-bottom:.2rem;">✔ Efficace si les berges sont accessibles et l'étang pas très large</div>
-                      <div style="color:#16a34a; margin-bottom:.5rem;">✔ Permet de remodeler le fond et les berges</div>
+                      <div style="color:#4E7D68; margin-bottom:.2rem;">✔ Efficace si les berges sont accessibles et l'étang pas très large</div>
+                      <div style="color:#4E7D68; margin-bottom:.5rem;">✔ Permet de remodeler le fond et les berges</div>
                       <div style="color:#b45309; margin-bottom:.2rem;">✗ Nécessite une mise en assec pour accéder partout sur les grandes surfaces</div>
                       <div style="color:#b45309; margin-bottom:.2rem;">✗ Accès au centre de l'étang moins évident sans mise en assec</div>
                       <div style="color:#b45309; margin-bottom:.2rem;">✗ Impactant sur les berges et le terrain</div>

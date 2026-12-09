@@ -105,7 +105,7 @@ function buildDiagnosticForm(container) {
     }, 250);
   });
   addrInput.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; }, 150));
-  const say = (msg, ok) => { status.textContent = msg; status.style.color = ok ? '#15803d' : '#b91c1c'; };
+  const say = (msg, ok) => { status.textContent = msg; status.style.color = ok ? '#3A5B4D' : '#b91c1c'; };
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const f = form;
@@ -1039,10 +1039,10 @@ function setBergesMeasure(dist) {
 
 // Zones de travail : un type par travail, une couleur par type. Plusieurs zones par type sont possibles.
 const ZONE_STYLE = {
-  roseaux:            { color: '#16a34a', label: 'Broyage / fauche des roseaux', work: 'broyage-roseaux' },
+  roseaux:            { color: '#4E7D68', label: 'Broyage / fauche des roseaux', work: 'broyage-roseaux' },
   faucardage:         { color: '#2563eb', label: 'Faucardage', work: 'faucardage' },
   forestier:          { color: '#92400e', label: 'Broyage forestier', work: 'broyage-forestier' },
-  'roseaux-depot':    { color: '#14532d', label: 'Zone de mise en tas des roseaux', work: 'broyage-roseaux' },
+  'roseaux-depot':    { color: '#2F4A3F', label: 'Zone de mise en tas des roseaux', work: 'broyage-roseaux' },
   'faucardage-depot': { color: '#1e3a8a', label: "Zone d'export du faucardage", work: 'faucardage' },
 };
 // Une zone existe pour un travail seulement si ce travail est sélectionné (et, pour les zones d'export, si l'export est choisi)
@@ -1056,12 +1056,12 @@ function zoneWorkSelected(t) {
 const isDepotZone = t => t === 'roseaux-depot' || t === 'faucardage-depot';
 // Couleur et nom affichés en haut de la question pour chaque travail
 const WORK_INFO = {
-  'detail-broyage-roseaux':  { label: '🌾 Broyage de roseaux', color: '#16a34a' },
+  'detail-broyage-roseaux':  { label: '🌾 Broyage de roseaux', color: '#4E7D68' },
   'detail-faucardage':       { label: '🌿 Faucardage', color: '#2563eb' },
   'detail-broyage-forestier':{ label: '🌲 Broyage forestier', color: '#92400e' },
-  'detail-hydrocurage':      { label: '💧 Curage par aspiration', color: '#3d9e62' },
-  'detail-curage':           { label: '🚜 Curage mécanique', color: '#3d9e62' },
-  'detail-berges':           { label: '🪨 Défenses de berges', color: '#56B57A' },
+  'detail-hydrocurage':      { label: '💧 Curage par aspiration', color: '#4E7D68' },
+  'detail-curage':           { label: '🚜 Curage mécanique', color: '#4E7D68' },
+  'detail-berges':           { label: '🪨 Défenses de berges', color: '#8DBBA5' },
   'detail-diagnostic':       { label: '🔍 Diagnostic', color: '#6b7280' },
 };
 // Les questions suivent l'ordre des travaux affiché à l'étape 3
@@ -1168,7 +1168,7 @@ function zonesPayloadJson() {
 const ZONE_GROUPS = [
   { title: '🌿 Faucardage', color: '#2563eb', types: [['faucardage', 'Zone de travail'], ['faucardage-depot', "Zone d'export"]] },
   { title: '🌲 Broyage forestier', color: '#92400e', types: [['forestier', 'Zone de travail']] },
-  { title: '🌾 Broyage de roseaux', color: '#16a34a', types: [['roseaux', 'Zone de travail'], ['roseaux-depot', 'Zone de mise en tas']] },
+  { title: '🌾 Broyage de roseaux', color: '#4E7D68', types: [['roseaux', 'Zone de travail'], ['roseaux-depot', 'Zone de mise en tas']] },
 ];
 // Ordre des travaux : celui des blocs de la carte, et donc celui des questions
 const ZONE_WORK_ORDER = ['faucardage', 'broyage-forestier', 'broyage-roseaux'];
@@ -1273,7 +1273,7 @@ function updateCurageCompare() {
   if (!note && block) {
     note = document.createElement('div');
     note.id = 'curage-both-note';
-    note.style.cssText = 'background:#f0faf4;border:1px solid #a8dbb8;border-radius:12px;padding:.8rem 1rem;font-size:.9rem;color:#133d22;margin-bottom:1rem;';
+    note.style.cssText = 'background:#f0faf4;border:1px solid #C5DDD1;border-radius:12px;padding:.8rem 1rem;font-size:.9rem;color:#2F4A3F;margin-bottom:1rem;';
     note.textContent = 'Vous avez coché hydrocurage et curage mécanique : répondez une seule fois. Nous choisirons la méthode la plus adaptée à votre étang.';
     block.prepend(note);
   }
@@ -1709,12 +1709,12 @@ function computeEstimation() {
   }
 
   const GROUP_META = {
-    hydro:      { label: '💧 Curage par aspiration', color: '#3d9e62' },
-    curage:     { label: '🚜 Curage mécanique', color: '#3d9e62' },
+    hydro:      { label: '💧 Curage par aspiration', color: '#4E7D68' },
+    curage:     { label: '🚜 Curage mécanique', color: '#4E7D68' },
     faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
-    berges:     { label: '🪨 Défenses de berges', color: '#56B57A' },
+    berges:     { label: '🪨 Défenses de berges', color: '#8DBBA5' },
     forestier:  { label: '🌲 Broyage forestier', color: '#92400e' },
-    roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#16a34a' },
+    roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#4E7D68' },
     diagnostic: { label: '🔍 Diagnostic', color: '#6b7280' },
   };
   const groupOrder = [];
@@ -1947,7 +1947,7 @@ if (mapEl && typeof L !== 'undefined') {
     for (let i = 0; i < lls.length; i++) perim += lls[i].distanceTo(lls[(i + 1) % lls.length]);
     const lat = lls.reduce((t, ll) => t + ll.lat, 0) / lls.length;
     const lng = lls.reduce((t, ll) => t + ll.lng, 0) / lls.length;
-    layer.setStyle({ color: '#2d7a4f', fillColor: '#56B57A', fillOpacity: 0.25, weight: 2 });
+    layer.setStyle({ color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.25, weight: 2 });
     pondsLayer.addLayer(layer);
     const geojson = layer.toGeoJSON();
     state.ponds.push({ layer, geojson, surfM2: Math.round(areaM2), perim: Math.round(perim), lat, lng });
@@ -1987,12 +1987,12 @@ if (mapEl && typeof L !== 'undefined') {
   const drawPolygon = new L.Draw.Polygon(map, {
     allowIntersection: false,
     showArea: true,
-    shapeOptions: { color: '#3d9e62', fillColor: '#3d9e62', fillOpacity: 0.15, weight: 2 },
+    shapeOptions: { color: '#4E7D68', fillColor: '#4E7D68', fillOpacity: 0.15, weight: 2 },
     metric: true, feet: false,
   });
 
   const drawPolyline = new L.Draw.Polyline(map, {
-    shapeOptions: { color: '#56B57A', weight: 3 },
+    shapeOptions: { color: '#8DBBA5', weight: 3 },
     metric: true, feet: false,
   });
 
@@ -2061,7 +2061,7 @@ if (mapEl && typeof L !== 'undefined') {
   }
   const drawZone = new L.Draw.Polygon(map, {
     allowIntersection: false, showArea: true, metric: true, feet: false,
-    shapeOptions: { color: '#16a34a', weight: 2 },
+    shapeOptions: { color: '#4E7D68', weight: 2 },
   });
   drawZone._finishShape = function() {
     const pts = (this._markers || []).map(m => m.getLatLng());
@@ -2110,7 +2110,7 @@ if (mapEl && typeof L !== 'undefined') {
   });
   function handleZoneCreated(e) {
     const type = currentDrawMode.slice(5);
-    const color = ZONE_STYLE[type]?.color || '#16a34a';
+    const color = ZONE_STYLE[type]?.color || '#4E7D68';
     e.layer.setStyle({ color, fillColor: color, fillOpacity: 0.2, weight: 2 });
     const areaM2 = zoneAreaM2(e.layer);
     state.zones.push({ type, layer: e.layer, geojson: e.layer.toGeoJSON(), areaM2 });
@@ -2162,7 +2162,7 @@ if (mapEl && typeof L !== 'undefined') {
     } else if (mode === 'access') {
       if (infoBar) infoBar.innerHTML = "📍 Cliquez sur la carte à l'entrée de votre terrain";
     } else if (mode.startsWith('zone-')) {
-      const c = ZONE_STYLE[mode.slice(5)]?.color || '#16a34a';
+      const c = ZONE_STYLE[mode.slice(5)]?.color || '#4E7D68';
       drawZone.options.shapeOptions = { color: c, fillColor: c, fillOpacity: 0.2, weight: 2 };
       drawZone.enable();
       if (btnFinish) btnFinish.style.display = '';
@@ -2230,7 +2230,7 @@ if (mapEl && typeof L !== 'undefined') {
     const pts = (this._markers || []).map(m => m.getLatLng());
     if (pts.length < 3) return;
     this.disable();
-    const layer = L.polygon([pts], { color: '#3d9e62', fillColor: '#3d9e62', fillOpacity: 0.15, weight: 2 });
+    const layer = L.polygon([pts], { color: '#4E7D68', fillColor: '#4E7D68', fillOpacity: 0.15, weight: 2 });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polygon' });
   };
 
@@ -2238,7 +2238,7 @@ if (mapEl && typeof L !== 'undefined') {
     const pts = (this._markers || []).map(m => m.getLatLng());
     if (pts.length < 2) return;
     this.disable();
-    const layer = L.polyline(pts, { color: '#56B57A', weight: 3 });
+    const layer = L.polyline(pts, { color: '#8DBBA5', weight: 3 });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polyline' });
   };
 
@@ -2402,8 +2402,8 @@ if (mapEl && typeof L !== 'undefined') {
   window._renderLegend = function() {
     if (!legendEl) return;
     const rows = [];
-    if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#3d9e62;"></span> Étang</div>`);
-    if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#56B57A; height:3px;"></span> Berges (linéaire)</div>`);
+    if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#4E7D68;"></span> Étang</div>`);
+    if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#8DBBA5; height:3px;"></span> Berges (linéaire)</div>`);
     zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
     if ((state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place') || (state.travaux.has('curage') && state.destinationVase === 'sur-place'))
       rows.push(`<div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#F59E0B;background:rgba(245,158,11,.2);"></span> Zone de stockage de la vase</div>`);

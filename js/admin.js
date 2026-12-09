@@ -244,7 +244,7 @@ function rendementsCardHtml(t) {
       .rdx{font-size:.85rem}
       .rdx-help{font-size:.8rem;color:var(--gray-600);margin:0 0 .7rem;line-height:1.45}
       .rdx-group{background:#fff;border:1px solid var(--gray-200);border-radius:12px;overflow:hidden;margin-bottom:.7rem}
-      .rdx-gt{background:#f0fdf4;color:#14532d;font-size:.78rem;font-weight:800;padding:.5rem .8rem;letter-spacing:.02em}
+      .rdx-gt{background:#F3F7F5;color:#2F4A3F;font-size:.78rem;font-weight:800;padding:.5rem .8rem;letter-spacing:.02em}
       .rdx-head,.rdx-row{display:grid;grid-template-columns:minmax(170px,1.6fr) 84px 84px minmax(170px,auto) minmax(150px,1fr);gap:.6rem;align-items:center;padding:.5rem .8rem}
       .rdx-head{font-size:.66rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;padding-top:.4rem;padding-bottom:.35rem;border-bottom:1px solid var(--gray-100,#f3f4f6)}
       .rdx-row+.rdx-row{border-top:1px solid var(--gray-100,#f3f4f6)}
@@ -252,11 +252,11 @@ function rendementsCardHtml(t) {
       .rdx-name span{display:block;font-weight:700;color:var(--gray-800);line-height:1.3}
       .rdx-name em{font-style:normal;font-size:.72rem;color:var(--gray-500)}
       .rdx-in{width:100%;padding:.4rem .5rem;border:1.5px solid var(--gray-300);border-radius:8px;font-weight:700;text-align:right;font-size:.9rem;background:#fff;box-sizing:border-box}
-      .rdx-in:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+      .rdx-in:focus{outline:none;border-color:#4E7D68;box-shadow:0 0 0 3px rgba(78,125,104,.15)}
       .rdx-in:disabled{background:var(--gray-50,#f9fafb);color:var(--gray-400);border-style:dashed}
       .rdx-mode{display:inline-flex;border:1.5px solid var(--gray-300);border-radius:999px;padding:2px;background:#f9fafb;justify-self:start}
       .rdx-seg{border:0;background:transparent;padding:.3rem .7rem;border-radius:999px;font-size:.75rem;font-weight:600;color:var(--gray-600);cursor:pointer;white-space:nowrap}
-      .rdx-seg.on{background:#14532d;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+      .rdx-seg.on{background:#2F4A3F;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
       .rdx-hour{font-size:.74rem;font-weight:700;color:#1e3a8a;background:#eff6ff;border-radius:999px;padding:.3rem .7rem;white-space:nowrap;justify-self:start}
       .rdx-rot{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .8rem;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;font-weight:600;color:#78350f}
       .rdx-rot input{width:90px;padding:.4rem .5rem;border:1.5px solid #fcd34d;border-radius:8px;font-weight:700;text-align:right;background:#fff}
@@ -1426,11 +1426,11 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
 
     if (geojson) {
       const layer = L.geoJSON(geojson, {
-        style: { color: '#3d9e62', weight: 2.5, fillColor: '#56b57a', fillOpacity: 0.2 }
+        style: { color: '#4E7D68', weight: 2.5, fillColor: '#8DBBA5', fillOpacity: 0.2 }
       }).addTo(adminMap);
       try { allBounds.push(layer.getBounds()); } catch(e) {}
     } else if (lat && lng) {
-      L.circleMarker([lat, lng], { radius: 7, color: '#3d9e62', fillColor: '#56b57a', fillOpacity: 0.8, weight: 2 }).addTo(adminMap);
+      L.circleMarker([lat, lng], { radius: 7, color: '#4E7D68', fillColor: '#8DBBA5', fillOpacity: 0.8, weight: 2 }).addTo(adminMap);
       allBounds.push(L.latLngBounds([[lat - 0.001, lng - 0.001], [lat + 0.001, lng + 0.001]]));
     }
 
@@ -1453,7 +1453,7 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
     // Zones de travail (couleur par type) et distance zone de travail → export
     const zlist = zonesObj.zones || [];
     zlist.forEach(z => {
-      const c = ZONE_ADMIN[z.type]?.color || '#16a34a';
+      const c = ZONE_ADMIN[z.type]?.color || '#4E7D68';
       let zg = null;
       try { zg = z.geojson ? (typeof z.geojson === 'string' ? JSON.parse(z.geojson) : z.geojson) : null; } catch (e) {}
       if (!zg) return;
@@ -1493,7 +1493,7 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
       legend.onAdd = () => {
         const div = L.DomUtil.create('div');
         div.style.cssText = 'background:rgba(255,255,255,.92);padding:4px 8px;border-radius:6px;font-size:11px;line-height:1.8;box-shadow:0 1px 4px rgba(0,0,0,.2);pointer-events:none;';
-        const rows = [`<div><span style="display:inline-block;width:11px;height:11px;background:#56b57a;border:1.5px solid #3d9e62;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Étang</div>`];
+        const rows = [`<div><span style="display:inline-block;width:11px;height:11px;background:#8DBBA5;border:1.5px solid #4E7D68;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Étang</div>`];
         epandageOverlays.forEach(({ label }, idx) => {
           const c = epandageColors[idx] || '#f59e0b';
           rows.push(`<div><span style="display:inline-block;width:11px;height:11px;background:${c};border:1.5px solid ${c};border-radius:2px;margin-right:5px;vertical-align:middle;opacity:.7;"></span>${esc(label)}</div>`);
@@ -1584,8 +1584,8 @@ function cardMetric(d) {
 
 // Zones de travail : couleurs et libellés (identiques à ceux de l'outil)
 const ZONE_ADMIN = {
-  roseaux:            { color: '#16a34a', label: 'Broyage / fauche des roseaux' },
-  'roseaux-depot':    { color: '#14532d', label: 'Zone de mise en tas des roseaux' },
+  roseaux:            { color: '#4E7D68', label: 'Broyage / fauche des roseaux' },
+  'roseaux-depot':    { color: '#2F4A3F', label: 'Zone de mise en tas des roseaux' },
   faucardage:         { color: '#2563eb', label: 'Faucardage' },
   'faucardage-depot': { color: '#1e3a8a', label: "Zone d'export du faucardage" },
   forestier:          { color: '#92400e', label: 'Broyage forestier' },
@@ -1623,12 +1623,12 @@ function clientDetailsHtml(d, details) {
 }
 // Estimation indicative : lignes regroupées par travail, comme dans le résultat client
 const ESTIM_GROUP_META = {
-  hydro:      { label: '💧 Hydrocurage', color: '#3d9e62' },
-  curage:     { label: '🚜 Curage mécanique', color: '#3d9e62' },
+  hydro:      { label: '💧 Hydrocurage', color: '#4E7D68' },
+  curage:     { label: '🚜 Curage mécanique', color: '#4E7D68' },
   faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
-  berges:     { label: '🪨 Défenses de berges', color: '#56B57A' },
+  berges:     { label: '🪨 Défenses de berges', color: '#8DBBA5' },
   forestier:  { label: '🌲 Broyage forestier', color: '#92400e' },
-  roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#16a34a' },
+  roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#4E7D68' },
   diagnostic: { label: '🔍 Diagnostic', color: '#6b7280' },
 };
 function estimationGroupsHtml(lines) {
@@ -1679,10 +1679,10 @@ function workBlocksHtml(d, details, zonesObj) {
   const order = [
     ['faucardage', '🌿 Faucardage', '#2563eb'],
     ['broyage-forestier', '🌲 Broyage forestier', '#92400e'],
-    ['broyage-roseaux', '🌾 Broyage / fauche des roseaux', '#16a34a'],
-    ['hydrocurage', '💧 Hydrocurage', '#3d9e62'],
-    ['curage', '🚜 Curage mécanique', '#3d9e62'],
-    ['berges', '🪨 Défenses de berges', '#56B57A'],
+    ['broyage-roseaux', '🌾 Broyage / fauche des roseaux', '#4E7D68'],
+    ['hydrocurage', '💧 Hydrocurage', '#4E7D68'],
+    ['curage', '🚜 Curage mécanique', '#4E7D68'],
+    ['berges', '🪨 Défenses de berges', '#8DBBA5'],
     ['diagnostic', '🔍 Diagnostic', '#6b7280'],
   ];
   const mesure = m => m ? ' — mesurée sur la carte' : ' — indicative';
@@ -1838,7 +1838,7 @@ function startEmailsListener() {
 }
 
 const EMAIL_CATEGORIES = [
-  { key: 'client', label: 'Clients',          icon: '👥', color: '#0f766e' },
+  { key: 'client', label: 'Clients',          icon: '👥', color: '#4E7D68' },
   { key: 'compta', label: 'Facture et compta', icon: '🧾', color: '#b45309' },
   { key: 'autre',  label: 'Autres',           icon: '✉️', color: '#6b7280' },
 ];
@@ -2158,7 +2158,7 @@ const EMAIL_STATUT_COLORS = {
   nouveau: '#ef4444',
   contacte: '#f59e0b',
   devis_envoye: '#3b82f6',
-  chantier_gagne: '#3d9e62',
+  chantier_gagne: '#4E7D68',
   sans_suite: '#9ca3af',
   lu: '#8b5cf6'
 };
@@ -3988,7 +3988,7 @@ document.getElementById('doc-modal-print').addEventListener('click', () => {
   .adm-doc-sig{margin-top:2.5rem;font-size:10.5pt}
   .adm-doc-pj{margin-top:1.5rem;padding-top:.6rem;border-top:1px solid #ccc;font-size:10pt}
   .adm-doc-pj ul{margin:.3rem 0 0 1.2rem}
-  .adm-doc-conclusion-ok{background:#f0fdf4;border:1.5px solid #86efac;border-radius:5px;padding:.6rem .9rem;margin:.8rem 0;font-size:10.5pt}
+  .adm-doc-conclusion-ok{background:#F3F7F5;border:1.5px solid #C5DDD1;border-radius:5px;padding:.6rem .9rem;margin:.8rem 0;font-size:10.5pt}
   .adm-doc-placeholder{background:#fef9c3;border:1px dashed #ca8a04;border-radius:3px;padding:.02rem .28rem;color:#78350f;font-family:monospace;font-size:9.5pt}
   a{color:inherit}
   @page{margin:2cm 2.5cm}
@@ -4217,10 +4217,10 @@ async function applyAuditProposals() {
 const AUDIT_FAM = [
   { key: 'faucardage', label: 'Faucardage', color: '#2563eb', test: n => /^Faucardage/.test(n) },
   { key: 'forestier', label: 'Broyage forestier', color: '#92400e', test: n => /^Broyage forestier/.test(n) },
-  { key: 'roseaux', label: 'Roseaux', color: '#16a34a', test: n => /^Broyage roseaux/.test(n) },
-  { key: 'berges', label: 'Berges', color: '#56B57A', test: n => /^Berges/.test(n) },
-  { key: 'hydro', label: 'Hydrocurage', color: '#3d9e62', test: n => /^Hydrocurage/.test(n) },
-  { key: 'curage', label: 'Curage', color: '#0f766e', test: n => /^Curage/.test(n) },
+  { key: 'roseaux', label: 'Roseaux', color: '#4E7D68', test: n => /^Broyage roseaux/.test(n) },
+  { key: 'berges', label: 'Berges', color: '#8DBBA5', test: n => /^Berges/.test(n) },
+  { key: 'hydro', label: 'Hydrocurage', color: '#4E7D68', test: n => /^Hydrocurage/.test(n) },
+  { key: 'curage', label: 'Curage', color: '#4E7D68', test: n => /^Curage/.test(n) },
   { key: 'marais', label: 'Combiné marais', color: '#7c3aed', test: n => /^Marais/.test(n) },
 ];
 const AUDIT_PROF_LABEL = { particulier: 'Particulier', professionnel: 'Professionnel', collectivite: 'Collectivité', association: 'Association' };
@@ -4282,10 +4282,10 @@ function renderAuditView(results, props, alerts) {
     <style>
       .au-wrap{font-size:.85rem;color:var(--gray-800)} .au-kpis{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.7rem}
       .au-kpi{flex:1 1 130px;background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:.55rem .7rem}
-      .au-kpi b{display:block;font-size:1.2rem;color:#14532d} .au-kpi span{color:var(--gray-500);font-size:.75rem}
+      .au-kpi b{display:block;font-size:1.2rem;color:#2F4A3F} .au-kpi span{color:var(--gray-500);font-size:.75rem}
       .au-alert{background:#fef3c7;color:#92400e;border-radius:8px;padding:.45rem .65rem;margin-bottom:.4rem}
       .au-fbar{display:flex;gap:.35rem;flex-wrap:wrap;margin:.6rem 0} .au-fbtn{border:1px solid var(--gray-300);background:#fff;border-radius:999px;padding:.2rem .65rem;font-size:.78rem;cursor:pointer}
-      .au-fbtn.on{background:#14532d;color:#fff;border-color:#14532d}
+      .au-fbtn.on{background:#2F4A3F;color:#fff;border-color:#2F4A3F}
       .au-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem}
       .au-card{background:#fff;border:1px solid var(--gray-200);border-top:4px solid var(--c,#6b7280);border-radius:10px;padding:.55rem .6rem}
       .au-card[hidden]{display:none} .au-top{display:flex;justify-content:space-between;gap:.4rem;align-items:flex-start;margin-bottom:.35rem;line-height:1.25}
@@ -4293,14 +4293,14 @@ function renderAuditView(results, props, alerts) {
       .au-track{height:8px;background:var(--gray-100);border-radius:4px;position:relative;margin:.25rem 0 .3rem}
       .au-range{position:absolute;top:0;height:8px;border-radius:4px;background:var(--c,#6b7280);opacity:.85}
       .au-amt{font-weight:800;font-size:.95rem;color:var(--gray-800)} .au-amt span{font-weight:400;color:var(--gray-500);font-size:.75rem}
-      .au-badge{display:inline-block;margin-top:.3rem;font-size:.74rem;background:#ecfdf5;color:#065f46;border-radius:6px;padding:.12rem .4rem}
+      .au-badge{display:inline-block;margin-top:.3rem;font-size:.74rem;background:#E9EFEB;color:#3A5B4D;border-radius:6px;padding:.12rem .4rem}
       .au-warn{margin-top:.3rem;font-size:.74rem;color:#b45309;font-weight:700}
       .au-lines{list-style:none;margin:.45rem 0 0;padding:.35rem 0 0;border-top:1px dashed var(--gray-200);font-size:.74rem}
       .au-lines li{display:flex;justify-content:space-between;gap:.5rem;padding:.12rem 0;color:var(--gray-600)} .au-lines b{color:var(--gray-800);white-space:nowrap}
       .au-zero{color:#b91c1c !important} .au-err{color:#b91c1c;font-size:.78rem}
       .au-props{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.5rem}
       .au-prop{display:flex;gap:.55rem;background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:.55rem .65rem;cursor:pointer}
-      .au-ba{margin:.3rem 0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:700} .au-before{color:#b91c1c;font-weight:600} .au-after{color:#15803d} .au-arrow{color:var(--gray-500)}
+      .au-ba{margin:.3rem 0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:700} .au-before{color:#b91c1c;font-weight:600} .au-after{color:#3A5B4D} .au-arrow{color:var(--gray-500)}
       .au-pbody{flex:1} .au-ptitle{font-weight:800;font-size:.92rem} .au-pwho{font-size:.78rem;color:var(--gray-600);margin-top:.15rem}
       .au-pct{background:#fee2e2;color:#991b1b;border-radius:6px;padding:.05rem .4rem;font-size:.75rem} .au-path{font-size:.68rem;color:var(--gray-400);margin-top:.25rem;font-family:monospace}
       .au-why{color:var(--gray-500);font-size:.74rem;line-height:1.35} .au-muted{color:var(--gray-500)}
