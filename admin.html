@@ -993,6 +993,26 @@
     .sm-head p { font-size: .82rem; color: var(--gray-500); margin: .2rem 0 1rem; }
     .sm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
     .sm-left { min-width: 0; }
+    /* Bandeau fin : client, accès, distance */
+    .sm-band { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.4rem; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: .45rem .8rem; margin-bottom: .6rem; }
+    .sm-band-g { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .sm-band-l { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-500); }
+    .sm-band .sm-pills { margin: 0; }
+    .sm-band .sm-check { margin: 0; }
+    .sm-band-km .sm-km .sm-field { margin: 0; min-width: 260px; }
+    .sm-band .sm-reset { margin: 0 0 0 auto; }
+    /* Onglets des travaux : un seul à la fois */
+    .sm-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+    .sm-tab { position: relative; cursor: pointer; }
+    .sm-tab input { position: absolute; opacity: 0; pointer-events: none; }
+    .sm-tab span { display: inline-block; padding: .45rem .9rem; border: 1.5px solid var(--gray-200); border-radius: 999px; background: #fff; font-weight: 700; font-size: .85rem; color: var(--gray-700); transition: background .15s, border-color .15s; }
+    .sm-tab:hover span { border-color: #8DBBA5; }
+    .sm-tab input:checked + span { background: #2F4A3F; border-color: #2F4A3F; color: #fff; }
+    .sm-tab input:focus-visible + span { box-shadow: 0 0 0 3px rgba(78,125,104,.3); }
+    /* Réglages du travail choisi, en grille sur toute la largeur */
+    .sm-work-panel .sm-work-b:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .5rem 1.4rem; align-items: start; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: .7rem .9rem; margin-bottom: .9rem; }
+    .sm-cell { min-width: 0; }
+    .sm-cell .sm-sub:first-child { margin-top: 0; }
     .sm-result { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
     .sm-block { background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: .9rem 1rem; margin-bottom: .8rem; }
     .sm-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #2F4A3F; margin-bottom: .6rem; }
@@ -1259,17 +1279,18 @@
     <div id="simu-section">
       <div class="sm-head">
         <h2>🧮 Simulateur d'estimation</h2>
-        <p>Coche les travaux et règle les curseurs : l'estimation et les temps se mettent à jour à droite.</p>
+        <p>Choisis un travail et règle ses curseurs : l'estimation et les temps se mettent à jour en direct.</p>
       </div>
+      <!-- En haut, sur toute la largeur : client, accès, distance, puis un onglet par travail et ses réglages -->
+      <div id="simu-controls"></div>
       <div class="sm-wrap">
-        <!-- À gauche : ce qu'on règle (travaux, curseurs, prix et rendements) -->
+        <!-- À gauche : taux plancher, prix appliqués et rendements -->
         <div class="sm-left">
-          <div id="simu-controls"></div>
+          <div class="sm-block sm-plancher" id="simu-plancher"></div>
           <div class="sm-block sm-prix-side" id="simu-prix"></div>
         </div>
-        <!-- À droite : ce qu'on lit (taux plancher, estimation, taux obtenu, détail) -->
+        <!-- À droite : estimation, taux obtenu, détail -->
         <aside class="sm-result">
-          <div class="sm-block sm-plancher" id="simu-plancher"></div>
           <div id="simu-result"><div class="state-msg">Chargement…</div></div>
         </aside>
       </div>
@@ -1409,6 +1430,6 @@
 </div>
 
 <script src="js/admin.js?v=2"></script>
-<script src="js/simulateur.js?v=4"></script>
+<script src="js/simulateur.js?v=5"></script>
 </body>
 </html>

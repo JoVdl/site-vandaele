@@ -55,62 +55,58 @@ function simuPills(name, opts, checked) {
     `<label style="position:relative"><input type="radio" name="${name}" value="${v}"${v === checked ? ' checked' : ''}><span>${l}</span></label>`
   ).join('')}</div>`;
 }
-// Bloc travail : case à cocher + réglages qui apparaissent quand le travail est coché
-function simuWork(key, title, checked, body) {
-  return `<div class="sm-work${checked ? ' on' : ''}" data-work="${key}">
-    <label class="sm-work-h"><input type="checkbox" id="w-${key}"${checked ? ' checked' : ''}><span>${title}</span></label>
-    <div class="sm-work-b"${checked ? '' : ' hidden'}>${body}</div>
-  </div>`;
-}
+// Un réglage dans le panneau du travail (cellule de la grille)
+function simuCell(html) { return `<div class="sm-cell">${html}</div>`; }
+// Liste des travaux : un onglet chacun, un seul travail simulé à la fois
+const SIMU_WORKS = [
+  ['faucardage', '🌿 Faucardage', () =>
+    simuCell(simuPair('fa-ha', 'Surface', 'ha', 0, 5, 0.05, 1)) +
+    simuCell('<div class="sm-sub">Faucardage</div>' +
+      simuPills('s-ram', [['non', 'Sans ramassage (laissé sur place)'], ['oui', 'Avec ramassage']], 'oui')) +
+    simuCell('<div class="fa-dest"><div class="sm-sub">Devenir des végétaux ramassés</div>' +
+      simuPills('s-dest', [['export-terrain', 'Mis en tas sur les berges'], ['reprise-terrain', 'Repris et mis en tas ailleurs'], ['export-complet', 'Exporté hors du terrain']], 'export-terrain') + '</div>') +
+    simuCell('<label class="sm-check"><input type="checkbox" id="fa-jussie"><span>Présence de jussie</span></label>')],
+  ['forestier', '🌲 Broyage forestier', () =>
+    simuCell(simuPair('bf-ha', 'Surface', 'ha', 0, 10, 0.1, 1)) +
+    simuCell('<div class="sm-sub">Densité</div>' + simuPills('s-dens', [['legere', 'Légère'], ['moyenne', 'Moyenne'], ['dense', 'Dense']], 'moyenne'))],
+  ['roseaux', '🌾 Broyage roseaux', () =>
+    simuCell(simuPair('br-ha', 'Surface', 'ha', 0, 5, 0.1, 1)) +
+    simuCell('<div class="sm-sub">Sortie des roseaux</div>' + simuPills('s-sortie', [['broyage', 'Broyage sur place'], ['tas', 'Mise en tas'], ['export', 'Export']], 'broyage'))],
+  ['berges', '🪨 Défenses de berges', () =>
+    simuCell(simuPair('be-ml', 'Longueur', 'ml', 0, 500, 5, 50)) +
+    simuCell(`<label class="sm-field"><span>Type d’ouvrage</span><select id="be-type" class="sm-num" style="width:auto">${SIMU_BERGE.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`)],
+  ['hydro', '💧 Hydrocurage', () =>
+    simuCell(simuPair('hy-ha', 'Surface du plan d’eau', 'ha', 0, 2, 0.01, 0.5)) +
+    simuCell(simuPair('hy-cm', 'Épaisseur de vase', 'cm', 5, 300, 5, 30)) +
+    simuCell('<div class="sm-sub">Destination de la vase</div>' + simuPills('s-desth', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation']], 'sur-place'))],
+  ['curage', '🏗️ Curage mécanique', () =>
+    simuCell(simuPair('cu-ha', 'Surface', 'ha', 0, 2, 0.01, 0.5)) +
+    simuCell(simuPair('cu-cm', 'Profondeur de curage', 'cm', 10, 100, 5, 50)) +
+    simuCell(simuPair('cu-pct', 'Part du plan d’eau curée', '%', 10, 100, 5, 100)) +
+    simuCell('<div class="sm-sub">Destination de la vase</div>' + simuPills('s-destc', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation'], ['valorisation', 'Valorisation']], 'sur-place'))],
+  ['diagnostic', '🔍 Diagnostic', () =>
+    simuCell('<div class="sm-note" style="background:#f9fafb;color:var(--gray-600);margin:0">Sans surface à régler.</div>')],
+];
 
 function simuBuild() {
   const root = document.getElementById('simu-controls');
+  const first = SIMU_WORKS[0][0];
   root.innerHTML = `
-    <div class="sm-block">
-      <div class="sm-title">Client</div>
-      ${simuPills('s-profile', Object.entries(AUDIT_PROF_LABEL), 'particulier')}
-      <div class="sm-sub">Accès au chantier</div>
-      ${simuPills('s-acces', [['facile', 'Facile'], ['moyen', 'Moyen'], ['difficile', 'Difficile']], 'moyen')}
-      <label class="sm-check"><input type="checkbox" id="s-km-on"><span>Indiquer la distance depuis le dépôt</span></label>
-      <div class="sm-km" hidden>${simuPair('s-km', 'Distance (vol d’oiseau)', 'km', 0, 300, 1, 50)}</div>
+    <div class="sm-band">
+      <div class="sm-band-g"><span class="sm-band-l">Client</span>${simuPills('s-profile', Object.entries(AUDIT_PROF_LABEL), 'particulier')}</div>
+      <div class="sm-band-g"><span class="sm-band-l">Accès</span>${simuPills('s-acces', [['facile', 'Facile'], ['moyen', 'Moyen'], ['difficile', 'Difficile']], 'moyen')}</div>
+      <div class="sm-band-g sm-band-km">
+        <label class="sm-check"><input type="checkbox" id="s-km-on"><span>Distance depuis le dépôt</span></label>
+        <div class="sm-km" hidden>${simuPair('s-km', 'Vol d’oiseau', 'km', 0, 300, 1, 50)}</div>
+      </div>
+      <button type="button" class="sm-reset" id="simu-reset">↺ Valeurs de départ</button>
     </div>
-
-    <div class="sm-block">
-      <div class="sm-title">Travaux</div>
-      ${simuWork('faucardage', '🌿 Faucardage', true,
-        simuPair('fa-ha', 'Surface', 'ha', 0, 5, 0.05, 1) +
-        '<div class="sm-sub">Faucardage</div>' +
-        simuPills('s-ram', [['non', 'Sans ramassage (coupé, laissé sur place)'], ['oui', 'Avec ramassage']], 'oui') +
-        '<div class="fa-dest">' +
-          '<div class="sm-sub">Devenir des végétaux ramassés</div>' +
-          simuPills('s-dest', [['export-terrain', 'Mis en tas sur les berges'], ['reprise-terrain', 'Repris et mis en tas ailleurs sur le terrain'], ['export-complet', 'Repris et exporté hors du terrain']], 'export-terrain') +
-        '</div>' +
-        '<label class="sm-check"><input type="checkbox" id="fa-jussie"><span>Présence de jussie</span></label>')}
-      ${simuWork('forestier', '🌲 Broyage forestier', false,
-        simuPair('bf-ha', 'Surface', 'ha', 0, 10, 0.1, 1) +
-        '<div class="sm-sub">Densité</div>' +
-        simuPills('s-dens', [['legere', 'Légère'], ['moyenne', 'Moyenne'], ['dense', 'Dense']], 'moyenne'))}
-      ${simuWork('roseaux', '🌾 Broyage roseaux', false,
-        simuPair('br-ha', 'Surface', 'ha', 0, 5, 0.1, 1) +
-        '<div class="sm-sub">Sortie des roseaux</div>' +
-        simuPills('s-sortie', [['broyage', 'Broyage sur place'], ['tas', 'Mise en tas'], ['export', 'Export']], 'broyage'))}
-      ${simuWork('berges', '🪨 Défenses de berges', false,
-        simuPair('be-ml', 'Longueur', 'ml', 0, 500, 5, 50) +
-        `<label class="sm-field"><span>Type d’ouvrage</span><select id="be-type" class="sm-num" style="width:auto">${SIMU_BERGE.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`)}
-      ${simuWork('hydro', '💧 Hydrocurage', false,
-        simuPair('hy-ha', 'Surface du plan d’eau', 'ha', 0, 2, 0.01, 0.5) +
-        simuPair('hy-cm', 'Épaisseur de vase', 'cm', 5, 300, 5, 30) +
-        '<div class="sm-sub">Destination de la vase</div>' +
-        simuPills('s-desth', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation']], 'sur-place'))}
-      ${simuWork('curage', '🏗️ Curage mécanique', false,
-        simuPair('cu-ha', 'Surface', 'ha', 0, 2, 0.01, 0.5) +
-        simuPair('cu-cm', 'Profondeur de curage', 'cm', 10, 100, 5, 50) +
-        simuPair('cu-pct', 'Part du plan d’eau curée', '%', 10, 100, 5, 100) +
-        '<div class="sm-sub">Destination de la vase</div>' +
-        simuPills('s-destc', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation'], ['valorisation', 'Valorisation']], 'sur-place'))}
-      ${simuWork('diagnostic', '🔍 Diagnostic', false, '<div class="sm-note" style="background:#f9fafb;color:var(--gray-600)">Sans surface à régler.</div>')}
+    <div class="sm-tabs" role="tablist">
+      ${SIMU_WORKS.map(([k, t]) => `<label class="sm-tab"><input type="checkbox" id="w-${k}"${k === first ? ' checked' : ''}><span>${t}</span></label>`).join('')}
     </div>
-    <button type="button" class="sm-reset" id="simu-reset">↺ Remettre les valeurs de départ</button>`;
+    <div class="sm-work-panel">
+      ${SIMU_WORKS.map(([k, , body]) => `<div class="sm-work-b" data-work="${k}"${k === first ? '' : ' hidden'}>${body()}</div>`).join('')}
+    </div>`;
   simuRenderPrix();
 }
 
@@ -674,9 +670,12 @@ function simuOnInput(e) {
   if (el.name === 's-ram') document.querySelector('.fa-dest').hidden = el.value === 'non';
   if (el.name === 's-profile' || el.name === 's-desth' || el.name === 's-destc' || (el.id && el.id.startsWith('w-'))) simuRenderPrix();
   if (el.id && el.id.startsWith('w-')) {
-    const card = el.closest('.sm-work');
-    card.classList.toggle('on', el.checked);
-    card.querySelector('.sm-work-b').hidden = !el.checked;
+    // Un seul travail à la fois : l'onglet choisi remplace le précédent
+    if (el.checked) document.querySelectorAll('#simu-controls .sm-tab input').forEach(o => { if (o !== el) o.checked = false; });
+    document.querySelectorAll('#simu-controls .sm-work-b').forEach(b => {
+      b.hidden = !document.getElementById('w-' + b.dataset.work)?.checked;
+    });
+    simuRenderPrix();
   }
   simuRun();
 }
