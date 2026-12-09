@@ -1999,7 +1999,7 @@ if (mapEl && typeof L !== 'undefined') {
     for (let i = 0; i < lls.length; i++) perim += lls[i].distanceTo(lls[(i + 1) % lls.length]);
     const lat = lls.reduce((t, ll) => t + ll.lat, 0) / lls.length;
     const lng = lls.reduce((t, ll) => t + ll.lng, 0) / lls.length;
-    layer.setStyle({ color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.25, weight: 2 });
+    layer.setStyle({ color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.3, weight: 2 });
     pondsLayer.addLayer(layer);
     const geojson = layer.toGeoJSON();
     state.ponds.push({ layer, geojson, surfM2: Math.round(areaM2), perim: Math.round(perim), lat, lng });
@@ -2040,7 +2040,7 @@ if (mapEl && typeof L !== 'undefined') {
   const drawPolygon = new L.Draw.Polygon(map, {
     allowIntersection: false,
     showArea: true,
-    shapeOptions: { color: '#4E7D68', fillColor: '#4E7D68', fillOpacity: 0.15, weight: 2 },
+    shapeOptions: { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.25, weight: 2 },
     metric: true, feet: false,
   });
 
@@ -2245,7 +2245,7 @@ if (mapEl && typeof L !== 'undefined') {
       if (c.pond && !state.ponds.includes(c.pond)) c.pond = null;
       if (c.zone && !state.zones.includes(c.zone)) c.zone = null;
       c.layer.setStyle(waterSelected(c)
-        ? { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.45, weight: 2, dashArray: null }
+        ? { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.4, weight: 2.5, dashArray: null }
         : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
     });
   }
@@ -2356,7 +2356,7 @@ if (mapEl && typeof L !== 'undefined') {
       // Contour simplifié (24 sommets au plus) : assez précis pour la surface, et des poignées utilisables
       const raw = cand.layer.getLatLngs();
       const rings = (Array.isArray(raw[0]) ? raw : [raw]).map((r, i) => simplifyRing(r, i === 0 ? 24 : 12));
-      const pl = L.polygon(rings, { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.25, weight: 2 });
+      const pl = L.polygon(rings, { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.3, weight: 2.5 });
       pondsLayer.addLayer(pl);
       const pond = { layer: pl, key: cand.key, ...measurePond(pl) };
       state.ponds.push(pond);
@@ -2593,7 +2593,7 @@ if (mapEl && typeof L !== 'undefined') {
     const pts = (this._markers || []).map(m => m.getLatLng());
     if (pts.length < 3) return;
     this.disable();
-    const layer = L.polygon([pts], { color: '#4E7D68', fillColor: '#4E7D68', fillOpacity: 0.15, weight: 2 });
+    const layer = L.polygon([pts], { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.25, weight: 2 });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polygon' });
   };
 
@@ -2766,7 +2766,7 @@ if (mapEl && typeof L !== 'undefined') {
   window._renderLegend = function() {
     if (!legendEl) return;
     const rows = [];
-    if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#4E7D68;"></span> Étang</div>`);
+    if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777;"></span> Étang</div>`);
     if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#8DBBA5; height:3px;"></span> Berges (linéaire)</div>`);
     zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
     if ((state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place') || (state.travaux.has('curage') && state.destinationVase === 'sur-place'))
