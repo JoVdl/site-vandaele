@@ -4,6 +4,9 @@
 # L'ordre compte : les règles précises doivent rester avant les règles générales.
 # ============================================================
 
+# Page d'erreur personnalisée (adresse inexistante)
+ErrorDocument 404 /404.html
+
 RewriteEngine On
 
 # 1. Une seule adresse : HTTPS et « www » (domaine nu et http redirigés en 301)
