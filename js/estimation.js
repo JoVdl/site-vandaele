@@ -2393,7 +2393,6 @@ if (mapEl && typeof L !== 'undefined') {
           const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null };
           // Ce plan d'eau est-il déjà retenu ?
           cand.pond = state.ponds.find(p => p.key === cand.key) || null;
-          layer.bindTooltip(props.nature, { sticky: true });
           layer.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); toggleWater(cand); });
           waterLayer.addLayer(layer);
           waterCandidates.push(cand);
