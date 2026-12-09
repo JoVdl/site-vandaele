@@ -2247,14 +2247,30 @@ if (mapEl && typeof L !== 'undefined') {
 
   // Poignées de retouche : seulement quand on est assez près ; plus loin, elles recouvriraient les petits étangs
   const EDIT_ZOOM = 15;
+  // Écart moyen, en pixels à l'écran, entre deux points du contour d'un étang
+  function pondHandleSpacing(layer) {
+    const raw = layer.getLatLngs();
+    const ring = Array.isArray(raw[0]) ? raw[0] : raw;
+    if (ring.length < 2) return 0;
+    let len = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const a = map.latLngToLayerPoint(ring[i]);
+      const b = map.latLngToLayerPoint(ring[(i + 1) % ring.length]);
+      len += a.distanceTo(b);
+    }
+    return len / ring.length;
+  }
   function updatePondEditors() {
     const z = map.getZoom();
-    // Taille des poignées selon le zoom (un peu plus grandes sur écran tactile)
-    const size = (z >= 18 ? 14 : z >= 17 ? 11 : 8) + (L.Browser.touch ? 4 : 0);
+    // Taille des poignées selon le zoom : petites de loin, plus grandes de près (un peu plus sur écran tactile)
+    const size = (z >= 19 ? 12 : z >= 18 ? 10 : z >= 17 ? 7 : z >= 16 ? 5 : 4) + (L.Browser.touch ? 2 : 0);
     map.getContainer().style.setProperty('--edit-handle', size + 'px');
-    const on = z >= EDIT_ZOOM;
+    // Points intermédiaires (pour ajouter un point) seulement de près : sinon ils doublent le nombre de carrés
+    map.getContainer().classList.toggle('edit-no-middle', z < 17);
     state.ponds.forEach(p => {
-      if (!p.editor) return;
+      if (!p.editor || !p.layer) return;
+      // Pas de poignées sur un étang trop petit à l'écran : elles se chevaucheraient en un amas de carrés
+      const on = z >= EDIT_ZOOM && pondHandleSpacing(p.layer) >= size * 2.5;
       if (on && !p.editor.enabled()) p.editor.enable();
       if (!on && p.editor.enabled()) p.editor.disable();
     });
