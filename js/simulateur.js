@@ -189,8 +189,10 @@ function simuRenderPrix() {
   const body = works.map(w => {
     const d = SIMU_PRIX[w];
     const rows = [`<div class="sm-prow"><span>Mobilisation <em>€ · tous profils</em></span>${fld(w + '.mobilisation.min')}<i>–</i>${fld(w + '.mobilisation.max')}</div>`];
-    d.leaves.forEach(([k, label, unit, ha]) =>
-      rows.push(`<div class="sm-prow"><span>${label} <em>${unit}</em></span>${fld(`${w}.${prof}.${k}.min`, ha)}<i>–</i>${fld(`${w}.${prof}.${k}.max`, ha)}</div>`));
+    d.leaves.forEach(([k, label, unit, ha]) => {
+      rows.push(`<div class="sm-prow"><span>${label} <em>${unit}</em></span>${fld(`${w}.${prof}.${k}.min`, ha)}<i>–</i>${fld(`${w}.${prof}.${k}.max`, ha)}</div>`);
+      if (simuLeafRateKey(w, k, sc)) rows.push(`<div class="sm-pfill" data-w="${w}" data-k="${k}"><button type="button" class="sm-pfb sm-pfb-f" data-fill="floor">⤓ Plancher</button><button type="button" class="sm-pfb sm-pfb-c" data-fill="conseil">Conseillé ⤒</button></div>`);
+    });
     d.mods.forEach(([k, label]) =>
       rows.push(`<div class="sm-prow one"><span>${label} <em>% · tous profils</em></span><input type="number" step="1" min="0" value="${simuGet(`${w}.${k}`) ?? simuModDefaut(w, k)}" data-price="${w}.${k}" data-ha="0"></div>`));
     return `<div class="sm-sub">${d.label}</div>${rows.join('')}`;
@@ -217,6 +219,7 @@ function simuRenderPrix() {
     ${bassinBlock}
     ${sacBlock}
     <div id="simu-prix-status"></div>`;
+  simuRefreshFillButtons();
 }
 // Modification d'un prix : moteur mis à jour tout de suite, enregistrement différé dans la grille
 function simuPriceChanged(el) {
@@ -398,7 +401,7 @@ function simuSacsHtml(r, prof) {
 // ── TAUX PLANCHER : taux HT horaire et journalier sous lesquels on ne veut pas descendre ──
 // Gardé dans un document réservé à l'admin (admin/parametres), jamais dans la configuration publique.
 // Copie dans le navigateur en secours, si le document n'est pas lisible (règles pas encore publiées).
-const SIMU_PLANCHER = { horaire: null, loaded: false, timer: null };
+const SIMU_PLANCHER = { horaire: null, marge: 25, loaded: false, timer: null };
 function simuHeuresJour() { return (simuT().temps || {}).heuresJour || JOUR_HEURES; }
 
 async function simuLoadPlancher() {
@@ -407,11 +410,15 @@ async function simuLoadPlancher() {
     const d = await db.collection('admin').doc('parametres').get();
     const p = d.exists ? (d.data().plancher || {}) : {};
     if (p.horaire > 0) h = p.horaire;
+    if (p.marge >= 0) SIMU_PLANCHER.marge = p.marge;
   } catch (e) {
     console.warn('[plancher] lecture Firestore impossible :', e && e.code);
   }
   if (h === null) {
-    try { const v = parseFloat(localStorage.getItem('cv_plancher_horaire')); if (v > 0) h = v; } catch (e) { /* navigation privée */ }
+    try {
+      const v = parseFloat(localStorage.getItem('cv_plancher_horaire')); if (v > 0) h = v;
+      const m = parseFloat(localStorage.getItem('cv_plancher_marge')); if (m >= 0) SIMU_PLANCHER.marge = m;
+    } catch (e) { /* navigation privée */ }
   }
   SIMU_PLANCHER.horaire = h;
   SIMU_PLANCHER.loaded = true;
@@ -430,6 +437,7 @@ function simuRenderPlancher(status) {
     <div class="sm-pl-row">
       <label>Horaire <input type="text" inputmode="decimal" id="simu-pl-h" value="${h ? fmt(h) : ''}" placeholder="ex. 90"> € / h</label>
       <label>Journalier <input type="text" inputmode="decimal" id="simu-pl-j" value="${h ? fmt(h * j) : ''}" placeholder="ex. ${Math.round(90 * j)}"> € / j</label>
+      <label>Marge conseillée <input type="text" inputmode="decimal" id="simu-pl-m" value="${fmt(SIMU_PLANCHER.marge)}" style="width:52px"> %</label>
     </div>
     <div class="sm-pl-note">Journée de ${String(j).replace('.', ',')} h (réglage des rendements). Laisse vide pour ne pas contrôler.${status ? ` <b>${status}</b>` : ''}</div>`;
 }
@@ -447,13 +455,107 @@ function simuPlancherInput(el) {
   simuRun();
 }
 
+function simuMargeInput(el) {
+  const v = parseFloat(String(el.value).replace(',', '.').replace(/\s/g, ''));
+  if (!(v >= 0)) return;
+  SIMU_PLANCHER.marge = v;
+  clearTimeout(SIMU_PLANCHER.timer);
+  SIMU_PLANCHER.timer = setTimeout(simuSavePlancher, 800);
+  simuRefreshFillButtons();
+}
+
+// ── PRIX PLANCHER ET CONSEILLÉ, LIGNE PAR LIGNE ──
+// Rendement relié à chaque prix de prestation (même logique que le calcul du temps)
+function simuLeafRateKey(w, k, sc) {
+  if (w === 'hydrocurage' && k === 'base') return 'hydro';
+  if (w === 'curage' && k === 'base') return 'curage';
+  if (w === 'faucardage' && k === 'base') return (!sc.fexp || sc.fexp === 'sur-place') ? 'faucSans' : 'faucRamassage';
+  if (w === 'broyage-roseaux' && k === 'base') return sc.sortie === 'broyage' ? 'broyageSans' : 'broyageRamassage';
+  if (w === 'broyage-forestier') return 'forestier';
+  if (w === 'berges' && RENDEMENT_LIST.some(r => r.key === k)) return k;
+  return null;   // évacuation, mobilisation, pourcentages : pas de rendement direct
+}
+function simuRendement(key) {
+  const d = (TARIFS_DEFAULTS.temps?.rendements || {})[key] || {};
+  const r = (simuT().temps?.rendements || {})[key] || {};
+  let mn = r.jourMin > 0 ? r.jourMin : (r.jour > 0 ? r.jour : (d.jourMin || 1));
+  let mx = r.jourMax > 0 ? r.jourMax : mn;
+  if (mx < mn) [mn, mx] = [mx, mn];
+  if (r.mode === 'moyenne') mn = mx = (mn + mx) / 2;
+  return { mn, mx };
+}
+// Prix (dans la base de saisie du profil) qui donne pile le taux plancher :
+// prix mini ↔ rendement maxi (chantier rapide), prix maxi ↔ rendement mini (chantier lent)
+function simuLeafPrices(w, k, prof, sc) {
+  const key = simuLeafRateKey(w, k, sc);
+  const h = SIMU_PLANCHER.horaire;
+  if (!key || !h) return null;
+  const { mn, mx } = simuRendement(key);
+  if (!(mn > 0 && mx > 0)) return null;
+  const day = h * simuHeuresJour();
+  const toBase = v => (simuBase(prof) === 'TTC' ? v * (1 + SIMU_TVA) : v);
+  const floor = { min: toBase(day / mx), max: toBase(day / mn) };
+  const m = 1 + (SIMU_PLANCHER.marge || 0) / 100;
+  return { floor, conseil: { min: floor.min * m, max: floor.max * m } };
+}
+// Valeur affichée arrondie au-dessus (jamais sous le plancher) : 0,01 sous 1 €, 0,1 sous 100 €, 1 € au-delà
+function simuNiceUp(v) {
+  const step = v < 1 ? 0.01 : v < 100 ? 0.1 : 1;
+  return Math.round(Math.ceil(v / step - 1e-9) * step * 100) / 100;
+}
+function simuLeafIsHa(w, k) { return !!((SIMU_PRIX[w]?.leaves || []).find(l => l[0] === k) || [])[3]; }
+
+function simuRefreshFillButtons() {
+  const box = document.getElementById('simu-prix');
+  if (!box) return;
+  const prof = document.querySelector('input[name="s-profile"]:checked')?.value || 'particulier';
+  const sc = simuRead();
+  const f = v => String(v).replace('.', ',');
+  box.querySelectorAll('.sm-pfill').forEach(row => {
+    const { w, k } = row.dataset;
+    const ha = simuLeafIsHa(w, k);
+    const pr = simuLeafPrices(w, k, prof, sc);
+    row.querySelectorAll('.sm-pfb').forEach(b => {
+      if (!pr) {
+        b.disabled = true;
+        b.textContent = b.dataset.fill === 'floor' ? '⤓ Plancher' : 'Conseillé ⤒';
+        b.title = 'Définis d’abord un taux plancher (en haut du résultat)';
+        return;
+      }
+      const v = pr[b.dataset.fill];
+      const lo = simuNiceUp(ha ? v.min / 10000 : v.min), hi = simuNiceUp(ha ? v.max / 10000 : v.max);
+      b.disabled = false;
+      b.textContent = b.dataset.fill === 'floor' ? `⤓ Plancher ${f(lo)} – ${f(hi)}` : `Conseillé ${f(lo)} – ${f(hi)} ⤒`;
+      b.title = b.dataset.fill === 'floor'
+        ? 'Applique le prix qui donne pile ton taux plancher, selon tes rendements'
+        : `Applique le prix plancher + ${f(SIMU_PLANCHER.marge)} % de marge`;
+    });
+  });
+}
+
+function simuApplyLeaf(w, k, which) {
+  const prof = document.querySelector('input[name="s-profile"]:checked')?.value || 'particulier';
+  const pr = simuLeafPrices(w, k, prof, simuRead());
+  if (!pr) return;
+  const ha = simuLeafIsHa(w, k);
+  ['min', 'max'].forEach(b => {
+    const el = document.querySelector(`#simu-prix input[data-price="${w}.${prof}.${k}.${b}"]`);
+    if (!el) return;
+    el.value = simuNiceUp(ha ? pr[which][b] / 10000 : pr[which][b]);
+    simuPriceChanged(el);   // moteur mis à jour tout de suite, enregistrement dans la grille
+  });
+}
+
 async function simuSavePlancher() {
   const h = SIMU_PLANCHER.horaire;
-  try { if (h) localStorage.setItem('cv_plancher_horaire', String(h)); else localStorage.removeItem('cv_plancher_horaire'); } catch (e) { /* navigation privée */ }
+  try {
+    if (h) localStorage.setItem('cv_plancher_horaire', String(h)); else localStorage.removeItem('cv_plancher_horaire');
+    localStorage.setItem('cv_plancher_marge', String(SIMU_PLANCHER.marge));
+  } catch (e) { /* navigation privée */ }
   const note = document.querySelector('#simu-plancher .sm-pl-note b') || null;
   try {
     await db.collection('admin').doc('parametres').set({
-      plancher: { horaire: h || 0, heuresJour: simuHeuresJour(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }
+      plancher: { horaire: h || 0, marge: SIMU_PLANCHER.marge, heuresJour: simuHeuresJour(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }
     }, { merge: true });
     simuPlancherStatus('Enregistré.');
   } catch (e) {
@@ -553,6 +655,7 @@ async function simuRun() {
     const r = SIMU.run(sc);
     const time = auditTime(sc, SIMU.T);
     out.innerHTML = simuResultHtml(r, time, sc);
+    simuRefreshFillButtons();
   } catch (e) {
     out.innerHTML = `<div class="state-msg" style="color:var(--red)">Erreur de calcul : ${esc(e.message || String(e))}</div>`;
   }
@@ -561,7 +664,8 @@ async function simuRun() {
 // Synchronise curseur et champ numérique, puis recalcule en direct
 function simuOnInput(e) {
   const el = e.target;
-  if (el.id === 'simu-pl-h' || el.id === 'simu-pl-j') { if (e.type === 'input') simuPlancherInput(el); return; }
+  if (el.id === 'simu-pl-h' || el.id === 'simu-pl-j') { if (e.type === 'input') { simuPlancherInput(el); simuRefreshFillButtons(); } return; }
+  if (el.id === 'simu-pl-m') { if (e.type === 'input') simuMargeInput(el); return; }
   if (el.dataset && el.dataset.price) { simuPriceChanged(el); return; }
   if (el.dataset?.pair) {
     const other = el.parentElement.querySelectorAll(`[data-pair="${el.dataset.pair}"]`);
@@ -604,6 +708,12 @@ document.getElementById('btn-simu-section')?.addEventListener('click', showSimuS
 document.getElementById('simu-section')?.addEventListener('input', simuOnInput);
 document.getElementById('simu-section')?.addEventListener('change', simuOnInput);
 document.getElementById('simu-section')?.addEventListener('click', e => {
+  const fb = e.target.closest && e.target.closest('.sm-pfb');
+  if (fb) {
+    const row = fb.closest('.sm-pfill');
+    if (row && !fb.disabled) simuApplyLeaf(row.dataset.w, row.dataset.k, fb.dataset.fill);
+    return;
+  }
   const rb = e.target.closest && e.target.closest('.sm-rseg');
   if (rb) {
     const path = rb.dataset.rmode, v = rb.dataset.val;
