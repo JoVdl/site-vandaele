@@ -663,9 +663,24 @@ function updateStorageDistance(type) {
   const zones = storageZones(type);
   const pond = state.geojson;
   if (!zones.length || !pond || !leafletMap) return;
+  // Tous les points d'un tracé, quel que soit son format : un étang, plusieurs étangs (FeatureCollection),
+  // polygone, multipolygone, ligne…
   const toVertices = g => {
-    const ring = g.geometry.type === 'Polygon' ? g.geometry.coordinates[0] : g.geometry.coordinates;
-    return ring.map(p => L.latLng(p[1], p[0]));
+    const out = [];
+    const walk = c => {
+      if (!Array.isArray(c)) return;
+      if (typeof c[0] === 'number') { if (Number.isFinite(c[0]) && Number.isFinite(c[1])) out.push(L.latLng(c[1], c[0])); return; }
+      c.forEach(walk);
+    };
+    const visit = o => {
+      if (!o) return;
+      if (o.type === 'FeatureCollection') (o.features || []).forEach(visit);
+      else if (o.type === 'Feature') visit(o.geometry);
+      else if (o.type === 'GeometryCollection') (o.geometries || []).forEach(visit);
+      else walk(o.coordinates);
+    };
+    visit(g);
+    return out;
   };
   const a = toVertices(pond);
   let best = { d: Infinity, p: null, q: null };
@@ -2239,7 +2254,7 @@ if (mapEl && typeof L !== 'undefined') {
   function labelPonds() {
     state.ponds.forEach((p, i) => {
       if (!p.layer) return;
-      const txt = `Étang ${i + 1}`;
+      const txt = `Étang ${i + 1}<span class="pond-area">${(p.surfM2 || 0).toLocaleString('fr-FR')} m²</span>`;
       if (p.layer.getTooltip()) p.layer.setTooltipContent(txt);
       else p.layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label' });
     });
@@ -2558,7 +2573,7 @@ if (mapEl && typeof L !== 'undefined') {
     const pts = (this._markers || []).map(m => m.getLatLng());
     if (pts.length < 3) return;
     this.disable();
-    const layer = L.polygon([pts], { color: '#3B82F6', fillColor: '#3B82F6', fillOpacity: 0.15, weight: 2, dashArray: '6,4' });
+    const layer = L.polygon([pts], { color: '#F59E0B', fillColor: '#F59E0B', fillOpacity: 0.15, weight: 2, dashArray: '6,4' });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polygon' });
   };
 
@@ -2622,7 +2637,8 @@ if (mapEl && typeof L !== 'undefined') {
         refreshStorageUI(type);
         if (infoBar) infoBar.innerHTML = '';   // pas de bandeau pour une zone de stockage
         checkEpandageZones(type, center.lat, center.lng);
-        updateStorageDistance(type);
+        // La distance est un plus : si elle échoue, la zone reste bien enregistrée
+        try { updateStorageDistance(type); } catch (e2) { console.error('[distance stockage]', e2); }
       } catch(err) {
         if (infoBar) infoBar.innerHTML = '⚠️ Erreur lors du tracé — recommencez.';
         console.error('[epandage draw:created]', err);
