@@ -1053,6 +1053,15 @@
     <h1>Estimez vos travaux gratuitement</h1>
     <p>Renseignez les informations sur votre projet et obtenez une fourchette de prix indicative en quelques minutes.</p>
     <div class="est-test-banner">🧪 <strong>Outil en test.</strong> Il peut comporter des erreurs ou des incohérences : les montants sont indicatifs. Si vous constatez un problème, utilisez le bouton « Signaler un problème ».</div>
+    <div id="preview-login" hidden style="max-width:640px;margin:1rem auto 0;background:#fff;border-radius:12px;padding:.8rem 1rem;font-size:.85rem;text-align:left;color:#1F2A24;">
+      <p style="margin:0 0 .5rem;">Aperçu : pour tester l'envoi quand l'outil est désactivé, connecte-toi avec ton compte admin.</p>
+      <form id="preview-login-form" style="display:flex;gap:.4rem;flex-wrap:wrap;">
+        <input type="email" name="email" placeholder="Email admin" required autocomplete="username" style="flex:1 1 180px;padding:.4rem .5rem;border:1px solid #cbd5d0;border-radius:8px;">
+        <input type="password" name="password" placeholder="Mot de passe" required autocomplete="current-password" style="flex:1 1 150px;padding:.4rem .5rem;border:1px solid #cbd5d0;border-radius:8px;">
+        <button type="submit" class="btn btn-outline">Se connecter</button>
+      </form>
+      <div id="preview-login-status" style="margin-top:.4rem;color:#2F4A3F;font-weight:600;"></div>
+    </div>
     <button type="button" class="btn btn-primary" id="btn-start-estimation" style="margin-top:1.5rem;display:none;">Démarrer l'estimation →</button>
   </div>
 </section>
@@ -2067,6 +2076,7 @@
 <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <div id="cookie-banner" role="dialog" aria-label="Gestion des cookies">
   <p>Ce site utilise des cookies pour améliorer votre expérience. Aucune donnée n'est transmise à des tiers. <a href="mentions-legales.html">En savoir plus</a>.</p>
   <div class="cookie-actions">
@@ -2075,7 +2085,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=54"></script>
+<script src="js/estimation.js?v=55"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

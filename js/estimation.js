@@ -154,6 +154,26 @@ function showEstimationOff(message) {
   hero.appendChild(note);
   buildDiagnosticForm(note);
 }
+// Aperçu hors site officiel : connexion admin, pour tester l'envoi même quand l'outil est désactivé
+function initPreviewLogin() {
+  const box = document.getElementById('preview-login');
+  if (!box || typeof firebase === 'undefined' || !firebase.auth || !firebase.apps.length) return;
+  const auth = firebase.auth();
+  const form = document.getElementById('preview-login-form');
+  const status = document.getElementById('preview-login-status');
+  box.hidden = false;
+  auth.onAuthStateChanged(user => {
+    form.hidden = !!user;
+    status.textContent = user ? `Connecté (${user.email}) : l'envoi est autorisé pour les tests.` : '';
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    status.textContent = 'Connexion…';
+    auth.signInWithEmailAndPassword(form.email.value.trim(), form.password.value)
+      .then(() => { form.password.value = ''; })
+      .catch(() => { status.textContent = 'Connexion refusée.'; });
+  });
+}
 function checkEstimationSwitch() {
   // Le bouton de démarrage est masqué par défaut : il n'apparaît que si l'outil est actif
   const btn = document.getElementById('btn-start-estimation');
@@ -170,6 +190,7 @@ function checkEstimationSwitch() {
     bar.style.cssText = 'background:#2F4A3F;color:#fff;text-align:center;font-size:.8rem;padding:.45rem .8rem;font-weight:600;';
     bar.textContent = "Aperçu hors site officiel : l'outil reste accessible ici, même lorsqu'il est désactivé sur curagevandaele.fr.";
     document.body.prepend(bar);
+    initPreviewLogin();
     reveal();
     return;
   }
@@ -2164,6 +2185,55 @@ if (mapEl && typeof L !== 'undefined') {
   detectPanel.className = 'map-tool';
   detectPanel.hidden = true;
   if (mapBox) mapBox.appendChild(detectPanel);
+
+  // ── PLANS D'EAU VISIBLES : calque bleu superposé au satellite, pour repérer où tracer le rectangle ──
+  const waterLayer = L.featureGroup().addTo(map);
+  let waterOn = true, waterTimer = null, waterReq = 0;
+  const btnWater = document.createElement('button');
+  btnWater.type = 'button';
+  btnWater.className = 'map-tab active-surface';
+  btnWater.id = 'btn-water-view';
+  btnWater.textContent = "💧 Plans d'eau";
+  if (overlay) overlay.insertBefore(btnWater, overlay.firstChild);
+  btnWater.addEventListener('click', () => {
+    waterOn = !waterOn;
+    btnWater.classList.toggle('active-surface', waterOn);
+    if (waterOn) refreshWaterView(); else waterLayer.clearLayers();
+  });
+  async function refreshWaterView() {
+    const req = ++waterReq;
+    if (!waterOn) return;
+    if (map.getZoom() < 11) {
+      waterLayer.clearLayers();
+      btnWater.title = 'Zoomez pour afficher les plans d\'eau';
+      return;
+    }
+    btnWater.title = '';
+    const b = map.getBounds();
+    const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
+      + '&typeNames=BDTOPO_V3:plan_d_eau&outputFormat=application/json&srsName=EPSG:4326&count=500'
+      + '&bbox=' + [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(',') + ',urn:ogc:def:crs:EPSG::4326';
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok || req !== waterReq) return;
+      const data = await res.json();
+      if (req !== waterReq) return;
+      waterLayer.clearLayers();
+      (data.features || []).forEach(f => {
+        const g = f.geometry;
+        if (!g) return;
+        const parts = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+        parts.forEach(rings => {
+          const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
+          L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.4, interactive: false }).addTo(waterLayer);
+        });
+      });
+    } catch (err) {
+      console.warn("[plans d'eau] calque indisponible :", err);
+    }
+  }
+  map.on('moveend', () => { clearTimeout(waterTimer); waterTimer = setTimeout(refreshWaterView, 400); });
+  refreshWaterView();
 
   function setDetectPanel(html) { detectPanel.innerHTML = html; detectPanel.hidden = !html; }
 
