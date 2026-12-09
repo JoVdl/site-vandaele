@@ -158,6 +158,21 @@ function checkEstimationSwitch() {
   // Le bouton de démarrage est masqué par défaut : il n'apparaît que si l'outil est actif
   const btn = document.getElementById('btn-start-estimation');
   const reveal = () => { if (btn) btn.style.display = ''; };
+  // Interrupteur : il ne s'applique que sur le site officiel. Sur une autre adresse (aperçu GitHub Pages,
+  // copie locale), l'outil reste accessible, avec un bandeau, et n'est pas indexé par les moteurs de recherche.
+  if (!/(^|\.)curagevandaele\.fr$/.test(location.hostname)) {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+    const bar = document.createElement('div');
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'background:#2F4A3F;color:#fff;text-align:center;font-size:.8rem;padding:.45rem .8rem;font-weight:600;';
+    bar.textContent = "Aperçu hors site officiel : l'outil reste accessible ici, même lorsqu'il est désactivé sur curagevandaele.fr.";
+    document.body.prepend(bar);
+    reveal();
+    return;
+  }
   if (!db) { reveal(); return; }
   db.collection('config').doc('estimation').get().then(snap => {
     const d = snap.exists ? snap.data() : {};
