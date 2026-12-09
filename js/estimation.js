@@ -2211,21 +2211,11 @@ if (mapEl && typeof L !== 'undefined') {
     onAdd() {
       const div = L.DomUtil.create('div', 'leaflet-bar est-map-tools');
       div.appendChild(btnWater);
-      // Tracé à la main, sur la carte sous la goutte : la rangée d'onglets au-dessus de la carte disparaît
+      // Boutons « Tracer la surface » et « Tracer le linéaire » : masqués pour ne pas surcharger la carte
+      // (gardés dans la page pour plus tard). Le tracé à la main reste possible : masquer les plans d'eau (💧)
+      // le lance, et le mode berges le lance tout seul.
       const tabsRow = btnSurface?.parentElement;
-      if (btnSurface) {
-        btnSurface.textContent = '✏️';
-        btnSurface.title = "Tracer un plan d'eau à la main (s'il n'apparaît pas en bleu)";
-        btnSurface.setAttribute('aria-label', btnSurface.title);
-        div.appendChild(btnSurface);
-      }
-      if (btnBerges) {
-        btnBerges.textContent = '📏';
-        btnBerges.title = 'Tracer le linéaire des berges';
-        btnBerges.setAttribute('aria-label', btnBerges.title);
-        div.appendChild(btnBerges);
-      }
-      if (tabsRow && !tabsRow.querySelector('button')) tabsRow.style.display = 'none';
+      if (tabsRow) tabsRow.style.display = 'none';
       L.DomEvent.disableClickPropagation(div);
       return div;
     }
@@ -2439,7 +2429,7 @@ if (mapEl && typeof L !== 'undefined') {
       const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
       if (!res.ok || req !== waterReq) return;
       const data = await res.json();
-      if (req !== waterReq) return;
+      if (req !== waterReq || !waterOn) return;
       waterLayer.clearLayers();
       waterCandidates = [];
       (data.features || []).forEach(f => {
@@ -2491,6 +2481,7 @@ if (mapEl && typeof L !== 'undefined') {
       refreshWaterView();
     } else {
       waterOn = false;
+      waterReq++;   // une requête encore en cours ne doit pas redessiner le calque
       btnWater.classList.remove('active-surface');
       waterLayer.clearLayers();
       waterCandidates = [];
@@ -2505,6 +2496,7 @@ if (mapEl && typeof L !== 'undefined') {
     // Tout autre outil de la carte masque les plans d'eau cliquables
     if (mode !== 'water' && waterOn && !keepWater) {
       waterOn = false;
+      waterReq++;   // une requête encore en cours ne doit pas redessiner le calque
       btnWater.classList.remove('active-surface');
       waterLayer.clearLayers();
       waterCandidates = [];
