@@ -2012,6 +2012,7 @@ if (mapEl && typeof L !== 'undefined') {
     const i = +btn.dataset.i;
     const [removed] = state.ponds.splice(i, 1);
     if (removed) pondsLayer.removeLayer(removed.layer);
+    syncWaterSelection();
     if (!state.ponds.length) state.pondsAsking = false;
     syncPondTotals();
     renderPonds();
@@ -2166,234 +2167,128 @@ if (mapEl && typeof L !== 'undefined') {
   const mapBox = document.getElementById('leaflet-map')?.parentElement;
   if (infoBar && mapBox) mapBox.appendChild(infoBar);
 
-  // ── DÉTECTION DES PLANS D'EAU (BD TOPO, IGN) ──
-  // L'utilisateur dessine un rectangle ; les plans d'eau trouvés dedans sont proposés, il choisit lesquels garder,
-  // puis peut ajuster chaque contour en déplaçant ses sommets.
-  const DETECT_MAX_DEG2 = 0.25;   // zone maximale (degrés²) : environ 20 × 20 km
-  const DETECT_LIMIT = 300;       // nombre maximal de plans d'eau renvoyés
-  let detectArmed = false, detectStart = null, detectRect = null;
-  let detectCandidates = [];
-  const detectGroup = new L.FeatureGroup().addTo(map);
-  const btnDetect = document.createElement('button');
-  btnDetect.type = 'button';
-  btnDetect.className = 'map-tab';
-  btnDetect.id = 'btn-detect-water';
-  btnDetect.textContent = "🔍 Détecter les plans d'eau";
-  const detectPanel = document.createElement('div');
-  detectPanel.id = 'detect-panel';
-  detectPanel.className = 'map-tool';
-  detectPanel.hidden = true;
-  if (mapBox) mapBox.appendChild(detectPanel);
-
-  // ── PLANS D'EAU VISIBLES : calque bleu superposé au satellite, pour repérer où tracer le rectangle ──
+  // ── PLANS D'EAU CLIQUABLES (BD TOPO « surface hydrographique », IGN) ──
+  // Cliquer sur un plan d'eau l'ajoute aux étangs à mesurer ; cliquer à nouveau le retire.
+  // Mares, retenues et bassins piscicoles seulement : bassins d'orage et cours d'eau sont exclus.
+  const WATER_NATURES = ['Mare', 'Retenue', 'Réservoir-bassin', 'Réservoir-bassin piscicole'];
   const waterLayer = L.featureGroup().addTo(map);
+  let waterCandidates = [];
   let waterOn = false, waterTimer = null, waterReq = 0, waterMsgWanted = false;
+  let keepWater = false;   // vrai pendant le passage en « plusieurs étangs » déclenché par un clic
   const btnWater = document.createElement('button');
   btnWater.type = 'button';
   btnWater.className = 'map-tab';
   btnWater.id = 'btn-water-view';
   btnWater.textContent = "💧 Plans d'eau";
-  // Les deux boutons sont une commande Leaflet : ils restent au-dessus de la carte et ne sont pas masqués
+  // Commande Leaflet : elle reste au-dessus de la carte et n'est pas masquée
   const ToolsControl = L.Control.extend({
     options: { position: 'topleft' },
     onAdd() {
       const div = L.DomUtil.create('div', 'leaflet-bar est-map-tools');
       div.appendChild(btnWater);
-      div.appendChild(btnDetect);
       L.DomEvent.disableClickPropagation(div);
       return div;
     }
   });
   new ToolsControl().addTo(map);
-  btnWater.addEventListener('click', () => {
-    waterOn = !waterOn;
-    btnWater.classList.toggle('active-surface', waterOn);
-    if (waterOn) {
-      if (map.getZoom() < 11) map.setZoom(12);
-      waterMsgWanted = true;
-      refreshWaterView();
-    } else {
-      waterLayer.clearLayers();
-      if (infoBar) infoBar.innerHTML = '';
-    }
-  });
-  async function refreshWaterView() {
-    const req = ++waterReq;
-    if (!waterOn) return;
-    if (map.getZoom() < 11) {
-      waterLayer.clearLayers();
-      btnWater.title = 'Zoomez pour afficher les plans d\'eau';
-      return;
-    }
-    btnWater.title = '';
-    const b = map.getBounds();
-    const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
-      + '&typeNames=BDTOPO_V3:plan_d_eau&outputFormat=application/json&srsName=EPSG:4326&count=500'
-      + '&bbox=' + [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(',') + ',urn:ogc:def:crs:EPSG::4326';
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-      if (!res.ok || req !== waterReq) return;
-      const data = await res.json();
-      if (req !== waterReq) return;
-      waterLayer.clearLayers();
-      let count = 0;
-      (data.features || []).forEach(f => {
-        const g = f.geometry;
-        if (!g) return;
-        const parts = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
-        parts.forEach(rings => {
-          const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
-          L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.4, interactive: false }).addTo(waterLayer);
-          count++;
-        });
-      });
-      if (waterMsgWanted && infoBar) { waterMsgWanted = false; infoBar.innerHTML = count
-        ? `💧 ${count} plan(s) d'eau affiché(s) dans la vue. Utilisez « Détecter les plans d'eau » pour les sélectionner.`
-        : "💧 Aucun plan d'eau dans cette vue. Déplacez la carte ou élargissez la zone."; }
-    } catch (err) {
-      console.warn("[plans d'eau] calque indisponible :", err);
-      if (waterMsgWanted && infoBar) { waterMsgWanted = false; infoBar.innerHTML = "⚠️ Le calque des plans d'eau est indisponible pour le moment."; }
-    }
-  }
-  map.on('moveend', () => { clearTimeout(waterTimer); waterTimer = setTimeout(refreshWaterView, 400); });
-  refreshWaterView();
 
-  function setDetectPanel(html) { detectPanel.innerHTML = html; detectPanel.hidden = !html; }
-
-  function cancelDetect() {
-    detectArmed = false; detectStart = null;
-    if (dragMove) document.removeEventListener('mousemove', dragMove);
-    if (dragUp) document.removeEventListener('mouseup', dragUp);
-    document.body.classList.remove('est-detect-drag');
-    if (detectRect) { map.removeLayer(detectRect); detectRect = null; }
-    map.dragging.enable();
-    map.getContainer().style.cursor = '';
-    btnDetect.classList.remove('active-surface');
+  function ensureMultiPonds() {
+    if (isMultiPonds()) return;
+    const r = document.getElementById('z-etangs-multiples');
+    if (!r) return;
+    // Le changement de type relance la carte en tracé à la main : on garde le calque des plans d'eau
+    keepWater = true;
+    r.checked = true;
+    r.dispatchEvent(new Event('change'));
+    keepWater = false;
+    if (waterOn) setMode('water');
   }
 
-  function armDetect() {
-    if (map.getZoom() < 11) map.setZoom(12);
-    // La détection travaille sur « plusieurs étangs » : on bascule le type de zone si besoin
-    if (!isMultiPonds()) {
-      const r = document.getElementById('z-etangs-multiples');
-      if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
-    }
-    setMode('detect');
-    detectArmed = true;
-    map.getContainer().style.cursor = 'crosshair';
-    btnDetect.classList.add('active-surface');
-    setDetectPanel('');
-    if (infoBar) infoBar.innerHTML = "🔍 Maintenez le clic sur la carte et tracez un rectangle autour de la zone, puis relâchez. (Échap pour annuler)";
+  // Réduit le nombre de sommets d'un contour (Douglas-Peucker sur la projection de la carte)
+  function simplifyRing(ring, maxPts) {
+    if (ring.length <= maxPts) return ring;
+    const z = 18;
+    const pts = ring.map(ll => map.project(ll, z));
+    let tol = 1, out = pts;
+    for (let k = 0; k < 16 && out.length > maxPts; k++) { out = L.LineUtil.simplify(pts, tol); tol *= 1.5; }
+    return out.map(pt => map.unproject(pt, z));
   }
 
-  btnDetect.addEventListener('click', () => {
-    if (detectArmed) { cancelDetect(); setMode('surface'); if (infoBar) infoBar.innerHTML = ''; }
-    else armDetect();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && detectArmed) { cancelDetect(); setMode('surface'); if (infoBar) infoBar.innerHTML = ''; }
-  });
+  function waterSelected(cand) { return !!cand.pond && state.ponds.includes(cand.pond); }
 
-  let dragMove = null, dragUp = null;
-  map.on('mousedown', e => {
-    if (!detectArmed) return;
-    // Empêche la sélection du texte de la page pendant le tracé
-    if (e.originalEvent) e.originalEvent.preventDefault();
-    detectStart = e.latlng;
-    detectRect = L.rectangle([detectStart, detectStart], { color: '#3A5B4D', weight: 2, dashArray: '6,4', fillOpacity: 0.06 }).addTo(map);
-    map.dragging.disable();
-    document.body.classList.add('est-detect-drag');
-    // La souris est suivie sur tout le document : le tracé continue même si elle sort de la carte
-    dragMove = ev => { if (detectStart && detectRect) detectRect.setBounds(L.latLngBounds(detectStart, map.mouseEventToLatLng(ev))); };
-    dragUp = ev => {
-      document.removeEventListener('mousemove', dragMove);
-      document.removeEventListener('mouseup', dragUp);
-      document.body.classList.remove('est-detect-drag');
-      if (!detectArmed || !detectStart) return;
-      const bounds = L.latLngBounds(detectStart, map.mouseEventToLatLng(ev));
-      cancelDetect();
-      runDetection(bounds);
-    };
-    document.addEventListener('mousemove', dragMove);
-    document.addEventListener('mouseup', dragUp);
-  });
-
-  function styleCandidate(c) {
-    c.layer.setStyle(c.selected
-      ? { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.4, weight: 2, dashArray: null }
-      : { color: '#8A8F8C', fillColor: '#8A8F8C', fillOpacity: 0.08, weight: 1.5, dashArray: '5,4' });
-  }
-
-  function updateDetectPanel() {
-    const n = detectCandidates.length;
-    const k = detectCandidates.filter(c => c.selected).length;
-    setDetectPanel(`
-      <div class="detect-title">${n} plan${n > 1 ? 's' : ''} d'eau trouvé${n > 1 ? 's' : ''} · ${k} sélectionné${k > 1 ? 's' : ''}</div>
-      <p class="detect-help">Cliquez sur un plan d'eau pour le retenir ou le retirer. Une fois ajouté, son contour se règle en déplaçant ses points.</p>
-      <div class="detect-btns">
-        <button type="button" class="map-tab" data-act="all">Tout sélectionner</button>
-        <button type="button" class="map-tab" data-act="none">Tout désélectionner</button>
-        <button type="button" class="map-tab detect-ok" data-act="ok" ${k ? '' : 'disabled'}>✅ Ajouter ${k} étang${k > 1 ? 's' : ''}</button>
-        <button type="button" class="map-tab" data-act="close">Fermer</button>
-      </div>`);
-  }
-
-  function clearCandidates() {
-    detectCandidates.forEach(c => detectGroup.removeLayer(c.layer));
-    detectCandidates = [];
-  }
-
-  async function runDetection(bounds) {
-    const s = bounds.getSouth(), w = bounds.getWest(), n = bounds.getNorth(), e = bounds.getEast();
-    if (n - s < 0.0005 || e - w < 0.0005) { if (infoBar) infoBar.innerHTML = 'Rectangle trop petit : tracez une zone plus grande.'; return; }
-    if ((n - s) * (e - w) > DETECT_MAX_DEG2) { if (infoBar) infoBar.innerHTML = 'Zone trop grande : tracez un rectangle plus petit (quelques kilomètres de côté).'; return; }
-    if (infoBar) infoBar.innerHTML = "⏳ Recherche des plans d'eau dans la zone…";
-    clearCandidates();
-    setDetectPanel('');
-    const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
-      + '&typeNames=BDTOPO_V3:plan_d_eau&outputFormat=application/json&srsName=EPSG:4326'
-      + '&count=' + DETECT_LIMIT + '&bbox=' + [s, w, n, e].join(',') + ',urn:ogc:def:crs:EPSG::4326';
-    let data;
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      data = await res.json();
-    } catch (err) {
-      console.warn("[détection] plans d'eau indisponibles :", err);
-      if (infoBar) infoBar.innerHTML = "⚠️ La détection est indisponible pour le moment. Tracez les étangs à la main, ou réessayez plus tard.";
-      return;
-    }
-    (data.features || []).forEach(f => {
-      const g = f.geometry;
-      if (!g) return;
-      const parts = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
-      parts.forEach(rings => {
-        const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
-        const layer = L.polygon(latlngs, { color: '#8A8F8C', fillColor: '#8A8F8C', fillOpacity: 0.08, weight: 1.5, dashArray: '5,4' });
-        const cand = { layer, name: (f.properties && f.properties.toponyme) || "Plan d'eau sans nom", selected: false };
-        layer.on('click', () => { cand.selected = !cand.selected; styleCandidate(cand); updateDetectPanel(); });
-        detectCandidates.push(cand);
-        detectGroup.addLayer(layer);
-      });
+  function syncWaterSelection() {
+    waterCandidates.forEach(c => {
+      if (c.pond && !state.ponds.includes(c.pond)) c.pond = null;
+      c.layer.setStyle(waterSelected(c)
+        ? { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.45, weight: 2, dashArray: null }
+        : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
     });
-    if (!detectCandidates.length) {
-      if (infoBar) infoBar.innerHTML = "Aucun plan d'eau trouvé dans cette zone. Élargissez le rectangle, ou tracez l'étang à la main.";
-      return;
-    }
-    if (infoBar) infoBar.innerHTML = `🔍 ${detectCandidates.length} plan(s) d'eau trouvé(s) dans la zone. Choisissez ceux à garder.`;
-    updateDetectPanel();
   }
 
-  detectPanel.addEventListener('click', e => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    const act = b.dataset.act;
-    if (act === 'all') detectCandidates.forEach(c => { c.selected = true; styleCandidate(c); });
-    if (act === 'none') detectCandidates.forEach(c => { c.selected = false; styleCandidate(c); });
-    if (act === 'close') { clearCandidates(); setDetectPanel(''); if (infoBar) infoBar.innerHTML = ''; return; }
-    if (act === 'ok') { validateDetection(); return; }
-    updateDetectPanel();
-  });
+  function pondsMessage() {
+    const n = state.ponds.length;
+    if (infoBar) infoBar.innerHTML = `✅ ${n} étang${n > 1 ? 's' : ''} à mesurer. Cliquez sur un plan d'eau pour l'ajouter ou le retirer.`
+      + (n && map.getZoom() < 15 ? ' Zoomez pour ajuster un contour.' : '');
+  }
+
+  // Poignées de retouche : seulement quand on est assez près ; plus loin, elles recouvriraient les petits étangs
+  const EDIT_ZOOM = 15;
+  function updatePondEditors() {
+    const on = map.getZoom() >= EDIT_ZOOM;
+    state.ponds.forEach(p => {
+      if (!p.editor) return;
+      if (on && !p.editor.enabled()) p.editor.enable();
+      if (!on && p.editor.enabled()) p.editor.disable();
+    });
+  }
+  map.on('zoomend', updatePondEditors);
+
+  // Retire un étang ajouté par clic (clic sur l'étang lui-même ou sur son contour)
+  function removeWaterPond(pond) {
+    if (pond.editor && pond.editor.enabled()) pond.editor.disable();
+    const i = state.ponds.indexOf(pond);
+    if (i >= 0) state.ponds.splice(i, 1);
+    pondsLayer.removeLayer(pond.layer);
+    state.pondsAsking = false;
+    syncWaterSelection();
+    syncPondTotals();
+    renderPonds();
+    pondsMessage();
+  }
+
+  function toggleWater(cand) {
+    if (waterSelected(cand)) {
+      removeWaterPond(cand.pond);
+      cand.pond = null;
+      return;
+    } else {
+      ensureMultiPonds();
+      // Contour simplifié (24 sommets au plus) : assez précis pour la surface, et des poignées utilisables
+      const raw = cand.layer.getLatLngs();
+      const rings = (Array.isArray(raw[0]) ? raw : [raw]).map((r, i) => simplifyRing(r, i === 0 ? 24 : 12));
+      const pl = L.polygon(rings, { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.25, weight: 2 });
+      pondsLayer.addLayer(pl);
+      const pond = { layer: pl, key: cand.key, ...measurePond(pl) };
+      state.ponds.push(pond);
+      // Contour réglable (poignées visibles à partir du zoom 15) : déplacer un point recalcule la surface
+      pond.editor = new L.Edit.Poly(pl);
+      pl.on('edit', () => refreshPond(pond));
+      // L'étang retenu se dessine au-dessus de son contour : c'est lui qui reçoit le clic de retrait
+      pl.on('click', ev => {
+        if (!waterOn) return;
+        if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent);
+        removeWaterPond(pond);
+      });
+      cand.pond = pond;
+      updatePondEditors();
+      checkEnvironmentalZones(pond.lat, pond.lng, pond.geojson?.geometry?.type === 'Polygon' ? pond.geojson.geometry : null);
+    }
+    state.pondsAsking = false;
+    syncWaterSelection();
+    syncPondTotals();
+    renderPonds();
+    pondsMessage();
+  }
 
   // Mesure un contour : surface (trous retirés), périmètre, centre
   function measurePond(layer) {
@@ -2412,34 +2307,94 @@ if (mapEl && typeof L !== 'undefined') {
     Object.assign(pond, measurePond(pond.layer));
     syncPondTotals();
     renderPonds();
+    syncWaterSelection();
   }
 
-  function addDetectedPond(layer) {
-    layer.setStyle({ color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.25, weight: 2, dashArray: null });
-    pondsLayer.addLayer(layer);
-    const pond = { layer, ...measurePond(layer) };
-    state.ponds.push(pond);
-    // Contour réglable : déplacer un point recalcule la surface
-    const editor = new L.Edit.Poly(layer);
-    editor.enable();
-    layer.on('edit', () => refreshPond(pond));
+  async function refreshWaterView() {
+    const req = ++waterReq;
+    if (!waterOn) return;
+    if (map.getZoom() < 11) {
+      waterLayer.clearLayers();
+      waterCandidates = [];
+      btnWater.title = 'Zoomez pour afficher les plans d\'eau';
+      return;
+    }
+    btnWater.title = '';
+    if (waterMsgWanted && infoBar) infoBar.innerHTML = "⏳ Chargement des plans d'eau…";
+    const b = map.getBounds();
+    const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
+      + '&typeNames=BDTOPO_V3:surface_hydrographique&outputFormat=application/json&srsName=EPSG:4326&count=800'
+      + '&bbox=' + [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(',') + ',urn:ogc:def:crs:EPSG::4326';
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok || req !== waterReq) return;
+      const data = await res.json();
+      if (req !== waterReq) return;
+      waterLayer.clearLayers();
+      waterCandidates = [];
+      (data.features || []).forEach(f => {
+        const props = f.properties || {};
+        if (!WATER_NATURES.includes(props.nature)) return;
+        const g = f.geometry;
+        if (!g) return;
+        const parts = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+        parts.forEach((rings, idx) => {
+          const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
+          const layer = L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.25 });
+          const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null };
+          // Ce plan d'eau est-il déjà retenu ?
+          cand.pond = state.ponds.find(p => p.key === cand.key) || null;
+          layer.bindTooltip(props.nature, { sticky: true });
+          layer.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); toggleWater(cand); });
+          waterLayer.addLayer(layer);
+          waterCandidates.push(cand);
+        });
+      });
+      syncWaterSelection();
+      if (waterMsgWanted && infoBar) {
+        waterMsgWanted = false;
+        infoBar.innerHTML = waterCandidates.length
+          ? `💧 ${waterCandidates.length} plan(s) d'eau dans la vue. Cliquez dessus pour les ajouter ou les retirer.`
+          : "💧 Aucun plan d'eau dans cette vue. Déplacez la carte ou élargissez la zone.";
+      }
+    } catch (err) {
+      console.warn("[plans d'eau] calque indisponible :", err);
+      if (waterMsgWanted && infoBar) {
+        waterMsgWanted = false;
+        infoBar.innerHTML = "⚠️ Le calque des plans d'eau est indisponible pour le moment.";
+      }
+    }
   }
 
-  function validateDetection() {
-    const chosen = detectCandidates.filter(c => c.selected);
-    if (!chosen.length) return;
-    chosen.forEach(c => { detectGroup.removeLayer(c.layer); addDetectedPond(c.layer); });
-    clearCandidates();
-    setDetectPanel('');
-    state.pondsAsking = false;
-    syncPondTotals();
-    renderPonds();
-    checkEnvironmentalZones(state.lat, state.lng, null);
-    if (infoBar) infoBar.innerHTML = `✅ ${chosen.length} étang${chosen.length > 1 ? 's' : ''} ajouté${chosen.length > 1 ? 's' : ''}. Déplacez les points d'un contour pour l'ajuster.`;
+  // Deux modes qui s'excluent : sélection des plans d'eau par clic, ou tracé à la main (« Tracer la surface »)
+  function setWaterOn(on) {
+    if (on) {
+      setMode('water');          // coupe l'outil de tracé à la main, sinon il capte les clics
+      waterOn = true;
+      btnWater.classList.add('active-surface');
+      if (map.getZoom() < 11) map.setZoom(12);
+      waterMsgWanted = true;
+      refreshWaterView();
+    } else {
+      waterOn = false;
+      btnWater.classList.remove('active-surface');
+      waterLayer.clearLayers();
+      waterCandidates = [];
+      setMode('surface');        // on revient au tracé à la main
+    }
   }
+  btnWater.addEventListener('click', () => setWaterOn(!waterOn));
+  map.on('moveend', () => { clearTimeout(waterTimer); waterTimer = setTimeout(refreshWaterView, 400); });
+  refreshWaterView();
 
   function setMode(mode) {
-    cancelDetect();
+    // Tout autre outil de la carte masque les plans d'eau cliquables
+    if (mode !== 'water' && waterOn && !keepWater) {
+      waterOn = false;
+      btnWater.classList.remove('active-surface');
+      waterLayer.clearLayers();
+      waterCandidates = [];
+    }
     drawPolygon.disable();
     drawPolyline.disable();
     drawEpandageHydro.disable();
