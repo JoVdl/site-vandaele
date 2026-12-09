@@ -2160,6 +2160,7 @@ if (mapEl && typeof L !== 'undefined') {
     zonesLayer.removeLayer(z.layer);
     state.zones.splice(i, 1);
     syncZones();
+    syncWaterSelection();
   });
   function handleZoneCreated(e) {
     const type = currentDrawMode.slice(5);
@@ -2233,11 +2234,16 @@ if (mapEl && typeof L !== 'undefined') {
     return out.map(pt => map.unproject(pt, z));
   }
 
-  function waterSelected(cand) { return !!cand.pond && state.ponds.includes(cand.pond); }
+  function waterSelected(cand) {
+    return (!!cand.pond && state.ponds.includes(cand.pond)) || (!!cand.zone && state.zones.includes(cand.zone));
+  }
+  // Faucardage sans curage : la carte trace des zones de travail, un plan d'eau cliqué devient une zone de faucardage
+  function waterAsZone() { return mapKind() === 'zones' && zoneWorkSelected('faucardage'); }
 
   function syncWaterSelection() {
     waterCandidates.forEach(c => {
       if (c.pond && !state.ponds.includes(c.pond)) c.pond = null;
+      if (c.zone && !state.zones.includes(c.zone)) c.zone = null;
       c.layer.setStyle(waterSelected(c)
         ? { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.45, weight: 2, dashArray: null }
         : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
@@ -2305,7 +2311,42 @@ if (mapEl && typeof L !== 'undefined') {
     pondsMessage();
   }
 
+  function zonesMessage() {
+    const n = state.zones.filter(z => z.type === 'faucardage').length;
+    if (infoBar) infoBar.innerHTML = `✅ ${n} zone${n > 1 ? 's' : ''} de faucardage. Cliquez sur un plan d'eau pour l'ajouter ou le retirer.`;
+  }
+
+  function removeWaterZone(zone) {
+    const i = state.zones.indexOf(zone);
+    if (i >= 0) state.zones.splice(i, 1);
+    zonesLayer.removeLayer(zone.layer);
+    syncZones();
+    syncWaterSelection();
+    zonesMessage();
+  }
+
+  function toggleWaterZone(cand) {
+    if (cand.zone && state.zones.includes(cand.zone)) { removeWaterZone(cand.zone); cand.zone = null; return; }
+    const raw = cand.layer.getLatLngs();
+    const rings = (Array.isArray(raw[0]) ? raw : [raw]).map((r, i) => simplifyRing(r, i === 0 ? 24 : 12));
+    const color = ZONE_STYLE.faucardage.color;
+    const zl = L.polygon(rings, { color, fillColor: color, fillOpacity: 0.2, weight: 2 });
+    const zone = { type: 'faucardage', layer: zl, geojson: zl.toGeoJSON(), areaM2: zoneAreaM2(zl), key: cand.key };
+    // La zone se dessine au-dessus de son contour : c'est elle qui reçoit le clic de retrait
+    zl.on('click', ev => {
+      if (!waterOn) return;
+      if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent);
+      removeWaterZone(zone);
+    });
+    state.zones.push(zone);
+    cand.zone = zone;
+    syncZones();
+    syncWaterSelection();
+    zonesMessage();
+  }
+
   function toggleWater(cand) {
+    if (waterAsZone()) { toggleWaterZone(cand); return; }
     if (waterSelected(cand)) {
       removeWaterPond(cand.pond);
       cand.pond = null;
@@ -2390,9 +2431,10 @@ if (mapEl && typeof L !== 'undefined') {
         parts.forEach((rings, idx) => {
           const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
           const layer = L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.25 });
-          const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null };
+          const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null, zone: null };
           // Ce plan d'eau est-il déjà retenu ?
           cand.pond = state.ponds.find(p => p.key === cand.key) || null;
+          cand.zone = state.zones.find(z => z.key === cand.key) || null;
           layer.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); toggleWater(cand); });
           waterLayer.addLayer(layer);
           waterCandidates.push(cand);
@@ -2423,6 +2465,8 @@ if (mapEl && typeof L !== 'undefined') {
       if (!opts.auto) {
         if (map.getZoom() < 11) map.setZoom(12);
         waterMsgWanted = true;
+      } else if (infoBar && /Cliquez sur un plan d'eau/.test(infoBar.textContent)) {
+        infoBar.innerHTML = '';   // le message de l'autre mode (étangs ou zones) n'a plus lieu d'être
       }
       refreshWaterView();
     } else {
@@ -2430,7 +2474,7 @@ if (mapEl && typeof L !== 'undefined') {
       btnWater.classList.remove('active-surface');
       waterLayer.clearLayers();
       waterCandidates = [];
-      setMode('surface');        // on revient au tracé à la main
+      setMode(mapKind() === 'pond' ? 'surface' : 'none');   // on revient au tracé à la main
     }
   }
   btnWater.addEventListener('click', () => { waterUserOff = waterOn; setWaterOn(!waterOn); });
@@ -2486,6 +2530,7 @@ if (mapEl && typeof L !== 'undefined') {
   // En mode étang, les plans d'eau cliquables sont affichés d'office (sauf si l'utilisateur les a masqués)
   window._setMapMode = mode => {
     if (mode === 'surface' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
+    if (mode === 'none' && waterAsZone() && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     setMode(mode);
   };
 
