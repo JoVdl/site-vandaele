@@ -2179,7 +2179,6 @@ if (mapEl && typeof L !== 'undefined') {
   btnDetect.className = 'map-tab';
   btnDetect.id = 'btn-detect-water';
   btnDetect.textContent = "🔍 Détecter les plans d'eau";
-  if (overlay) overlay.appendChild(btnDetect);
   const detectPanel = document.createElement('div');
   detectPanel.id = 'detect-panel';
   detectPanel.className = 'map-tool';
@@ -2194,11 +2193,22 @@ if (mapEl && typeof L !== 'undefined') {
   btnWater.className = 'map-tab active-surface';
   btnWater.id = 'btn-water-view';
   btnWater.textContent = "💧 Plans d'eau";
-  if (overlay) overlay.insertBefore(btnWater, overlay.firstChild);
+  // Les deux boutons sont une commande Leaflet : ils restent au-dessus de la carte et ne sont pas masqués
+  const ToolsControl = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd() {
+      const div = L.DomUtil.create('div', 'leaflet-bar est-map-tools');
+      div.appendChild(btnWater);
+      div.appendChild(btnDetect);
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    }
+  });
+  new ToolsControl().addTo(map);
   btnWater.addEventListener('click', () => {
     waterOn = !waterOn;
     btnWater.classList.toggle('active-surface', waterOn);
-    if (waterOn) refreshWaterView(); else waterLayer.clearLayers();
+    if (waterOn) { if (map.getZoom() < 11) map.setZoom(12); refreshWaterView(); } else waterLayer.clearLayers();
   });
   async function refreshWaterView() {
     const req = ++waterReq;
@@ -2246,6 +2256,7 @@ if (mapEl && typeof L !== 'undefined') {
   }
 
   function armDetect() {
+    if (map.getZoom() < 11) map.setZoom(12);
     // La détection travaille sur « plusieurs étangs » : on bascule le type de zone si besoin
     if (!isMultiPonds()) {
       const r = document.getElementById('z-etangs-multiples');

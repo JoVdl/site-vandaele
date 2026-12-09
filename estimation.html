@@ -1004,7 +1004,10 @@
     /* ── PLUSIEURS ÉTANGS ── */
     #ponds-box { margin-bottom: .75rem; }
     /* Détection automatique des plans d'eau */
-    #detect-panel { position: absolute; left: 8px; top: 8px; z-index: 700; background: #fff; border-radius: 12px; padding: .7rem .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.2); max-width: 340px; }
+    #detect-panel { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 700; background: #fff; border-radius: 12px; padding: .7rem .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.2); width: min(340px, 90%); }
+    .est-map-tools { display: flex; flex-direction: column; gap: 6px; border: 0; box-shadow: none; background: transparent; }
+    .est-map-tools .map-tab { background: #fff; border: 1px solid #cbd5d0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: .35rem .6rem; font-size: .8rem; white-space: nowrap; cursor: pointer; }
+    .est-map-tools .map-tab.active-surface { background: var(--green-500); color: #fff; border-color: var(--green-500); }
     #detect-panel .detect-title { font-weight: 700; color: #2F4A3F; margin-bottom: .3rem; font-size: .9rem; }
     #detect-panel .detect-help { font-size: .8rem; color: #4b5b53; margin: 0 0 .5rem; line-height: 1.45; }
     #detect-panel .detect-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
@@ -2085,7 +2088,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=55"></script>
+<script src="js/estimation.js?v=56"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>
