@@ -2050,7 +2050,7 @@ if (mapEl && typeof L !== 'undefined') {
   });
 
   const drawPolyline = new L.Draw.Polyline(map, {
-    shapeOptions: { color: '#8DBBA5', weight: 3 },
+    shapeOptions: { color: '#EAB308', weight: 4 },
     metric: true, feet: false,
   });
 
@@ -2216,6 +2216,13 @@ if (mapEl && typeof L !== 'undefined') {
       // le lance, et le mode berges le lance tout seul.
       const tabsRow = btnSurface?.parentElement;
       if (tabsRow) tabsRow.style.display = 'none';
+      // Exception : 📏 reste disponible quand les berges sont cochées (son affichage suit le choix des travaux)
+      if (btnBerges) {
+        btnBerges.textContent = '📏';
+        btnBerges.title = 'Berges : mesurer le périmètre des plans d\'eau, ou tracer le linéaire';
+        btnBerges.setAttribute('aria-label', btnBerges.title);
+        div.appendChild(btnBerges);
+      }
       L.DomEvent.disableClickPropagation(div);
       return div;
     }
@@ -2250,13 +2257,86 @@ if (mapEl && typeof L !== 'undefined') {
   // Faucardage sans curage : la carte trace des zones de travail, un plan d'eau cliqué devient une zone de faucardage
   function waterAsZone() { return mapKind() === 'zones' && zoneWorkSelected('faucardage'); }
 
+  // ── BERGES SUR LES PLANS D'EAU : un clic sur un étang trace une ligne le long de son périmètre ──
+  // Mode berges : carte des berges seules, ou bouton 📏 quand les berges s'ajoutent à d'autres travaux
+  let bergesPick = false;
+  const bergesLines = [];          // { layer, key, len, editor }
+  const bergesLinesLayer = L.featureGroup().addTo(map);
+  let bergesManualLen = 0;         // linéaire tracé à la main, ajouté aux périmètres cliqués
+  function waterTarget() {
+    if (bergesPick && !state.travaux.has('berges')) bergesPick = false;
+    if (mapKind() === 'linear' || bergesPick) return 'berges';
+    return waterAsZone() ? 'zone' : 'pond';
+  }
+  function lineLength(layer) {
+    const ll = layer.getLatLngs();
+    let d = 0;
+    for (let i = 0; i < ll.length - 1; i++) d += ll[i].distanceTo(ll[i + 1]);
+    return Math.round(d);
+  }
+  function bergesTotal() { return bergesLines.reduce((t, b) => t + b.len, 0) + bergesManualLen; }
+  function applyBergesTotal() {
+    const total = bergesTotal();
+    setBergesMeasure(total || null);
+    bergesLines.forEach((b, i) => {
+      const txt = `Berge ${i + 1}<span class="pond-area">${b.len.toLocaleString('fr-FR')} ml</span>`;
+      if (b.layer.getTooltip()) b.layer.setTooltipContent(txt);
+      else b.layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label berge-label' });
+    });
+    if (bergesLines.length && !state.lat) { const c = bergesLines[0].layer.getBounds().getCenter(); state.lat = c.lat; state.lng = c.lng; }
+    computeEstimation();
+    if (infoBar) infoBar.innerHTML = bergesLines.length
+      ? `✅ Linéaire de berges : <strong>${total.toLocaleString('fr-FR')} ml</strong>. Zoomez pour ajuster : cliquez sur un point pour le supprimer, ou faites-le glisser.`
+      : "📏 Cliquez sur un plan d'eau pour mesurer ses berges (son périmètre).";
+  }
+  function removeBerge(b) {
+    if (b.editor && b.editor.enabled()) b.editor.disable();
+    const i = bergesLines.indexOf(b);
+    if (i >= 0) bergesLines.splice(i, 1);
+    bergesLinesLayer.removeLayer(b.layer);
+    syncWaterSelection();
+    applyBergesTotal();
+  }
+  function toggleBerge(cand) {
+    if (cand.berge && bergesLines.includes(cand.berge)) { removeBerge(cand.berge); cand.berge = null; return; }
+    const raw = cand.layer.getLatLngs();
+    let ring = simplifyRing(Array.isArray(raw[0]) ? raw[0] : raw, 40).slice();
+    // La ligne fait le tour complet : on referme sur le premier point
+    if (ring.length > 1 && !ring[0].equals(ring[ring.length - 1])) ring.push(ring[0]);
+    const line = L.polyline(ring, { color: '#EAB308', weight: 4, opacity: 0.95 });
+    const b = { layer: line, key: cand.key, len: lineLength(line) };
+    b.editor = new L.Edit.Poly(line);
+    line.on('edit', () => { b.len = lineLength(line); applyBergesTotal(); });
+    bergesLinesLayer.addLayer(line);
+    bergesLines.push(b);
+    cand.berge = b;
+    syncWaterSelection();
+    updatePondEditors();
+    applyBergesTotal();
+  }
+  // Bouton 📏 : passe en mode berges (ou en sort) quand les berges s'ajoutent à d'autres travaux
+  function toggleBergesPick() {
+    if (mapKind() === 'linear') { waterUserOff = false; setWaterOn(true); return; }
+    bergesPick = !(bergesPick && waterOn);
+    if (bergesPick) { waterUserOff = false; setWaterOn(true); }
+    btnBerges?.classList.toggle('active-berges', bergesPick);
+    syncWaterSelection();
+    if (infoBar) infoBar.innerHTML = bergesPick
+      ? "📏 Mode berges : cliquez sur un plan d'eau pour mesurer ses berges. Cliquez à nouveau sur 📏 pour revenir aux étangs."
+      : "Cliquez sur un plan d'eau pour l'ajouter ou le retirer.";
+  }
+
   function syncWaterSelection() {
     waterCandidates.forEach(c => {
       if (c.pond && !state.ponds.includes(c.pond)) c.pond = null;
       if (c.zone && !state.zones.includes(c.zone)) c.zone = null;
-      c.layer.setStyle(waterSelected(c)
-        ? { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.4, weight: 2.5, dashArray: null }
-        : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
+      if (c.berge && !bergesLines.includes(c.berge)) c.berge = null;
+      const berge = !!c.berge && waterTarget() === 'berges';
+      c.layer.setStyle(berge
+        ? { color: '#EAB308', fillColor: '#42A5F5', fillOpacity: 0.2, weight: 1, dashArray: null }
+        : waterSelected(c)
+          ? { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.4, weight: 2.5, dashArray: null }
+          : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
     });
   }
 
@@ -2304,6 +2384,11 @@ if (mapEl && typeof L !== 'undefined') {
       const on = z >= EDIT_ZOOM && pondHandleSpacing(p.layer) >= size * 2.5;
       if (on && !p.editor.enabled()) p.editor.enable();
       if (!on && p.editor.enabled()) p.editor.disable();
+    });
+    bergesLines.forEach(b => {
+      const on = z >= EDIT_ZOOM && pondHandleSpacing(b.layer) >= size * 2.5;
+      if (on && !b.editor.enabled()) b.editor.enable();
+      if (!on && b.editor.enabled()) b.editor.disable();
     });
   }
   map.on('zoomend', updatePondEditors);
@@ -2356,7 +2441,9 @@ if (mapEl && typeof L !== 'undefined') {
   }
 
   function toggleWater(cand) {
-    if (waterAsZone()) { toggleWaterZone(cand); return; }
+    const target = waterTarget();
+    if (target === 'berges') { toggleBerge(cand); return; }
+    if (target === 'zone') { toggleWaterZone(cand); return; }
     if (waterSelected(cand)) {
       removeWaterPond(cand.pond);
       cand.pond = null;
@@ -2377,6 +2464,8 @@ if (mapEl && typeof L !== 'undefined') {
       pl.on('click', ev => {
         if (!waterOn) return;
         if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent);
+        // En mode berges, un clic sur un étang retenu mesure ses berges au lieu de le retirer
+        if (waterTarget() === 'berges') { const c = waterCandidates.find(x => x.key === pond.key); if (c) toggleBerge(c); return; }
         removeWaterPond(pond);
       });
       cand.pond = pond;
@@ -2441,10 +2530,11 @@ if (mapEl && typeof L !== 'undefined') {
         parts.forEach((rings, idx) => {
           const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
           const layer = L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.25 });
-          const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null, zone: null };
+          const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null, zone: null, berge: null };
           // Ce plan d'eau est-il déjà retenu ?
           cand.pond = state.ponds.find(p => p.key === cand.key) || null;
           cand.zone = state.zones.find(z => z.key === cand.key) || null;
+          cand.berge = bergesLines.find(b => b.key === cand.key) || null;
           layer.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); toggleWater(cand); });
           waterLayer.addLayer(layer);
           waterCandidates.push(cand);
@@ -2485,7 +2575,8 @@ if (mapEl && typeof L !== 'undefined') {
       btnWater.classList.remove('active-surface');
       waterLayer.clearLayers();
       waterCandidates = [];
-      setMode(mapKind() === 'pond' ? 'surface' : 'none');   // on revient au tracé à la main
+      const target = waterTarget();
+      setMode(target === 'berges' ? 'berges' : mapKind() === 'pond' ? 'surface' : 'none');   // on revient au tracé à la main
     }
   }
   btnWater.addEventListener('click', () => { waterUserOff = waterOn; setWaterOn(!waterOn); });
@@ -2543,6 +2634,7 @@ if (mapEl && typeof L !== 'undefined') {
   window._setMapMode = mode => {
     if (mode === 'surface' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     if (mode === 'none' && waterAsZone() && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
+    if (mode === 'berges' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     setMode(mode);
   };
 
@@ -2613,7 +2705,7 @@ if (mapEl && typeof L !== 'undefined') {
     const pts = (this._markers || []).map(m => m.getLatLng());
     if (pts.length < 2) return;
     this.disable();
-    const layer = L.polyline(pts, { color: '#8DBBA5', weight: 3 });
+    const layer = L.polyline(pts, { color: '#EAB308', weight: 4 });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polyline' });
   };
 
@@ -2634,7 +2726,7 @@ if (mapEl && typeof L !== 'undefined') {
   };
 
   if (btnSurface) btnSurface.addEventListener('click', () => setMode('surface'));
-  if (btnBerges)  btnBerges.addEventListener('click',  () => setMode('berges'));
+  if (btnBerges)  btnBerges.addEventListener('click', toggleBergesPick);
   if (btnReset)   btnReset.addEventListener('click', () => {
     drawPolygon.disable(); drawPolyline.disable();
     drawEpandageHydro.disable(); drawEpandageCurage.disable();
@@ -2654,6 +2746,10 @@ if (mapEl && typeof L !== 'undefined') {
       syncPondTotals();
       renderPonds();
     }
+    bergesLines.slice().forEach(b => { if (b.editor && b.editor.enabled()) b.editor.disable(); });
+    bergesLines.length = 0;
+    bergesLinesLayer.clearLayers();
+    bergesManualLen = 0;
     syncWaterSelection();   // les plans d'eau retenus redeviennent bleus
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
@@ -2754,10 +2850,14 @@ if (mapEl && typeof L !== 'undefined') {
       let dist = 0;
       for (let i = 0; i < lls.length - 1; i++) dist += lls[i].distanceTo(lls[i + 1]);
       dist = Math.round(dist);
-      const perimEl = document.getElementById('perimetre');
-      if (perimEl) { perimEl.value = dist; state.perimetre = dist; }
-      state.geojson = e.layer.toGeoJSON();
-      if (state.travaux.has('berges')) setBergesMeasure(dist);
+      // Contour de l'étang et périmètre : seulement quand la carte ne sert qu'aux berges
+      if (mapKind() === 'linear') {
+        const perimEl = document.getElementById('perimetre');
+        if (perimEl) { perimEl.value = dist; state.perimetre = dist; }
+        state.geojson = e.layer.toGeoJSON();
+      }
+      bergesManualLen = dist;
+      if (state.travaux.has('berges')) setBergesMeasure(bergesTotal());
       const mid = Math.floor(lls.length / 2);
       state.lat = lls[mid].lat;
       state.lng = lls[mid].lng;
@@ -2782,7 +2882,7 @@ if (mapEl && typeof L !== 'undefined') {
     if (!legendEl) return;
     const rows = [];
     if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777;"></span> Étang</div>`);
-    if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#8DBBA5; height:3px;"></span> Berges (linéaire)</div>`);
+    if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#EAB308; height:4px;"></span> Berges (linéaire)</div>`);
     zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
     if ((state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place') || (state.travaux.has('curage') && state.destinationVase === 'sur-place'))
       rows.push(`<div class="legend-item"><span class="legend-swatch legend-dashed" style="border-color:#F59E0B;background:rgba(245,158,11,.2);"></span> Zone de stockage de la vase</div>`);
