@@ -2326,7 +2326,26 @@ if (mapEl && typeof L !== 'undefined') {
       : "Cliquez sur un plan d'eau pour l'ajouter ou le retirer.";
   }
 
+  // Hachures pour le plan d'eau complet, quand seule une partie est retenue (motif ajouté une fois dans le SVG de la carte)
+  function ensureHatch() {
+    const svg = map.getPanes().overlayPane.querySelector('svg');
+    if (!svg || svg.querySelector('#est-hatch')) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const defs = document.createElementNS(NS, 'defs');
+    const pat = document.createElementNS(NS, 'pattern');
+    pat.setAttribute('id', 'est-hatch');
+    pat.setAttribute('patternUnits', 'userSpaceOnUse');
+    pat.setAttribute('width', '7');
+    pat.setAttribute('height', '7');
+    pat.setAttribute('patternTransform', 'rotate(45)');
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', '0'); line.setAttribute('y1', '0'); line.setAttribute('x2', '0'); line.setAttribute('y2', '7');
+    line.setAttribute('stroke', '#DB2777'); line.setAttribute('stroke-width', '2'); line.setAttribute('stroke-opacity', '0.6');
+    pat.appendChild(line); defs.appendChild(pat); svg.insertBefore(defs, svg.firstChild);
+  }
+
   function syncWaterSelection() {
+    ensureHatch();
     waterCandidates.forEach(c => {
       if (c.pond && !state.ponds.includes(c.pond)) c.pond = null;
       if (c.zone && !state.zones.includes(c.zone)) c.zone = null;
@@ -2335,7 +2354,7 @@ if (mapEl && typeof L !== 'undefined') {
       c.layer.setStyle(berge
         ? { color: '#EAB308', fillColor: '#42A5F5', fillOpacity: 0.2, weight: 1, dashArray: null }
         : waterSelected(c)
-          ? { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.4, weight: 2.5, dashArray: null }
+          ? { color: '#DB2777', fillColor: 'url(#est-hatch)', fillOpacity: 1, weight: 1.5, dashArray: '5,4' }
           : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
     });
   }
@@ -2404,6 +2423,7 @@ if (mapEl && typeof L !== 'undefined') {
     syncPondTotals();
     renderPonds();
     pondsMessage();
+    window._renderLegend?.();
   }
 
   function zonesMessage() {
@@ -2453,7 +2473,7 @@ if (mapEl && typeof L !== 'undefined') {
       // Contour simplifié (24 sommets au plus) : assez précis pour la surface, et des poignées utilisables
       const raw = cand.layer.getLatLngs();
       const rings = (Array.isArray(raw[0]) ? raw : [raw]).map((r, i) => simplifyRing(r, i === 0 ? 24 : 12));
-      const pl = L.polygon(rings, { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.3, weight: 2.5 });
+      const pl = L.polygon(rings, { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.5, weight: 2.5 });
       pondsLayer.addLayer(pl);
       const pond = { layer: pl, key: cand.key, ...measurePond(pl) };
       state.ponds.push(pond);
@@ -2477,6 +2497,7 @@ if (mapEl && typeof L !== 'undefined') {
     syncPondTotals();
     renderPonds();
     pondsMessage();
+    window._renderLegend?.();
   }
 
   // Mesure un contour : surface (trous retirés), périmètre, centre
@@ -2881,7 +2902,11 @@ if (mapEl && typeof L !== 'undefined') {
   window._renderLegend = function() {
     if (!legendEl) return;
     const rows = [];
-    if (mapKind() === 'pond' || isMultiPonds()) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777;"></span> Étang</div>`);
+    if (mapKind() === 'pond' || isMultiPonds()) {
+      const fromWater = state.ponds.some(p => p.key);
+      rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777;"></span> ${fromWater ? 'Étang retenu (compté)' : 'Étang'}</div>`);
+      if (fromWater) rows.push(`<div class="legend-item"><span class="legend-swatch legend-hatch"></span> Reste du plan d'eau (non compté)</div>`);
+    }
     if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#EAB308; height:4px;"></span> Berges (linéaire)</div>`);
     zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
     if ((state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place') || (state.travaux.has('curage') && state.destinationVase === 'sur-place'))
