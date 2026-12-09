@@ -640,7 +640,6 @@ function simuResultHtml(r, time, sc) {
     </div>
     <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
     ${simuTauxHtml(taux)}
-    ${simuRateHtml(r, time, prof)}
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
 

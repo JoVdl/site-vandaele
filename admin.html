@@ -26,6 +26,7 @@
       --gray-500:  #6b7280;
       --gray-400:  #9ca3af;
       --gray-200:  #e5e7eb;
+      --gray-300: #d1d5db;
       --gray-100:  #f3f4f6;
       --white:     #ffffff;
       --red:       #ef4444;
@@ -990,7 +991,8 @@
     #simu-section.active { display: block; }
     .sm-head h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-800); }
     .sm-head p { font-size: .82rem; color: var(--gray-500); margin: .2rem 0 1rem; }
-    .sm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 1rem; align-items: start; }
+    .sm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+    .sm-left { min-width: 0; }
     .sm-result { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
     .sm-block { background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: .9rem 1rem; margin-bottom: .8rem; }
     .sm-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #2F4A3F; margin-bottom: .6rem; }
@@ -1022,7 +1024,8 @@
     .sm-pl-title { font-weight: 800; font-size: .85rem; color: #2F4A3F; margin-bottom: .4rem; }
     .sm-pl-row { display: flex; gap: .6rem; flex-wrap: wrap; }
     .sm-pl-row label { display: flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--gray-700); font-weight: 600; }
-    .sm-pl-row input { width: 80px; padding: .3rem .4rem; border: 1px solid var(--gray-300); border-radius: 6px; font-size: .85rem; text-align: right; }
+    #simu-plancher .sm-pl-row input { width: 80px; padding: .3rem .45rem; border: 1.5px solid #cbd5d0; border-radius: 8px; background: #fff; font-size: .85rem; font-weight: 700; text-align: right; }
+    #simu-plancher .sm-pl-row input:focus { outline: none; border-color: #4E7D68; box-shadow: 0 0 0 3px rgba(78,125,104,.15); }
     .sm-pl-note { font-size: .72rem; color: var(--gray-500); margin-top: .35rem; line-height: 1.4; }
     .sm-pl-note b { color: #2F4A3F; }
     .sm-total-ko .sm-price, .sm-total-ko .sm-tva { color: #B42318; }
@@ -1039,7 +1042,7 @@
     .sm-rates { font-size: .72rem; color: var(--gray-600); margin-top: .2rem; line-height: 1.4; }
     .sm-grp { font-size: .72rem; font-weight: 800; color: #2F4A3F; margin: .8rem 0 .1rem; }
     .sm-grp-rate { font-size: .7rem; color: #1e3a8a; background: #eff6ff; border-radius: 6px; padding: .15rem .45rem; display: inline-block; margin-bottom: .25rem; }
-    .sm-prix-side { margin: .9rem 0 0; box-shadow: none; border: 1px solid var(--gray-200); }
+    .sm-prix-side { margin: .9rem 0 0; }
     .sm-rrow { padding: .35rem 0; border-bottom: 1px dashed var(--gray-100); }
     .sm-rname { font-size: .8rem; color: var(--gray-700); font-weight: 600; }
     .sm-rname em { font-style: normal; font-size: .7rem; color: var(--gray-500); font-weight: 400; }
@@ -1259,11 +1262,15 @@
         <p>Coche les travaux et règle les curseurs : l'estimation et les temps se mettent à jour à droite.</p>
       </div>
       <div class="sm-wrap">
-        <div id="simu-controls"></div>
+        <!-- À gauche : ce qu'on règle (travaux, curseurs, prix et rendements) -->
+        <div class="sm-left">
+          <div id="simu-controls"></div>
+          <div class="sm-block sm-prix-side" id="simu-prix"></div>
+        </div>
+        <!-- À droite : ce qu'on lit (taux plancher, estimation, taux obtenu, détail) -->
         <aside class="sm-result">
           <div class="sm-block sm-plancher" id="simu-plancher"></div>
           <div id="simu-result"><div class="state-msg">Chargement…</div></div>
-          <div class="sm-block sm-prix-side" id="simu-prix"></div>
         </aside>
       </div>
     </div>
@@ -1402,6 +1409,6 @@
 </div>
 
 <script src="js/admin.js?v=2"></script>
-<script src="js/simulateur.js?v=2"></script>
+<script src="js/simulateur.js?v=4"></script>
 </body>
 </html>
