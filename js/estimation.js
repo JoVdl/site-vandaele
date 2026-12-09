@@ -988,6 +988,8 @@ const CLIENT_DETAIL_LABELS = { statut_occupant: 'Statut', type_structure: 'Type'
 function bothCurage() {
   return state.travaux.has('hydrocurage') && state.travaux.has('curage');
 }
+// Nom du curage affiché au client : sans méthode imposée tant qu'il n'a pas choisi
+function curageLabel() { return bothCurage() ? '🏗️ Curage mécanique ou par aspiration' : '🏗️ Curage mécanique'; }
 
 function syncDetailSections() {
   ['hydrocurage', 'curage', 'faucardage', 'berges', 'broyage-forestier', 'broyage-roseaux', 'diagnostic'].forEach(t => {
@@ -996,6 +998,8 @@ function syncDetailSections() {
   });
   const hydroSec = document.getElementById('detail-hydrocurage');
   if (hydroSec) hydroSec.classList.toggle('visible', state.travaux.has('hydrocurage') && !bothCurage());
+  const curTitle = document.querySelector('#detail-curage .detail-section-title');
+  if (curTitle) curTitle.innerHTML = '<span class="ico">🏗️</span> ' + curageLabel().replace('🏗️ ', '');
   // Sync épandage sections based on current destination selections
   if (state.travaux.has('hydrocurage'))
     toggleEpandageSection('hydro', state.destinationVaseHydro === 'sur-place');
@@ -1111,7 +1115,8 @@ const WORK_INFO = {
   'detail-faucardage':       { label: '🌿 Faucardage', color: '#2563eb' },
   'detail-broyage-forestier':{ label: '🌲 Broyage forestier', color: '#92400e' },
   'detail-hydrocurage':      { label: '💧 Curage par aspiration', color: '#4E7D68' },
-  'detail-curage':           { label: '🚜 Curage mécanique', color: '#4E7D68' },
+  // Les deux méthodes cochées (problème d'envasement) : le choix nous revient, on ne laisse pas croire au client qu'il a choisi
+  'detail-curage':           { get label() { return curageLabel(); }, color: '#4E7D68' },
   'detail-berges':           { label: '🪨 Défenses de berges', color: '#8DBBA5' },
   'detail-diagnostic':       { label: '🔍 Diagnostic', color: '#6b7280' },
 };
@@ -1325,7 +1330,7 @@ function updateCurageCompare() {
     note = document.createElement('div');
     note.id = 'curage-both-note';
     note.style.cssText = 'background:#f0faf4;border:1px solid #C5DDD1;border-radius:12px;padding:.8rem 1rem;font-size:.9rem;color:#2F4A3F;margin-bottom:1rem;';
-    note.textContent = 'Vous avez coché hydrocurage et curage mécanique : répondez une seule fois. Nous choisirons la méthode la plus adaptée à votre étang.';
+    note.textContent = 'Curage mécanique ou par aspiration : répondez une seule fois. Nous choisirons la méthode la plus adaptée à votre étang.';
     block.prepend(note);
   }
   if (note) note.hidden = !bothCurage();
@@ -1761,7 +1766,7 @@ function computeEstimation() {
 
   const GROUP_META = {
     hydro:      { label: '💧 Curage par aspiration', color: '#4E7D68' },
-    curage:     { label: '🚜 Curage mécanique', color: '#4E7D68' },
+    curage:     { label: curageLabel(), color: '#4E7D68' },
     faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
     berges:     { label: '🪨 Défenses de berges', color: '#8DBBA5' },
     forestier:  { label: '🌲 Broyage forestier', color: '#92400e' },
@@ -2206,6 +2211,21 @@ if (mapEl && typeof L !== 'undefined') {
     onAdd() {
       const div = L.DomUtil.create('div', 'leaflet-bar est-map-tools');
       div.appendChild(btnWater);
+      // Tracé à la main, sur la carte sous la goutte : la rangée d'onglets au-dessus de la carte disparaît
+      const tabsRow = btnSurface?.parentElement;
+      if (btnSurface) {
+        btnSurface.textContent = '✏️';
+        btnSurface.title = "Tracer un plan d'eau à la main (s'il n'apparaît pas en bleu)";
+        btnSurface.setAttribute('aria-label', btnSurface.title);
+        div.appendChild(btnSurface);
+      }
+      if (btnBerges) {
+        btnBerges.textContent = '📏';
+        btnBerges.title = 'Tracer le linéaire des berges';
+        btnBerges.setAttribute('aria-label', btnBerges.title);
+        div.appendChild(btnBerges);
+      }
+      if (tabsRow && !tabsRow.querySelector('button')) tabsRow.style.display = 'none';
       L.DomEvent.disableClickPropagation(div);
       return div;
     }
@@ -2634,12 +2654,15 @@ if (mapEl && typeof L !== 'undefined') {
     state.zones = [];
     syncZones();
     if (isMultiPonds()) {
+      // Les poignées de retouche sont dans une couche à part : on les retire avant les étangs
+      state.ponds.forEach(p => { if (p.editor && p.editor.enabled()) p.editor.disable(); });
       pondsLayer.clearLayers();
       state.ponds = [];
       state.pondsAsking = false;
       syncPondTotals();
       renderPonds();
     }
+    syncWaterSelection();   // les plans d'eau retenus redeviennent bleus
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
     if (btnFinish) btnFinish.style.display = 'none';

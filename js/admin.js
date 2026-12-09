@@ -563,7 +563,7 @@ async function loadTarifsPanel() {
           base(`${svc}.${cl}.evacuation`, 'Suppl. évacuation','€/m³', tc(svc,cl).evacuation)
         )
       )}
-      ${card('🚜 Curage mécanique',
+      ${card('🏗️ Curage mécanique',
         base('curage.mobilisation', '🚛 Mobilisation matériel', '€', t.curage.mobilisation) +
         mod('curage.moyen',     'Accès moyen',     t.curage.moyen     ?? 20) +
         mod('curage.difficile', 'Accès difficile', t.curage.difficile ?? 40),
@@ -1624,7 +1624,7 @@ function clientDetailsHtml(d, details) {
 // Estimation indicative : lignes regroupées par travail, comme dans le résultat client
 const ESTIM_GROUP_META = {
   hydro:      { label: '💧 Hydrocurage', color: '#4E7D68' },
-  curage:     { label: '🚜 Curage mécanique', color: '#4E7D68' },
+  curage:     { label: '🏗️ Curage mécanique', color: '#4E7D68' },
   faucardage: { label: '🌿 Faucardage', color: '#2563eb' },
   berges:     { label: '🪨 Défenses de berges', color: '#8DBBA5' },
   forestier:  { label: '🌲 Broyage forestier', color: '#92400e' },
@@ -1681,7 +1681,7 @@ function workBlocksHtml(d, details, zonesObj) {
     ['broyage-forestier', '🌲 Broyage forestier', '#92400e'],
     ['broyage-roseaux', '🌾 Broyage / fauche des roseaux', '#4E7D68'],
     ['hydrocurage', '💧 Hydrocurage', '#4E7D68'],
-    ['curage', '🚜 Curage mécanique', '#4E7D68'],
+    ['curage', '🏗️ Curage mécanique', '#4E7D68'],
     ['berges', '🪨 Défenses de berges', '#8DBBA5'],
     ['diagnostic', '🔍 Diagnostic', '#6b7280'],
   ];
@@ -2624,11 +2624,11 @@ function statutLabel(s) {
 }
 
 function travailLabel(t) {
-  return { 'creation-mare':'🌱 Création de mare ou d\'étang', marais:'🌿 Travaux dans les marais', hydrocurage:'💧 Hydrocurage', curage:'🚜 Curage mécanique', faucardage:'🌿 Faucardage', berges:'🪨 Défenses de berges', 'broyage-forestier':'🌲 Broyage forestier', 'broyage-roseaux':'🌾 Broyage roseaux', diagnostic:'🔍 Diagnostic' }[t] || t;
+  return { 'creation-mare':'🌱 Création de mare ou d\'étang', marais:'🌿 Travaux dans les marais', hydrocurage:'💧 Hydrocurage', curage:'🏗️ Curage mécanique', faucardage:'🌿 Faucardage', berges:'🪨 Défenses de berges', 'broyage-forestier':'🌲 Broyage forestier', 'broyage-roseaux':'🌾 Broyage roseaux', diagnostic:'🔍 Diagnostic' }[t] || t;
 }
 
 function travailShort(t) {
-  return { hydrocurage:'💧 Hydro.', curage:'🚜 Curage', faucardage:'🌿 Fauc.', berges:'🪨 Berges', 'broyage-forestier':'🌲 Broyage', 'broyage-roseaux':'🌾 Roseaux', diagnostic:'🔍 Diag.', 'creation-mare':'🌱 Mare', marais:'🌿 Marais' }[t] || t;
+  return { hydrocurage:'💧 Hydro.', curage:'🏗️ Curage', faucardage:'🌿 Fauc.', berges:'🪨 Berges', 'broyage-forestier':'🌲 Broyage', 'broyage-roseaux':'🌾 Roseaux', diagnostic:'🔍 Diag.', 'creation-mare':'🌱 Mare', marais:'🌿 Marais' }[t] || t;
 }
 
 // ── ZONES ENVIRONNEMENTALES (panneau détail admin) ────────────
@@ -2974,7 +2974,7 @@ const REAL_SEED = [
   { titre:"Curage d'étang à sec", lieu:"Albert (Somme, 80)", categorie:"curage", badge:"Curage", description:"Curage d'un étang mis à sec à l'aide d'engins équipés de chenilles spéciales marais. Technique adaptée aux terrains meubles et gorgés d'eau pour éviter l'enlisement du matériel.", image:"assets/img/curage-d-etang-avec-mise-en-assec.jpg", imageAlt:"Curage d'étang à sec avec engins chenilles marais à Albert", specs:["⚙️ Chenilles marais","🔓 Mise à sec"], ordre:4, visible:true },
   { titre:"Suppression de nénuphars", lieu:"Wail (Pas-de-Calais, 62)", categorie:"faucardage", badge:"Faucardage", description:"Arrachage et extraction de nénuphars couvrant une large portion du plan d'eau. Intervention mécanique depuis la berge et par bateau faucardeur pour les zones profondes.", image:"assets/img/suppression-de-nenuphars.jpg", imageAlt:"Suppression de nénuphars sur étang à Wail", specs:["🌸 Nénuphars","⚙️ Bateau faucardeur"], ordre:5, visible:true },
   { titre:"Enrochement – Étang de chasse", lieu:"Pas-de-Calais (62)", categorie:"berges", badge:"Défenses de berges", description:"Protection de berges fortement érodées par pose de blocs calcaires, géotextile et végétalisation adaptée. Résultat immédiat sur la stabilisation des rives.", image:"assets/img/terrassement-defense-des-berges-enrochements.jpg", imageAlt:"Enrochement et terrassement de berges dans le Pas-de-Calais", specs:["🪨 Enrochement","🌱 Végétalisation"], ordre:6, visible:true },
-  { titre:"Location de drague avec chauffeur", lieu:"Hauts-de-France", categorie:"curage", badge:"Curage", description:"Mise à disposition de matériel de dévasement (drague aspiratrice, pelle amphibie) avec chauffeur qualifié pour maîtres d'ouvrage publics et privés.", image:"assets/img/location-materiel-avec-ou-sans-chauffeur-2.jpg", imageAlt:"Location de drague aspiratrice avec chauffeur en Hauts-de-France", specs:["🚜 Matériel spécialisé","👷 Avec chauffeur"], ordre:7, visible:true },
+  { titre:"Location de drague avec chauffeur", lieu:"Hauts-de-France", categorie:"curage", badge:"Curage", description:"Mise à disposition de matériel de dévasement (drague aspiratrice, pelle amphibie) avec chauffeur qualifié pour maîtres d'ouvrage publics et privés.", image:"assets/img/location-materiel-avec-ou-sans-chauffeur-2.jpg", imageAlt:"Location de drague aspiratrice avec chauffeur en Hauts-de-France", specs:["🏗️ Matériel spécialisé","👷 Avec chauffeur"], ordre:7, visible:true },
   { titre:"Entretien plan d'eau – Agence Sud-Ouest", lieu:"Gironde (33)", categorie:"curage", badge:"Curage", description:"Intervention depuis notre agence d'Arbanats (Gironde) sur un plan d'eau privé. Curage et remise en état des berges pour un propriétaire souhaitant relancer l'activité piscicole.", image:"assets/img/travaux-de-curage.jpg", imageAlt:"Travaux de curage d'étang privé en Gironde", specs:["🐟 Remise en pêche","📍 Agence SW"], ordre:8, visible:true },
 ];
 

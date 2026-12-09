@@ -1003,11 +1003,11 @@
 
     /* ── PLUSIEURS ÉTANGS ── */
     #ponds-box { margin: .75rem 0; }
-    /* Repère de tracé de Leaflet Draw qui suit la souris : il ne doit pas intercepter les clics sur les plans d'eau */
-    .leaflet-mouse-marker { pointer-events: none !important; }
     .est-map-tools { display: flex; flex-direction: column; gap: 6px; border: 0; box-shadow: none; background: transparent; }
     .est-map-tools .map-tab { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; background: #fff; border: 2px solid rgba(0,0,0,.2); border-radius: 6px; cursor: pointer; opacity: .65; }
     .est-map-tools .map-tab.active-surface { background: #E3F2FD; border-color: #1E88E5; opacity: 1; }
+    .est-map-tools #btn-draw-surface.active-surface { background: #FCE7F3; border-color: #DB2777; }
+    .est-map-tools .map-tab.active-berges { background: #FEF3C7; border-color: #D97706; opacity: 1; }
     /* Poignées de retouche à l'échelle du zoom */
     #leaflet-map .leaflet-editing-icon { width: var(--edit-handle, 10px) !important; height: var(--edit-handle, 10px) !important; margin-left: calc(var(--edit-handle, 10px) / -2) !important; margin-top: calc(var(--edit-handle, 10px) / -2) !important; border-radius: 3px; }
     #leaflet-map .leaflet-middle-icon { opacity: .45 !important; }
@@ -1347,7 +1347,7 @@
                     </div>
                   </div>
                   <div style="background:var(--white,#fff); border-radius:var(--radius); padding:.75rem; border:1px solid var(--blue-100,#E9EFEB);">
-                    <div style="font-weight:700; color:var(--blue-700,#3A5B4D); margin-bottom:.5rem;">🚜 Curage mécanique</div>
+                    <div style="font-weight:700; color:var(--blue-700,#3A5B4D); margin-bottom:.5rem;">🏗️ Curage mécanique</div>
                     <div style="line-height:1.6;">
                       <div style="color:#4E7D68; margin-bottom:.2rem;">✔ Efficace si les berges sont accessibles et l'étang pas très large</div>
                       <div style="color:#4E7D68; margin-bottom:.5rem;">✔ Permet de remodeler le fond et les berges</div>
@@ -1415,7 +1415,7 @@
                 <button type="button" class="btn btn-outline ponds-add" id="btn-ponds-add" hidden>➕ Ajouter un étang</button>
               </div>
               <div id="zone-info" class="map-tool" style="display:none; margin-bottom:.5rem;"></div>
-              <p class="map-instruction"><strong>Sélectionnez votre plan d'eau</strong> : les plans d'eau connus s'affichent en bleu, cliquez dessus pour les ajouter (et à nouveau pour les retirer). S'il n'apparaît pas, cliquez sur « Tracer la surface », posez les points le long du bord, puis « Terminer le tracé ». La surface se calcule toute seule.</p>
+              <p class="map-instruction"><strong>Sélectionnez votre plan d'eau</strong> : les plans d'eau connus s'affichent en bleu, cliquez dessus pour les ajouter (et à nouveau pour les retirer). S'il n'apparaît pas, cliquez sur ✏️ (sur la carte), posez les points le long du bord, puis « Terminer le tracé ». La surface se calcule toute seule.</p>
             </div>
 
             <div class="form-row">
@@ -1554,7 +1554,7 @@
 
             <!-- CURAGE MÉCANIQUE details -->
             <div class="detail-section" id="detail-curage">
-              <div class="detail-section-title"><span class="ico">🚜</span> Curage mécanique</div>
+              <div class="detail-section-title"><span class="ico">🏗️</span> Curage mécanique</div>
               <div class="form-group">
                 <label>Profondeur actuelle de vase (cm)</label>
                 <div class="range-wrap">
@@ -1723,7 +1723,7 @@
                   <label class="radio-option"><input type="radio" name="type-berge" value="palplanche" /> 🏗️ Palplanches (bois / PVC / acier)</label>
                   <label class="radio-option"><input type="radio" name="type-berge" value="gabion" /> 📦 Gabions</label>
                   <label class="radio-option"><input type="radio" name="type-berge" value="vegetal" /> 🌱 Génie végétal (fascines, boutures)</label>
-                  <label class="radio-option"><input type="radio" name="type-berge" value="retalutage" /> 🚜 Reprofilage de berge à la pelle (sans structure)</label>
+                  <label class="radio-option"><input type="radio" name="type-berge" value="retalutage" /> 🏗️ Reprofilage de berge à la pelle (sans structure)</label>
                   <label class="radio-option"><input type="radio" name="type-berge" value="conseil" /> ❓ Je ne sais pas, je souhaite être conseillé</label>
                 </div>
                 <figure class="berge-photo" id="berge-photo" hidden>
@@ -2133,7 +2133,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=77"></script>
+<script src="js/estimation.js?v=80"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

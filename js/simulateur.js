@@ -19,7 +19,7 @@ const SIMU_PRIX = {
   hydrocurage: { label: '💧 Hydrocurage', mob: true,
     mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
     leaves: [['base', 'Prestation', '€/m³'], ['evacuation', 'Suppl. évacuation', '€/m³']] },
-  curage: { label: '🚜 Curage mécanique', mob: true,
+  curage: { label: '🏗️ Curage mécanique', mob: true,
     mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
     leaves: [['base', 'Prestation', '€/m³'], ['evacuation', 'Suppl. évacuation', '€/m³']] },
 };
@@ -32,7 +32,7 @@ const SIMU_GROUP_LABEL = {
   roseaux: '🌾 Broyage roseaux',
   berges: '🪨 Défenses de berges',
   hydro: '💧 Hydrocurage',
-  curage: '🚜 Curage mécanique',
+  curage: '🏗️ Curage mécanique',
   diagnostic: '🔍 Diagnostic',
 };
 const SIMU_BERGE = [
@@ -102,7 +102,7 @@ function simuBuild() {
         simuPair('hy-cm', 'Épaisseur de vase', 'cm', 5, 300, 5, 30) +
         '<div class="sm-sub">Destination de la vase</div>' +
         simuPills('s-desth', [['sur-place', 'Sur place'], ['sac', 'Sacs filtrants (surcoût)'], ['evacuation', 'Évacuation']], 'sur-place'))}
-      ${simuWork('curage', '🚜 Curage mécanique', false,
+      ${simuWork('curage', '🏗️ Curage mécanique', false,
         simuPair('cu-ha', 'Surface', 'ha', 0, 2, 0.01, 0.5) +
         simuPair('cu-cm', 'Profondeur de curage', 'cm', 10, 100, 5, 50) +
         simuPair('cu-pct', 'Part du plan d’eau curée', '%', 10, 100, 5, 100) +
