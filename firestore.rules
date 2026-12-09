@@ -16,6 +16,11 @@ service cloud.firestore {
         && request.auth.uid in ['F7FYvcY1PAfx3PyAi8FGrX7U8Z13', 'KxXjiLnolHPGLRxBTK2CaBnrJ3y1'];
     }
 
+    // Paramètres privés de l'administration (taux plancher du simulateur…) : jamais visibles du public
+    match /admin/{doc} {
+      allow read, write: if estAdmin();
+    }
+
     // Tarifs partagés avec l'outil d'estimation
     match /config/{doc} {
       allow read: if true;

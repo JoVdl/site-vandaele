@@ -1017,6 +1017,24 @@
     .sm-total { display: flex; flex-direction: column; gap: .2rem; padding-bottom: .6rem; border-bottom: 1px solid var(--gray-100); }
     .sm-lbl { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-500); }
     .sm-price { font-size: 1.35rem; font-weight: 800; color: #2F4A3F; }
+    /* Taux plancher et taux obtenu */
+    .sm-plancher { margin-bottom: .8rem; }
+    .sm-pl-title { font-weight: 800; font-size: .85rem; color: #2F4A3F; margin-bottom: .4rem; }
+    .sm-pl-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .sm-pl-row label { display: flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--gray-700); font-weight: 600; }
+    .sm-pl-row input { width: 80px; padding: .3rem .4rem; border: 1px solid var(--gray-300); border-radius: 6px; font-size: .85rem; text-align: right; }
+    .sm-pl-note { font-size: .72rem; color: var(--gray-500); margin-top: .35rem; line-height: 1.4; }
+    .sm-pl-note b { color: #2F4A3F; }
+    .sm-total-ko .sm-price, .sm-total-ko .sm-tva { color: #B42318; }
+    .sm-total-ko { background: #FEF3F2; border-radius: 8px; padding: .5rem .6rem; border: 1px solid #FDA29B; }
+    .sm-taux { margin-top: .6rem; border-radius: 8px; padding: .55rem .7rem; font-size: .8rem; border: 1px solid var(--gray-200); background: #F3F7F5; color: #2F4A3F; }
+    .sm-taux-l { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; opacity: .8; }
+    .sm-taux-v { font-size: 1rem; font-weight: 800; margin-top: .1rem; }
+    .sm-taux-r { font-size: .74rem; opacity: .85; }
+    .sm-taux-a { margin-top: .3rem; font-weight: 600; line-height: 1.4; }
+    .sm-taux-ko { background: #FEF3F2; border-color: #FDA29B; color: #B42318; }
+    .sm-taux-limite { background: #FFFAEB; border-color: #FEC84B; color: #93370D; }
+    .sm-taux-ok { background: #ECFDF3; border-color: #A6F4C5; color: #05603A; }
     .sm-time { font-size: .82rem; font-weight: 700; color: #1e3a8a; margin-top: .5rem; }
     .sm-rates { font-size: .72rem; color: var(--gray-600); margin-top: .2rem; line-height: 1.4; }
     .sm-grp { font-size: .72rem; font-weight: 800; color: #2F4A3F; margin: .8rem 0 .1rem; }
@@ -1236,6 +1254,7 @@
       <div class="sm-wrap">
         <div id="simu-controls"></div>
         <aside class="sm-result">
+          <div class="sm-block sm-plancher" id="simu-plancher"></div>
           <div id="simu-result"><div class="state-msg">Chargement…</div></div>
           <div class="sm-block sm-prix-side" id="simu-prix"></div>
         </aside>

@@ -394,6 +394,121 @@ function simuSacsHtml(r, prof) {
   return parts.length ? `<div class="sm-note" style="background:#F3F7F5;color:#2F4A3F;"><div style="font-weight:700;">🧵 Sacs filtrants à prévoir (interne)</div>${parts.join('')}</div>` : '';
 }
 
+
+// ── TAUX PLANCHER : taux HT horaire et journalier sous lesquels on ne veut pas descendre ──
+// Gardé dans un document réservé à l'admin (admin/parametres), jamais dans la configuration publique.
+// Copie dans le navigateur en secours, si le document n'est pas lisible (règles pas encore publiées).
+const SIMU_PLANCHER = { horaire: null, loaded: false, timer: null };
+function simuHeuresJour() { return (simuT().temps || {}).heuresJour || JOUR_HEURES; }
+
+async function simuLoadPlancher() {
+  let h = null;
+  try {
+    const d = await db.collection('admin').doc('parametres').get();
+    const p = d.exists ? (d.data().plancher || {}) : {};
+    if (p.horaire > 0) h = p.horaire;
+  } catch (e) {
+    console.warn('[plancher] lecture Firestore impossible :', e && e.code);
+  }
+  if (h === null) {
+    try { const v = parseFloat(localStorage.getItem('cv_plancher_horaire')); if (v > 0) h = v; } catch (e) { /* navigation privée */ }
+  }
+  SIMU_PLANCHER.horaire = h;
+  SIMU_PLANCHER.loaded = true;
+  simuRenderPlancher();
+  simuRun();
+}
+
+function simuRenderPlancher(status) {
+  const box = document.getElementById('simu-plancher');
+  if (!box) return;
+  const j = simuHeuresJour();
+  const h = SIMU_PLANCHER.horaire;
+  const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+  box.innerHTML = `
+    <div class="sm-pl-title">🛑 Taux plancher (HT)</div>
+    <div class="sm-pl-row">
+      <label>Horaire <input type="text" inputmode="decimal" id="simu-pl-h" value="${h ? fmt(h) : ''}" placeholder="ex. 90"> € / h</label>
+      <label>Journalier <input type="text" inputmode="decimal" id="simu-pl-j" value="${h ? fmt(h * j) : ''}" placeholder="ex. ${Math.round(90 * j)}"> € / j</label>
+    </div>
+    <div class="sm-pl-note">Journée de ${String(j).replace('.', ',')} h (réglage des rendements). Laisse vide pour ne pas contrôler.${status ? ` <b>${status}</b>` : ''}</div>`;
+}
+
+function simuPlancherInput(el) {
+  const j = simuHeuresJour();
+  const v = parseFloat(String(el.value).replace(',', '.').replace(/\s/g, ''));
+  const ok = v > 0;
+  SIMU_PLANCHER.horaire = ok ? (el.id === 'simu-pl-j' ? v / j : v) : null;
+  // Met à jour l'autre champ sans toucher à celui qu'on tape
+  const other = document.getElementById(el.id === 'simu-pl-j' ? 'simu-pl-h' : 'simu-pl-j');
+  if (other) other.value = ok ? String(Math.round((el.id === 'simu-pl-j' ? v / j : v * j) * 100) / 100).replace('.', ',') : '';
+  clearTimeout(SIMU_PLANCHER.timer);
+  SIMU_PLANCHER.timer = setTimeout(simuSavePlancher, 800);
+  simuRun();
+}
+
+async function simuSavePlancher() {
+  const h = SIMU_PLANCHER.horaire;
+  try { if (h) localStorage.setItem('cv_plancher_horaire', String(h)); else localStorage.removeItem('cv_plancher_horaire'); } catch (e) { /* navigation privée */ }
+  const note = document.querySelector('#simu-plancher .sm-pl-note b') || null;
+  try {
+    await db.collection('admin').doc('parametres').set({
+      plancher: { horaire: h || 0, heuresJour: simuHeuresJour(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }
+    }, { merge: true });
+    simuPlancherStatus('Enregistré.');
+  } catch (e) {
+    console.warn('[plancher] enregistrement Firestore impossible :', e && e.code);
+    simuPlancherStatus('Gardé sur cet appareil seulement : publie les règles Firestore pour le partager.');
+  }
+}
+
+function simuPlancherStatus(msg) {
+  const n = document.querySelector('#simu-plancher .sm-pl-note');
+  if (!n) return;
+  let b = n.querySelector('b');
+  if (!b) { b = document.createElement('b'); n.appendChild(document.createTextNode(' ')); n.appendChild(b); }
+  b.textContent = msg;
+}
+
+// Taux obtenu : prix HT hors fournitures (tubes géotextiles) ÷ temps estimé avec les rendements
+function simuTaux(r, time, prof) {
+  const hMin = time.heuresMin, hMax = time.heuresMax;
+  if (!(hMin > 0 && hMax > 0)) return null;
+  const fourn = { min: 0, max: 0 };
+  Object.values(r.sacs || {}).forEach(v => {
+    if (!v.cout) return;
+    fourn.min += v.cout.min || 0;
+    fourn.max += (v.cout.max ?? v.cout.min) || 0;
+  });
+  const htMin = simuToHt(r.min - fourn.min, prof);
+  const htMax = simuToHt(r.max - fourn.max, prof);
+  const hMid = (hMin + hMax) / 2;
+  const prixMid = (htMin + htMax) / 2;
+  const t = { moyen: prixMid / hMid, bas: htMin / hMax, haut: htMax / hMin, hMid, prixMid, j: time.heuresJour || simuHeuresJour(), fourn: fourn.min > 0 };
+  const floor = SIMU_PLANCHER.horaire;
+  t.etat = !floor ? 'libre' : t.moyen < floor ? 'ko' : t.bas < floor ? 'limite' : 'ok';
+  t.manque = floor && t.moyen < floor ? floor * hMid - prixMid : 0;
+  return t;
+}
+
+function simuTauxHtml(t) {
+  if (!t) return '';
+  const e = v => auditEur(v);
+  const floor = SIMU_PLANCHER.horaire;
+  const msg = {
+    ko: `⚠️ Sous ton taux plancher (${e(floor)} HT/h · ${e(floor * t.j)} HT/j) : il manque environ <b>${e(t.manque)} HT</b> sur cette estimation.`,
+    limite: `Attention : dans le cas le moins favorable (prix bas, chantier long), le taux descend à ${e(t.bas)} HT/h, sous ton plancher de ${e(floor)} HT/h.`,
+    ok: `✅ Au-dessus de ton taux plancher (${e(floor)} HT/h · ${e(floor * t.j)} HT/j).`,
+    libre: 'Aucun taux plancher défini : renseigne-le au-dessus pour être alerté.'
+  }[t.etat];
+  return `<div class="sm-taux sm-taux-${t.etat}">
+      <div class="sm-taux-l">Taux obtenu (HT${t.fourn ? ', hors tubes géotextiles' : ''})</div>
+      <div class="sm-taux-v">${e(t.moyen)} / h · ${e(t.moyen * t.j)} / j</div>
+      <div class="sm-taux-r">Fourchette : ${e(t.bas)} à ${e(t.haut)} / h</div>
+      <div class="sm-taux-a">${msg}</div>
+    </div>`;
+}
+
 function simuResultHtml(r, time, sc) {
   const groups = new Map();
   (r.lines || []).forEach(l => {
@@ -411,16 +526,18 @@ function simuResultHtml(r, time, sc) {
       <div class="sm-grp">${SIMU_GROUP_LABEL[g] || esc(g)}</div>
       ${simuRatesOfGroup(time, g) ? `<div class="sm-grp-rate">Rendement : ${esc(simuRatesOfGroup(time, g))}</div>` : ''}
       ${lines.map(l => `<div class="sm-line"><span>${esc(l.label)}</span><b>${cell(l.val)}</b></div>`).join('')}`).join('');
+  const taux = simuTaux(r, time, prof);
   return `
     ${simuSacsHtml(r, prof)}
     ${simuBassinHtml(r)}
     ${both ? '<div class="sm-note">Hydrocurage et curage cochés ensemble : surface, épaisseur et destination du curage sont utilisées, comme dans l’outil.</div>' : ''}
-    <div class="sm-total">
+    <div class="sm-total${taux && taux.etat === 'ko' ? ' sm-total-ko' : ''}">
       <div class="sm-lbl">Estimation</div>
       <div class="sm-price">${auditEur(simuToTtc(r.min, prof))} <span>à</span> ${auditEur(simuToTtc(r.max, prof))} <span>TTC</span></div>
       <div class="sm-tva">Soit ${auditEur(simuToHt(r.min, prof))} à ${auditEur(simuToHt(r.max, prof))} HT · TVA ${Math.round(SIMU_TVA * 100)} %</div>
     </div>
     <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
+    ${simuTauxHtml(taux)}
     ${simuRateHtml(r, time, prof)}
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
@@ -444,6 +561,7 @@ async function simuRun() {
 // Synchronise curseur et champ numérique, puis recalcule en direct
 function simuOnInput(e) {
   const el = e.target;
+  if (el.id === 'simu-pl-h' || el.id === 'simu-pl-j') { if (e.type === 'input') simuPlancherInput(el); return; }
   if (el.dataset && el.dataset.price) { simuPriceChanged(el); return; }
   if (el.dataset?.pair) {
     const other = el.parentElement.querySelectorAll(`[data-pair="${el.dataset.pair}"]`);
@@ -470,6 +588,7 @@ function showSimuSection() {
   document.getElementById('simu-section').classList.add('active');
   document.getElementById('btn-simu-section').classList.add('active');
   if (!SIMU.built) { simuBuild(); SIMU.built = true; }
+  if (!SIMU_PLANCHER.loaded) { simuRenderPlancher(); simuLoadPlancher(); }
   if (SIMU.run) simuReloadPrices(); else { simuEngine(); simuRun(); }
 }
 
