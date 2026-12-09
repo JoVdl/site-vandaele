@@ -1003,6 +1003,13 @@
 
     /* ── PLUSIEURS ÉTANGS ── */
     #ponds-box { margin-bottom: .75rem; }
+    /* Détection automatique des plans d'eau */
+    #detect-panel { position: absolute; left: 8px; top: 8px; z-index: 700; background: #fff; border-radius: 12px; padding: .7rem .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.2); max-width: 340px; }
+    #detect-panel .detect-title { font-weight: 700; color: #2F4A3F; margin-bottom: .3rem; font-size: .9rem; }
+    #detect-panel .detect-help { font-size: .8rem; color: #4b5b53; margin: 0 0 .5rem; line-height: 1.45; }
+    #detect-panel .detect-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
+    #detect-panel .detect-ok[disabled] { opacity: .5; cursor: not-allowed; }
+    #btn-detect-water.active-surface { background: var(--green-500); color: #fff; border-color: var(--green-500); }
     #ponds-list { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
     .pond-row {
       display: flex; align-items: center; justify-content: space-between; gap: .5rem;
@@ -2068,7 +2075,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=52"></script>
+<script src="js/estimation.js?v=53"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

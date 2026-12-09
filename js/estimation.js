@@ -2130,7 +2130,196 @@ if (mapEl && typeof L !== 'undefined') {
   const mapBox = document.getElementById('leaflet-map')?.parentElement;
   if (infoBar && mapBox) mapBox.appendChild(infoBar);
 
+  // ── DÉTECTION DES PLANS D'EAU (BD TOPO, IGN) ──
+  // L'utilisateur dessine un rectangle ; les plans d'eau trouvés dedans sont proposés, il choisit lesquels garder,
+  // puis peut ajuster chaque contour en déplaçant ses sommets.
+  const DETECT_MAX_DEG2 = 0.25;   // zone maximale (degrés²) : environ 20 × 20 km
+  const DETECT_LIMIT = 300;       // nombre maximal de plans d'eau renvoyés
+  let detectArmed = false, detectStart = null, detectRect = null;
+  let detectCandidates = [];
+  const detectGroup = new L.FeatureGroup().addTo(map);
+  const btnDetect = document.createElement('button');
+  btnDetect.type = 'button';
+  btnDetect.className = 'map-tab';
+  btnDetect.id = 'btn-detect-water';
+  btnDetect.textContent = "🔍 Détecter les plans d'eau";
+  if (overlay) overlay.appendChild(btnDetect);
+  const detectPanel = document.createElement('div');
+  detectPanel.id = 'detect-panel';
+  detectPanel.className = 'map-tool';
+  detectPanel.hidden = true;
+  if (mapBox) mapBox.appendChild(detectPanel);
+
+  function setDetectPanel(html) { detectPanel.innerHTML = html; detectPanel.hidden = !html; }
+
+  function cancelDetect() {
+    detectArmed = false; detectStart = null;
+    if (detectRect) { map.removeLayer(detectRect); detectRect = null; }
+    map.dragging.enable();
+    map.getContainer().style.cursor = '';
+    btnDetect.classList.remove('active-surface');
+  }
+
+  function armDetect() {
+    // La détection travaille sur « plusieurs étangs » : on bascule le type de zone si besoin
+    if (!isMultiPonds()) {
+      const r = document.getElementById('z-etangs-multiples');
+      if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
+    }
+    setMode('detect');
+    detectArmed = true;
+    map.getContainer().style.cursor = 'crosshair';
+    btnDetect.classList.add('active-surface');
+    setDetectPanel('');
+    if (infoBar) infoBar.innerHTML = "🔍 Maintenez le clic sur la carte et tracez un rectangle autour de la zone, puis relâchez. (Échap pour annuler)";
+  }
+
+  btnDetect.addEventListener('click', () => {
+    if (detectArmed) { cancelDetect(); setMode('surface'); if (infoBar) infoBar.innerHTML = ''; }
+    else armDetect();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && detectArmed) { cancelDetect(); setMode('surface'); if (infoBar) infoBar.innerHTML = ''; }
+  });
+
+  map.on('mousedown', e => {
+    if (!detectArmed) return;
+    detectStart = e.latlng;
+    detectRect = L.rectangle([detectStart, detectStart], { color: '#3A5B4D', weight: 2, dashArray: '6,4', fillOpacity: 0.06 }).addTo(map);
+    map.dragging.disable();
+  });
+  map.on('mousemove', e => {
+    if (detectArmed && detectStart && detectRect) detectRect.setBounds(L.latLngBounds(detectStart, e.latlng));
+  });
+  map.on('mouseup', e => {
+    if (!detectArmed || !detectStart) return;
+    const bounds = L.latLngBounds(detectStart, e.latlng);
+    cancelDetect();
+    runDetection(bounds);
+  });
+
+  function styleCandidate(c) {
+    c.layer.setStyle(c.selected
+      ? { color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.4, weight: 2, dashArray: null }
+      : { color: '#8A8F8C', fillColor: '#8A8F8C', fillOpacity: 0.08, weight: 1.5, dashArray: '5,4' });
+  }
+
+  function updateDetectPanel() {
+    const n = detectCandidates.length;
+    const k = detectCandidates.filter(c => c.selected).length;
+    setDetectPanel(`
+      <div class="detect-title">${n} plan${n > 1 ? 's' : ''} d'eau trouvé${n > 1 ? 's' : ''} · ${k} sélectionné${k > 1 ? 's' : ''}</div>
+      <p class="detect-help">Cliquez sur un plan d'eau pour le retenir ou le retirer. Une fois ajouté, son contour se règle en déplaçant ses points.</p>
+      <div class="detect-btns">
+        <button type="button" class="map-tab" data-act="all">Tout sélectionner</button>
+        <button type="button" class="map-tab" data-act="none">Tout désélectionner</button>
+        <button type="button" class="map-tab detect-ok" data-act="ok" ${k ? '' : 'disabled'}>✅ Ajouter ${k} étang${k > 1 ? 's' : ''}</button>
+        <button type="button" class="map-tab" data-act="close">Fermer</button>
+      </div>`);
+  }
+
+  function clearCandidates() {
+    detectCandidates.forEach(c => detectGroup.removeLayer(c.layer));
+    detectCandidates = [];
+  }
+
+  async function runDetection(bounds) {
+    const s = bounds.getSouth(), w = bounds.getWest(), n = bounds.getNorth(), e = bounds.getEast();
+    if (n - s < 0.0005 || e - w < 0.0005) { if (infoBar) infoBar.innerHTML = 'Rectangle trop petit : tracez une zone plus grande.'; return; }
+    if ((n - s) * (e - w) > DETECT_MAX_DEG2) { if (infoBar) infoBar.innerHTML = 'Zone trop grande : tracez un rectangle plus petit (quelques kilomètres de côté).'; return; }
+    if (infoBar) infoBar.innerHTML = "⏳ Recherche des plans d'eau dans la zone…";
+    clearCandidates();
+    setDetectPanel('');
+    const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
+      + '&typeNames=BDTOPO_V3:plan_d_eau&outputFormat=application/json&srsName=EPSG:4326'
+      + '&count=' + DETECT_LIMIT + '&bbox=' + [s, w, n, e].join(',') + ',urn:ogc:def:crs:EPSG::4326';
+    let data;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
+    } catch (err) {
+      console.warn("[détection] plans d'eau indisponibles :", err);
+      if (infoBar) infoBar.innerHTML = "⚠️ La détection est indisponible pour le moment. Tracez les étangs à la main, ou réessayez plus tard.";
+      return;
+    }
+    (data.features || []).forEach(f => {
+      const g = f.geometry;
+      if (!g) return;
+      const parts = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+      parts.forEach(rings => {
+        const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
+        const layer = L.polygon(latlngs, { color: '#8A8F8C', fillColor: '#8A8F8C', fillOpacity: 0.08, weight: 1.5, dashArray: '5,4' });
+        const cand = { layer, name: (f.properties && f.properties.toponyme) || "Plan d'eau sans nom", selected: false };
+        layer.on('click', () => { cand.selected = !cand.selected; styleCandidate(cand); updateDetectPanel(); });
+        detectCandidates.push(cand);
+        detectGroup.addLayer(layer);
+      });
+    });
+    if (!detectCandidates.length) {
+      if (infoBar) infoBar.innerHTML = "Aucun plan d'eau trouvé dans cette zone. Élargissez le rectangle, ou tracez l'étang à la main.";
+      return;
+    }
+    if (infoBar) infoBar.innerHTML = `🔍 ${detectCandidates.length} plan(s) d'eau trouvé(s) dans la zone. Choisissez ceux à garder.`;
+    updateDetectPanel();
+  }
+
+  detectPanel.addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'all') detectCandidates.forEach(c => { c.selected = true; styleCandidate(c); });
+    if (act === 'none') detectCandidates.forEach(c => { c.selected = false; styleCandidate(c); });
+    if (act === 'close') { clearCandidates(); setDetectPanel(''); if (infoBar) infoBar.innerHTML = ''; return; }
+    if (act === 'ok') { validateDetection(); return; }
+    updateDetectPanel();
+  });
+
+  // Mesure un contour : surface (trous retirés), périmètre, centre
+  function measurePond(layer) {
+    const raw = layer.getLatLngs();
+    const rings = Array.isArray(raw[0]) ? raw : [raw];
+    const outer = rings[0];
+    const areaM2 = rings.reduce((a, ring, i) => a + (i === 0 ? 1 : -1) * L.GeometryUtil.geodesicArea(ring), 0);
+    let perim = 0;
+    for (let i = 0; i < outer.length; i++) perim += outer[i].distanceTo(outer[(i + 1) % outer.length]);
+    const lat = outer.reduce((t, ll) => t + ll.lat, 0) / outer.length;
+    const lng = outer.reduce((t, ll) => t + ll.lng, 0) / outer.length;
+    return { surfM2: Math.round(Math.abs(areaM2)), perim: Math.round(perim), lat, lng, geojson: layer.toGeoJSON() };
+  }
+
+  function refreshPond(pond) {
+    Object.assign(pond, measurePond(pond.layer));
+    syncPondTotals();
+    renderPonds();
+  }
+
+  function addDetectedPond(layer) {
+    layer.setStyle({ color: '#3A5B4D', fillColor: '#8DBBA5', fillOpacity: 0.25, weight: 2, dashArray: null });
+    pondsLayer.addLayer(layer);
+    const pond = { layer, ...measurePond(layer) };
+    state.ponds.push(pond);
+    // Contour réglable : déplacer un point recalcule la surface
+    const editor = new L.Edit.Poly(layer);
+    editor.enable();
+    layer.on('edit', () => refreshPond(pond));
+  }
+
+  function validateDetection() {
+    const chosen = detectCandidates.filter(c => c.selected);
+    if (!chosen.length) return;
+    chosen.forEach(c => { detectGroup.removeLayer(c.layer); addDetectedPond(c.layer); });
+    clearCandidates();
+    setDetectPanel('');
+    state.pondsAsking = false;
+    syncPondTotals();
+    renderPonds();
+    checkEnvironmentalZones(state.lat, state.lng, null);
+    if (infoBar) infoBar.innerHTML = `✅ ${chosen.length} étang${chosen.length > 1 ? 's' : ''} ajouté${chosen.length > 1 ? 's' : ''}. Déplacez les points d'un contour pour l'ajuster.`;
+  }
+
   function setMode(mode) {
+    cancelDetect();
     drawPolygon.disable();
     drawPolyline.disable();
     drawEpandageHydro.disable();
