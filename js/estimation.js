@@ -2049,7 +2049,7 @@ if (mapEl && typeof L !== 'undefined') {
   function setAccessPoint(ll) {
     state.accesPoint = { lat: ll.lat, lng: ll.lng };
     accessLayer.clearLayers();
-    const marker = L.marker(ll, { draggable: true, icon: L.divIcon({ className: 'acces-pin-wrap', html: '<div class="acces-pin">🚪 Accès</div>', iconAnchor: [30, 12] }) });
+    const marker = L.marker(ll, { draggable: true, icon: L.divIcon({ className: 'acces-pin-wrap', html: '<span class="acces-dot">🚪</span><span class="acces-pin">Accès</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) });
     marker.on('dragend', ev => {
       const p = ev.target.getLatLng();
       state.accesPoint = { lat: p.lat, lng: p.lng };
@@ -2887,7 +2887,9 @@ function ensureAccompagnementCheckbox() {
   wrap.className = 'zone-accomp-label';
   wrap.style.marginTop = '.5rem';
   wrap.innerHTML = `<input type="checkbox" id="cb-accompagnement" />
+    <span class="zone-accomp-box" aria-hidden="true"></span>
     <span class="zone-accomp-text">
+      <span class="zone-accomp-q">🤝 Besoin d'aide pour les démarches ?</span>
       <strong>Je souhaite être accompagné(e) dans les démarches administratives</strong>
       <em>Dossier Loi sur l'eau · évaluation d'incidences Natura 2000 · déclaration préfectorale… Nous prenons en charge les démarches à votre place.</em>
     </span>`;

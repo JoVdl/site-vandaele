@@ -1049,6 +1049,26 @@
       #leaflet-map .leaflet-bottom.leaflet-left .map-legend { margin-bottom: 24px; }
       #leaflet-map .leaflet-control-attribution { font-size: 9px; }
     }
+    /* Accompagnement administratif : vraie case à cocher bien visible, à gauche */
+    .zone-accomp-label { margin-top: .75rem !important; padding: .85rem .9rem !important; gap: .75rem; align-items: center;
+      border: 2px solid #f59e0b !important; background: #fff8e1 !important; border-radius: 12px; box-shadow: 0 2px 8px rgba(245,158,11,.18); }
+    .zone-accomp-label::after { display: none !important; }
+    .zone-accomp-box { flex: none; width: 28px; height: 28px; border-radius: 7px; border: 2.5px solid #d97706; background: #fff;
+      display: grid; place-items: center; color: transparent; font-weight: 900; font-size: 1rem; line-height: 1; transition: all .2s ease; }
+    .zone-accomp-box::before { content: '✓'; }
+    .zone-accomp-q { font-size: .85rem; font-weight: 800; color: #b45309; }
+    .zone-accomp-text strong { font-size: .95rem !important; line-height: 1.35; }
+    .zone-accomp-text em { font-size: .8rem !important; }
+    .zone-accomp-label:hover .zone-accomp-box { box-shadow: 0 0 0 4px rgba(245,158,11,.2); }
+    .zone-accomp-label:has(input:focus-visible) { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    .zone-accomp-label:has(input:checked) { border-color: #3A5B4D !important; background: #e8f5ee !important; box-shadow: 0 0 0 3px rgba(78,125,104,.25); }
+    .zone-accomp-label:has(input:checked) .zone-accomp-box { background: #3A5B4D; border-color: #3A5B4D; color: #fff; }
+    .zone-accomp-label:has(input:checked) .zone-accomp-q { color: #3A5B4D; }
+    /* Point d'accès : le rond (logo) est exactement à l'endroit cliqué, l'étiquette est à côté */
+    .acces-pin-wrap { position: relative; }
+    .acces-pin-wrap .acces-dot { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+      background: #1e3a8a; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-size: 15px; line-height: 1; }
+    .acces-pin-wrap .acces-pin { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); }
   </style>
 </head>
 <body>
@@ -2111,7 +2131,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=71"></script>
+<script src="js/estimation.js?v=72"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>
