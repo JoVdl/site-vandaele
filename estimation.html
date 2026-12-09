@@ -1005,6 +1005,7 @@
     #ponds-box { margin-bottom: .75rem; }
     /* Détection automatique des plans d'eau */
     #detect-panel { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 700; background: #fff; border-radius: 12px; padding: .7rem .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.2); width: min(340px, 90%); }
+    body.est-detect-drag, body.est-detect-drag * { user-select: none !important; -webkit-user-select: none !important; cursor: crosshair !important; }
     .est-map-tools { display: flex; flex-direction: column; gap: 6px; border: 0; box-shadow: none; background: transparent; }
     .est-map-tools .map-tab { background: #fff; border: 1px solid #cbd5d0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: .35rem .6rem; font-size: .8rem; white-space: nowrap; cursor: pointer; }
     .est-map-tools .map-tab.active-surface { background: var(--green-500); color: #fff; border-color: var(--green-500); }
@@ -2088,7 +2089,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=56"></script>
+<script src="js/estimation.js?v=58"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

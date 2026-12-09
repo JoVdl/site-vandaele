@@ -2187,10 +2187,10 @@ if (mapEl && typeof L !== 'undefined') {
 
   // ── PLANS D'EAU VISIBLES : calque bleu superposé au satellite, pour repérer où tracer le rectangle ──
   const waterLayer = L.featureGroup().addTo(map);
-  let waterOn = true, waterTimer = null, waterReq = 0;
+  let waterOn = false, waterTimer = null, waterReq = 0, waterMsgWanted = false;
   const btnWater = document.createElement('button');
   btnWater.type = 'button';
-  btnWater.className = 'map-tab active-surface';
+  btnWater.className = 'map-tab';
   btnWater.id = 'btn-water-view';
   btnWater.textContent = "💧 Plans d'eau";
   // Les deux boutons sont une commande Leaflet : ils restent au-dessus de la carte et ne sont pas masqués
@@ -2208,7 +2208,14 @@ if (mapEl && typeof L !== 'undefined') {
   btnWater.addEventListener('click', () => {
     waterOn = !waterOn;
     btnWater.classList.toggle('active-surface', waterOn);
-    if (waterOn) { if (map.getZoom() < 11) map.setZoom(12); refreshWaterView(); } else waterLayer.clearLayers();
+    if (waterOn) {
+      if (map.getZoom() < 11) map.setZoom(12);
+      waterMsgWanted = true;
+      refreshWaterView();
+    } else {
+      waterLayer.clearLayers();
+      if (infoBar) infoBar.innerHTML = '';
+    }
   });
   async function refreshWaterView() {
     const req = ++waterReq;
@@ -2229,6 +2236,7 @@ if (mapEl && typeof L !== 'undefined') {
       const data = await res.json();
       if (req !== waterReq) return;
       waterLayer.clearLayers();
+      let count = 0;
       (data.features || []).forEach(f => {
         const g = f.geometry;
         if (!g) return;
@@ -2236,10 +2244,15 @@ if (mapEl && typeof L !== 'undefined') {
         parts.forEach(rings => {
           const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
           L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.4, interactive: false }).addTo(waterLayer);
+          count++;
         });
       });
+      if (waterMsgWanted && infoBar) { waterMsgWanted = false; infoBar.innerHTML = count
+        ? `💧 ${count} plan(s) d'eau affiché(s) dans la vue. Utilisez « Détecter les plans d'eau » pour les sélectionner.`
+        : "💧 Aucun plan d'eau dans cette vue. Déplacez la carte ou élargissez la zone."; }
     } catch (err) {
       console.warn("[plans d'eau] calque indisponible :", err);
+      if (waterMsgWanted && infoBar) { waterMsgWanted = false; infoBar.innerHTML = "⚠️ Le calque des plans d'eau est indisponible pour le moment."; }
     }
   }
   map.on('moveend', () => { clearTimeout(waterTimer); waterTimer = setTimeout(refreshWaterView, 400); });
@@ -2249,6 +2262,9 @@ if (mapEl && typeof L !== 'undefined') {
 
   function cancelDetect() {
     detectArmed = false; detectStart = null;
+    if (dragMove) document.removeEventListener('mousemove', dragMove);
+    if (dragUp) document.removeEventListener('mouseup', dragUp);
+    document.body.classList.remove('est-detect-drag');
     if (detectRect) { map.removeLayer(detectRect); detectRect = null; }
     map.dragging.enable();
     map.getContainer().style.cursor = '';
@@ -2278,20 +2294,28 @@ if (mapEl && typeof L !== 'undefined') {
     if (e.key === 'Escape' && detectArmed) { cancelDetect(); setMode('surface'); if (infoBar) infoBar.innerHTML = ''; }
   });
 
+  let dragMove = null, dragUp = null;
   map.on('mousedown', e => {
     if (!detectArmed) return;
+    // Empêche la sélection du texte de la page pendant le tracé
+    if (e.originalEvent) e.originalEvent.preventDefault();
     detectStart = e.latlng;
     detectRect = L.rectangle([detectStart, detectStart], { color: '#3A5B4D', weight: 2, dashArray: '6,4', fillOpacity: 0.06 }).addTo(map);
     map.dragging.disable();
-  });
-  map.on('mousemove', e => {
-    if (detectArmed && detectStart && detectRect) detectRect.setBounds(L.latLngBounds(detectStart, e.latlng));
-  });
-  map.on('mouseup', e => {
-    if (!detectArmed || !detectStart) return;
-    const bounds = L.latLngBounds(detectStart, e.latlng);
-    cancelDetect();
-    runDetection(bounds);
+    document.body.classList.add('est-detect-drag');
+    // La souris est suivie sur tout le document : le tracé continue même si elle sort de la carte
+    dragMove = ev => { if (detectStart && detectRect) detectRect.setBounds(L.latLngBounds(detectStart, map.mouseEventToLatLng(ev))); };
+    dragUp = ev => {
+      document.removeEventListener('mousemove', dragMove);
+      document.removeEventListener('mouseup', dragUp);
+      document.body.classList.remove('est-detect-drag');
+      if (!detectArmed || !detectStart) return;
+      const bounds = L.latLngBounds(detectStart, map.mouseEventToLatLng(ev));
+      cancelDetect();
+      runDetection(bounds);
+    };
+    document.addEventListener('mousemove', dragMove);
+    document.addEventListener('mouseup', dragUp);
   });
 
   function styleCandidate(c) {
