@@ -3048,7 +3048,6 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
         ⚠️ La vérification automatique des zones environnementales n'a pas abouti (service IGN indisponible).<br>
         <span>Nous effectuerons ce contrôle lors du rendez-vous technique.</span>
       </div>`;
-    zoneEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
 
@@ -3062,7 +3061,6 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
         <span>Ces données sont indicatives — vérification définitive lors de la visite technique.</span>
       </div>`;
     zoneEl.insertAdjacentHTML('beforeend', envNotes(failed, wetHtml));
-    zoneEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
 
@@ -3105,7 +3103,7 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
 
   zoneEl.insertAdjacentHTML('beforeend', envNotes(failed, wetHtml));
   ensureAccompagnementCheckbox();
-  zoneEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // Pas de défilement automatique : le résultat arrive pendant qu'on mesure ou sélectionne un autre étang
 }
 
 // ── BUILD DETAILS (pour Supabase) ─────────────────────────────
