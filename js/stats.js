@@ -37,11 +37,19 @@
   var entry = previous === 0; // première page vue de la visite = page d'entrée
 
   var params = new URLSearchParams(location.search);
+  // Visites de l'équipe : on active le marquage une fois sur chaque appareil avec ?equipe=1, on le retire avec ?equipe=0
+  try {
+    if (params.get('equipe') === '1') localStorage.setItem('cv_equipe', '1');
+    if (params.get('equipe') === '0') localStorage.removeItem('cv_equipe');
+  } catch (e) { /* stockage indisponible : pas de marquage */ }
+  var team = false;
+  try { team = localStorage.getItem('cv_equipe') === '1'; } catch (e) { team = false; }
   var refHost = '';
   try { refHost = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) { refHost = ''; }
   var internal = refHost !== '' && (refHost === own || refHost.slice(-own.length - 1) === '.' + own);
 
   function classify() {
+    if (team) return 'équipe';
     if (params.get('utm_source')) return 'campagne';
     if (!refHost) return 'direct';
     if (internal) return 'interne';

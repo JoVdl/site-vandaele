@@ -2322,13 +2322,15 @@ document.querySelectorAll('#stats-section [data-days]').forEach(btn => {
   });
 });
 
+var statsRows = [];
 async function loadStats() {
   const body = document.getElementById('stats-body');
   body.innerHTML = '<div class="state-msg">Chargement…</div>';
   const since = new Date(Date.now() - statsDays * 86400000);
   try {
     const snap = await db.collection('visites').where('ts', '>=', since).orderBy('ts').limit(10000).get();
-    body.innerHTML = renderStats(snap.docs.map(d => d.data()), statsDays);
+    statsRows = snap.docs.map(d => d.data());
+    body.innerHTML = renderStats(statsRows, statsDays);
   } catch (err) {
     console.error('[Stats] load error:', err);
     body.innerHTML = `<div class="state-msg" style="color:var(--red)">Erreur : ${esc(err.code || err.message)}<br><small>Vérifie les règles Firestore (collection visites).</small></div>`;
@@ -2361,8 +2363,11 @@ function niceScale(max) {
   for (let t = 0; t <= top + 1e-9; t += step) ticks.push(Math.round(t));
   return { top, ticks };
 }
-function renderStats(rows, days) {
-  if (!rows.length) return '<div class="state-msg">Aucune visite enregistrée sur cette période.</div>';
+function renderStats(allRows, days) {
+  // Les visites de l'équipe (source « équipe ») sont séparées des visites externes
+  const team = allRows.filter(r => r.source === 'équipe');
+  const rows = allRows.filter(r => r.source !== 'équipe');
+  if (!rows.length) return '<div class="state-msg">Aucune visite externe enregistrée sur cette période.' + (team.length ? ` (${team.length} visite(s) de l'équipe exclue(s))` : '') + '</div>';
   const visits = rows.length;
   const sessions = new Set(rows.map(r => r.sid)).size;
   const avgSeconds = Math.round(rows.reduce((a, r) => a + (r.duration || 0), 0) / visits);
@@ -2390,10 +2395,10 @@ function renderStats(rows, days) {
   const bars = series.map(x => {
     const pct = Math.round(x.v / top * 100);
     const val = showVals && x.v > 0 ? `<em class="st-val" style="bottom:${pct}%">${x.v}</em>` : '';
-    return `<div class="st-bar" title="${x.d.toLocaleDateString('fr-FR')} : ${x.v} vue(s), ${x.s} visiteur(s)"><span style="height:${pct}%"></span>${val}</div>`;
+    return `<div class="st-bar" data-day="${x.k}" onclick="showStatsDay('${x.k}')" title="${x.d.toLocaleDateString('fr-FR')} : ${x.v} vue(s), ${x.s} visiteur(s). Cliquer pour le détail."><span style="height:${pct}%"></span>${val}</div>`;
   }).join('');
   const yAxis = ticks.map(t => `<span style="bottom:${t / top * 100}%">${t}</span>`).join('');
-  const grid = ticks.map(t => `<i class="st-grid" style="bottom:${t / top * 100}%"></i>`).join('');
+  const grid = ticks.map(t => `<i class="st-gridline" style="bottom:${t / top * 100}%"></i>`).join('');
   const chart = `<div class="st-chartwrap"><div class="st-yaxis">${yAxis}</div><div class="st-plot">${grid}<div class="st-chart">${bars}</div></div></div>`;
   const first = series[0].d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
   const last = series[series.length - 1].d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
@@ -2418,17 +2423,6 @@ function renderStats(rows, days) {
     detailed.forEach(r => { const k = fn(r); if (!k) return; m[k] = (m[k] || 0) + 1; });
     return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n]);
   };
-  const countryOf = z => {
-    const known = { 'Europe/Paris': 'France', 'Europe/Brussels': 'Belgique', 'Europe/Zurich': 'Suisse', 'Europe/Luxembourg': 'Luxembourg',
-      'Europe/London': 'Royaume-Uni', 'Europe/Amsterdam': 'Pays-Bas', 'Europe/Madrid': 'Espagne', 'Europe/Rome': 'Italie',
-      'Europe/Berlin': 'Allemagne', 'Europe/Lisbon': 'Portugal', 'America/Montreal': 'Canada', 'America/Toronto': 'Canada', 'America/Quebec': 'Canada' };
-    if (known[z]) return known[z];
-    if (/^Europe\//.test(z)) return 'Autre pays d’Europe';
-    if (/^America\//.test(z)) return 'Amérique';
-    if (/^Africa\//.test(z)) return 'Afrique';
-    if (/^Asia\//.test(z)) return 'Asie';
-    return 'Autre';
-  };
   const zones = countDetailed('fuseau', r => r.fuseau ? countryOf(r.fuseau) : 'inconnu');
   const langs = countDetailed('lang', r => r.lang || 'inconnue');
   const browsers = countDetailed('navigateur', r => r.navigateur || 'inconnu');
@@ -2451,12 +2445,14 @@ function renderStats(rows, days) {
       <div class="st-kpi"><b>${sessions}</b><span>Visites</span></div>
       <div class="st-kpi"><b>${(visits / Math.max(sessions, 1)).toFixed(1).replace('.', ',')}</b><span>Pages par visite</span></div>
       <div class="st-kpi"><b>${fmtDur(avgSeconds)}</b><span>Temps moyen par page</span></div>
+      <div class="st-kpi"><b>${team.length}</b><span>Visites de l’équipe (exclues)</span></div>
     </div>
     <div class="st-card">
       <h3>Pages vues par jour</h3>
       ${chart}
       <div class="st-axis"><span>${first}</span><span>${last}</span></div>
     </div>
+    <div id="stats-day"></div>
     <div class="st-grid">
       ${section('Pages les plus vues', pages)}
       ${section("Comment les visiteurs arrivent", sources)}
@@ -2473,6 +2469,89 @@ function renderStats(rows, days) {
       ${scrolled.length ? section('Profondeur de lecture', scrollBands) : ''}
     </div>
     ${detailed.length ? '' : '<div class="state-msg">Les informations techniques (langue, navigateur, pays probable…) apparaîtront après la mise à jour du suivi.</div>'}`;
+}
+
+function countryOf(z) {
+  const known = { 'Europe/Paris': 'France', 'Europe/Brussels': 'Belgique', 'Europe/Zurich': 'Suisse', 'Europe/Luxembourg': 'Luxembourg',
+    'Europe/London': 'Royaume-Uni', 'Europe/Amsterdam': 'Pays-Bas', 'Europe/Madrid': 'Espagne', 'Europe/Rome': 'Italie',
+    'Europe/Berlin': 'Allemagne', 'Europe/Lisbon': 'Portugal', 'America/Montreal': 'Canada', 'America/Toronto': 'Canada', 'America/Quebec': 'Canada' };
+  if (known[z]) return known[z];
+  if (/^Europe\//.test(z)) return 'Autre pays d’Europe';
+  if (/^America\//.test(z)) return 'Amérique';
+  if (/^Africa\//.test(z)) return 'Afrique';
+  if (/^Asia\//.test(z)) return 'Asie';
+  return 'Autre';
+}
+
+// ── DÉTAIL D'UN JOUR : visites regroupées par visiteur (session) ──
+function showStatsDay(k) {
+  const box = document.getElementById('stats-day');
+  if (!box) return;
+  if (box.dataset.day === k) {
+    box.innerHTML = ''; box.dataset.day = '';
+    document.querySelectorAll('.st-bar.is-sel').forEach(b => b.classList.remove('is-sel'));
+    return;
+  }
+  box.dataset.day = k;
+  document.querySelectorAll('.st-bar').forEach(b => b.classList.toggle('is-sel', b.dataset.day === k));
+  const [y, m, dd] = k.split('-').map(Number);
+  const label = new Date(y, m - 1, dd).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const day = statsRows.filter(r => { const d = toDate(r.ts); return d && dayKey(d) === k; })
+    .sort((a, b) => toDate(a.ts) - toDate(b.ts));
+  if (!day.length) {
+    box.innerHTML = `<div class="st-card"><h3>${esc(label)}</h3><div class="state-msg">Aucune visite ce jour-là.</div></div>`;
+    return;
+  }
+  const sessions = {};
+  day.forEach(r => {
+    const key = r.sid || '?';
+    sessions[key] = sessions[key] || { rows: [], start: toDate(r.ts) };
+    sessions[key].rows.push(r);
+  });
+  const list = Object.values(sessions).sort((a, b) => a.start - b.start);
+  const teamVisits = list.filter(x => x.rows[0].source === 'équipe').length;
+  const extVisits = list.length - teamVisits;
+  const pagesTotal = day.length;
+  const hm = d => d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const fmtDur = s => s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`;
+  const rowsHtml = list.map(ses => {
+    const first = ses.rows[0];
+    const isTeam = first.source === 'équipe';
+    const pagesSeq = ses.rows.map(r => `${esc(pageName(r.path))}${typeof r.defilement === 'number' ? ` <small>(${r.defilement} %)</small>` : ''}`).join(' → ');
+    const total = ses.rows.reduce((a, r) => a + (r.duration || 0), 0);
+    const origin = isTeam ? '<span class="sd-tag sd-team">Équipe</span>' : esc(first.source || 'inconnue');
+    const ref = first.referrer ? `<br><small>${esc(first.referrer)}</small>` : '';
+    const tech = [first.device, first.navigateur, first.systeme].filter(Boolean).map(esc).join(' · ') || '–';
+    const pays = first.fuseau ? esc(countryOf(first.fuseau)) : '–';
+    const fuseau = first.fuseau ? `<br><small>${esc(first.fuseau)}</small>` : '';
+    const langue = first.lang ? `<br><small>langue ${esc(first.lang)}</small>` : '';
+    const ecran = first.ecran ? esc(first.ecran) : '–';
+    return `<tr>
+      <td>${hm(ses.start)}</td>
+      <td>${pagesSeq}<br><small>${ses.rows.length} page(s)${first.entry ? '' : ''}</small></td>
+      <td>${origin}${ref}</td>
+      <td>${tech}</td>
+      <td>${pays}${fuseau}${langue}</td>
+      <td>${ecran}</td>
+      <td>${fmtDur(total)}</td>
+    </tr>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="st-card">
+      <h3>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</h3>
+      <div class="sd-kpis">
+        <span><b>${extVisits}</b> visite(s) externe(s)</span>
+        <span><b>${teamVisits}</b> visite(s) de l’équipe</span>
+        <span><b>${pagesTotal}</b> page(s) vue(s)</span>
+      </div>
+      <div class="sd-wrap">
+        <table class="sd-table">
+          <tr><th>Heure</th><th>Pages visitées</th><th>Provenance</th><th>Appareil · navigateur · système</th><th>Pays probable</th><th>Écran</th><th>Durée</th></tr>
+          ${rowsHtml}
+        </table>
+      </div>
+      <p style="font-size:.72rem;color:var(--gray-500);margin:.6rem 0 0;">Une ligne = une visite (un visiteur sur une période continue). La ville n'est pas enregistrée : seul le fuseau horaire permet d'estimer le pays.</p>
+    </div>`;
 }
 
 // ── UTILS ────────────────────────────────────────────────────

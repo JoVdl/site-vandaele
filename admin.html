@@ -398,7 +398,7 @@
     .st-yaxis { position: relative; width: 34px; height: 170px; flex-shrink: 0; font-size: .7rem; color: var(--gray-500); }
     .st-yaxis span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
     .st-plot { position: relative; flex: 1; min-width: 0; height: 170px; }
-    .st-grid { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--gray-200); }
+    .st-gridline { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--gray-200); }
     .st-plot .st-chart { position: absolute; inset: 0; }
     .st-bar { position: relative; }
     .st-val { position: absolute; left: 50%; transform: translate(-50%, -100%); margin-bottom: 2px; font-size: .62rem; font-style: normal; font-weight: 700; color: var(--gray-700); white-space: nowrap; pointer-events: none; }
@@ -406,6 +406,19 @@
     .st-bar span { display: block; width: 100%; background: var(--green-500); border-radius: 3px 3px 0 0; min-height: 2px; }
     .st-bar:hover span { background: var(--green-600); }
     .st-axis { display: flex; justify-content: space-between; font-size: .68rem; color: var(--gray-500); margin-top: .35rem; }
+    .st-bar { cursor: pointer; }
+    .st-bar.is-sel span { background: var(--green-600); box-shadow: 0 0 0 2px var(--green-400); }
+    #stats-day { margin-top: 1rem; }
+    .sd-kpis { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .75rem; }
+    .sd-kpis span { background: var(--gray-100); border-radius: 8px; padding: .35rem .6rem; font-size: .78rem; color: var(--gray-700); }
+    .sd-kpis b { color: var(--gray-900); }
+    .sd-wrap { overflow-x: auto; }
+    .sd-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+    .sd-table th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-500); padding: .45rem .5rem; border-bottom: 1px solid var(--gray-200); white-space: nowrap; }
+    .sd-table td { padding: .5rem; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .sd-table td small { color: var(--gray-500); }
+    .sd-tag { display: inline-block; font-size: .66rem; font-weight: 700; padding: .12rem .45rem; border-radius: 99px; background: var(--gray-100); color: var(--gray-600); }
+    .sd-team { background: #fff4d6; color: #8a5a00; }
     .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
     .st-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
     .st-table td { padding: .4rem .25rem; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
