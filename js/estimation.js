@@ -1989,8 +1989,9 @@ if (mapEl && typeof L !== 'undefined') {
     const total = state.ponds.reduce((t, p) => t + p.surfM2, 0);
     list.innerHTML = state.ponds.map((p, i) => `
       <div class="pond-row"><span>Étang ${i + 1} · ${p.surfM2.toLocaleString('fr-FR')} m²</span>
-      <button type="button" data-i="${i}" aria-label="Supprimer l'étang ${i + 1}">✕</button></div>`).join('')
-      + `<div class="pond-total">Total : ${(total / 10000).toFixed(2).replace('.', ',')} ha · ${n} étang${n > 1 ? 's' : ''}</div>`;
+      <button type="button" data-i="${i}" aria-label="Supprimer l'étang ${i + 1}" title="Retirer l'étang ${i + 1}">✕</button></div>`).join('');
+    const tot = document.getElementById('ponds-total');
+    if (tot) tot.textContent = n > 1 ? `Total : ${(total / 10000).toFixed(2).replace('.', ',')} ha · ${n} étangs` : '';
     document.getElementById('ponds-ask').hidden = !state.pondsAsking;
     document.getElementById('btn-ponds-add').hidden = state.pondsAsking;
   }
@@ -3115,6 +3116,14 @@ const ENV_LAYERS = [
     name: 'Zone humide recensée',
     short: 'Zone humide',
     impact: `Zone humide effective inscrite à l'inventaire national. Les travaux en zone humide relèvent de la loi sur l'eau : selon leur nature et leur surface, une déclaration ou une autorisation auprès de la DDT(M) peut être nécessaire.` },
+  { key: 'rzh', custom: 'rzh', type: 'zh', icon: '💧', noRetry: true,
+    name: 'Zone humide inventoriée',
+    short: 'Zones humides (SIG Réseau Zones Humides)',
+    impact: `Zone humide effective recensée par un inventaire local (SAGE, agence de l'eau, conservatoire…). Les travaux en zone humide relèvent de la loi sur l'eau : selon leur nature et leur surface, une déclaration ou une autorisation auprès de la DDT(M) peut être nécessaire.` },
+  { key: 'eau', custom: 'coursdeau', type: 'eau', icon: '🌊',
+    name: 'Cours d\'eau en contact avec le plan d\'eau',
+    short: 'Cours d\'eau',
+    impact: '' },
   { key: 'sic', layer: 'patrinat_sic:sic', apicarto: 'natura-habitat', type: 'eco', icon: '🐸',
     name: 'Natura 2000 – Habitats (<abbr title="Zone Spéciale de Conservation">ZSC</abbr>/<abbr title="Site d\'Importance Communautaire">SIC</abbr>)',
     short: 'Natura 2000 (habitats)',
@@ -3139,6 +3148,14 @@ const ENV_LAYERS = [
     name: 'Réserve naturelle régionale',
     short: 'Réserve naturelle régionale',
     impact: `Travaux soumis à autorisation de la Région ou du gestionnaire de la réserve.` },
+  { key: 'cen', layer: 'patrinat_cen:cen', type: 'info', icon: '🤝',
+    name: 'Site d\'un Conservatoire d\'espaces naturels',
+    short: 'Conservatoire d\'espaces naturels',
+    impact: `Site acquis ou géré par un Conservatoire : les travaux se font en lien avec son gestionnaire.` },
+  { key: 'pnr', layer: 'patrinat_pnr:pnr', type: 'info', icon: '🏞️',
+    name: 'Parc naturel régional',
+    short: 'Parc naturel régional',
+    impact: `Pas d'autorisation spécifique en soi, mais le parc peut conseiller sur le projet et ses services sont souvent consultés.` },
   { key: 'znieff1', layer: 'patrinat_znieff1:znieff1', apicarto: 'znieff1', type: 'eco', icon: '🌿',
     name: `${ENV_ABBR.ZNIEFF} de type I`,
     short: 'ZNIEFF type I',
@@ -3161,7 +3178,7 @@ function envShape(lat, lng, geometry) {
 }
 
 // Filtre spatial en coordonnées GPS (ordre latitude longitude, reprojeté par le serveur)
-function envFilter(shape) {
+function envFilter(shape, geomField = 'geom') {
   const srs = 'srsName="urn:ogc:def:crs:EPSG::4326"';
   const gml = shape.polygon
     ? `<gml:Polygon gml:id="g" ${srs}><gml:exterior><gml:LinearRing><gml:posList>${shape.polygon.map(([x, y]) => `${y.toFixed(6)} ${x.toFixed(6)}`).join(' ')}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon>`
@@ -3169,7 +3186,7 @@ function envFilter(shape) {
   // « À moins de X m » plutôt que « touche » : une zone qui borde l'étang compte aussi, et un contour
   // posé pile sur une limite n'est pas manqué à cause des arrondis
   const dist = shape.polygon ? 10 : 30;
-  return `<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:DWithin><fes:ValueReference>geom</fes:ValueReference>${gml}<fes:Distance uom="m">${dist}</fes:Distance></fes:DWithin></fes:Filter>`;
+  return `<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:DWithin><fes:ValueReference>${geomField}</fes:ValueReference>${gml}<fes:Distance uom="m">${dist}</fes:Distance></fes:DWithin></fes:Filter>`;
 }
 
 async function envFetchJson(url, ms) {
@@ -3182,7 +3199,36 @@ async function envFetchJson(url, ms) {
   } finally { clearTimeout(tid); }
 }
 
+// Relais PHP du site vers le SIG Réseau Zones Humides (son serveur refuse les appels directs du navigateur)
+function rzhRelayUrl() {
+  return /(^|\.)curagevandaele\.fr$/.test(location.hostname)
+    ? '/api/zones-humides.php'
+    : 'https://www.curagevandaele.fr/api/zones-humides.php';
+}
+
+async function envQueryRzh(shape) {
+  const q = shape.polygon
+    ? 'poly=' + shape.polygon.slice(0, -1).map(([x, y]) => x.toFixed(6) + ',' + y.toFixed(6)).join(';')
+    : 'pt=' + shape.point[0].toFixed(6) + ',' + shape.point[1].toFixed(6);
+  const data = await envFetchJson(rzhRelayUrl() + '?' + q, 25000);
+  if (!data.ok || !Array.isArray(data.found)) throw new Error(data.error || 'relais indisponible');
+  return data.found.map(z => ({ properties: { nom_site: [z.nom, z.source && `inventaire ${z.source}`].filter(Boolean).join(' · ') } }));
+}
+
+// Cours d'eau (BD TOPO) touchant le plan d'eau : un étang relié à un cours d'eau relève de la police de l'eau
+async function envQueryCoursDeau(shape) {
+  const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
+    + '&typeNames=BDTOPO_V3:troncon_hydrographique&outputFormat=application/json&count=40'
+    + '&propertyName=cpx_toponyme_de_cours_d_eau,inventaire_police_de_l_eau,nature,fosse,persistance'
+    + '&filter=' + encodeURIComponent(envFilter(shape, 'geometrie'));
+  const data = await envFetchJson(url, 12000);
+  if (!Array.isArray(data.features)) throw new Error('réponse inattendue');
+  return data.features.filter(f => f.properties && !f.properties.fosse && /cours|écoulement|ecoulement|canal|rivi/i.test(f.properties.nature || ''));
+}
+
 async function envQueryLayer(def, shape) {
+  if (def.custom === 'rzh') return envQueryRzh(shape);
+  if (def.custom === 'coursdeau') return envQueryCoursDeau(shape);
   const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
     + '&typeNames=' + encodeURIComponent(def.layer)
     + '&outputFormat=application/json&count=5&propertyName=' + (def.type === 'zh' ? 'type_zone' : 'nom_site')
@@ -3204,17 +3250,32 @@ async function envQueryLayer(def, shape) {
 async function envQuery(lat, lng, geometry) {
   const shape = envShape(lat, lng, geometry);
   const run = def => envQueryLayer(def, shape)
-    .catch(() => new Promise(r => setTimeout(r, 1200)).then(() => envQueryLayer(def, shape)));
+    .catch(err => def.noRetry ? Promise.reject(err) : new Promise(r => setTimeout(r, 1200)).then(() => envQueryLayer(def, shape)));
   const results = await Promise.allSettled(ENV_LAYERS.map(run));
   const found = [], failed = [];
   results.forEach((r, i) => {
     const def = ENV_LAYERS[i];
     if (r.status === 'rejected') { failed.push(def); return; }
     if (!r.value.length) return;
+    if (def.custom === 'coursdeau') { found.push(envCoursDeau(def, r.value)); return; }
     const names = [...new Set(r.value.map(f => f.properties?.nom_site || f.properties?.sitename || f.properties?.nom).filter(Boolean))];
     found.push({ ...def, siteName: names.join(', ') });
   });
   return { found, failed };
+}
+
+function envCoursDeau(def, feats) {
+  const p = feats.map(f => f.properties);
+  const inscrits = p.filter(x => x.inventaire_police_de_l_eau === 'Inscrit');
+  const noms = [...new Set((inscrits.length ? inscrits : p).map(x => x.cpx_toponyme_de_cours_d_eau).filter(Boolean))];
+  if (inscrits.length) return { ...def, siteName: noms.join(', '),
+    name: 'Cours d\'eau (police de l\'eau) en contact avec le plan d\'eau',
+    impact: `Le plan d'eau semble relié à un cours d'eau classé au titre de la police de l'eau. Vidange, curage et travaux sur l'ouvrage relèvent alors de la loi sur l'eau (déclaration ou autorisation selon les cas), avec des périodes de travaux parfois restreintes. À confirmer avec la DDT(M).` };
+  if (noms.length) return { ...def, siteName: noms.join(', '),
+    impact: `Le classement de ce tronçon au titre de la police de l'eau n'est pas renseigné : à vérifier avec la DDT(M). S'il s'agit d'un cours d'eau classé, vidange et curage du plan d'eau relèvent de la loi sur l'eau.` };
+  return { ...def, siteName: '',
+    name: 'Écoulement en contact avec le plan d\'eau',
+    impact: `Un écoulement sans nom (ru, fossé naturel…) touche le plan d'eau. Son statut (cours d'eau ou non) est à vérifier sur place.` };
 }
 
 const ENV_ZH_NOTE = `<div class="zone-indispo" style="margin-top:.6rem">💧 <strong>Zones humides :</strong> l'inventaire national n'est pas exhaustif. Un étang, une mare ou leurs abords peuvent être en zone humide sans y figurer : un contrôle sur le terrain reste indispensable avant tout travaux.</div>`;
@@ -3242,13 +3303,14 @@ async function checkEpandageZones(type, lat, lng) {
     zoneEl.innerHTML = '<div class="zone-indispo">⚠️ Vérification impossible pour le moment (service IGN indisponible). Nous la ferons lors de la visite technique.</div>';
     return;
   }
-  zoneEl.innerHTML = found.length
+  const regl = found.filter(z => z.type !== 'info');
+  zoneEl.innerHTML = regl.length
     ? `<div class="zone-alert">
-        <div class="zone-alert-title">⚠️ Zone(s) réglementaire(s) sur la parcelle de stockage</div>${envItems(found)}
+        <div class="zone-alert-title">⚠️ Zone(s) réglementaire(s) sur la parcelle de stockage</div>${envItems(regl)}
       </div>`
     : '<div class="zone-ok">✅ Aucune zone protégée ni zone humide recensée sur cette parcelle.</div>';
   zoneEl.insertAdjacentHTML('beforeend', envMissing(failed));
-  if (found.length) ensureAccompagnementCheckbox();
+  if (regl.length) ensureAccompagnementCheckbox();
 }
 
 let envCheckSeq = 0;
@@ -3272,31 +3334,37 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
     return;
   }
 
-  const zhFound  = found.filter(z => z.type === 'zh');
-  const ecoFound = found.filter(z => z.type === 'eco');
+  const zhFound   = found.filter(z => z.type === 'zh' || z.type === 'eau');
+  const ecoFound  = found.filter(z => z.type === 'eco');
+  const infoFound = found.filter(z => z.type === 'info');
+  const zhOnly    = found.some(z => z.type === 'zh');
 
-  if (!found.length) {
+  if (!zhFound.length && !ecoFound.length) {
+    const info = infoFound.length ? `<div class="zone-ok" style="margin-top:.6rem">ℹ️ <strong>À savoir</strong>${envItems(infoFound)}</div>` : '';
     zoneEl.innerHTML = `
       <div class="zone-ok">
         ${failed.length ? '⚠️ <strong>Rien de détecté sur les contrôles qui ont pu être faits</strong>' : '✅ <strong>Aucune zone protégée ni zone humide recensée</strong>'}
-        (Natura 2000, ${ENV_ABBR.ZNIEFF}, zones humides, réserves, biotopes) à cet endroit.<br>
+        (Natura 2000, ${ENV_ABBR.ZNIEFF}, zones humides, cours d'eau, réserves, biotopes) à cet endroit.<br>
         <span>Ces données sont indicatives — vérification définitive lors de la visite technique.</span>
-      </div>` + ENV_ZH_NOTE + envMissing(failed);
+      </div>` + info + ENV_ZH_NOTE + envMissing(failed);
     return;
   }
 
   const zhHtml = zhFound.length ? `
     <div class="zone-alert zone-alert-zh">
-      <div class="zone-alert-title">💧 Zone humide recensée — loi sur l'eau applicable</div>${envItems(zhFound)}
+      <div class="zone-alert-title">💧 ${zhOnly ? 'Zone humide recensée — loi sur l\'eau applicable' : 'Cours d\'eau — loi sur l\'eau applicable'}</div>${envItems(zhFound)}
     </div>` : '';
   const ecoHtml = ecoFound.length ? `
     <div class="zone-alert${zhFound.length ? ' zone-alert-mt' : ''}">
       <div class="zone-alert-title">⚠️ Zone(s) écologique(s) protégée(s) — réglementation spécifique</div>${envItems(ecoFound)}
     </div>` : '';
 
-  zoneEl.innerHTML = zhHtml + ecoHtml + `
+  const infoHtml = infoFound.length ? `
+    <div class="zone-ok zone-alert-mt">ℹ️ <strong>À savoir</strong>${envItems(infoFound)}</div>` : '';
+
+  zoneEl.innerHTML = zhHtml + ecoHtml + infoHtml + `
     <div class="zone-alert-footer-global">
-      Données officielles (INPN, inventaire national des zones humides) diffusées par l'IGN, à titre indicatif. La vérification définitive est faite lors de la visite technique.
+      Données officielles à titre indicatif : INPN et BD TOPO (IGN), inventaires de zones humides (Réseau partenarial des données sur les zones humides). La vérification définitive est faite lors de la visite technique.
     </div>
     <div class="zone-glossaire">
       <strong>Sigles</strong> :
@@ -3307,7 +3375,7 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
       ${ENV_ABBR.ZNIEFF} ·
       <abbr title="Direction Départementale des Territoires (et de la Mer)">DDT(M)</abbr>
     </div>`
-    + (zhFound.length ? '' : ENV_ZH_NOTE) + envMissing(failed);
+    + (zhOnly ? '' : ENV_ZH_NOTE) + envMissing(failed);
   ensureAccompagnementCheckbox();
   // Pas de défilement automatique : le résultat arrive pendant qu'on mesure ou sélectionne un autre étang
 }

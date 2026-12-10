@@ -1018,19 +1018,23 @@
     .leaflet-tooltip.pond-label::before { display: none; }
     .leaflet-tooltip.pond-label { text-align: center; line-height: 1.15; padding: 2px 6px; }
     .leaflet-tooltip.pond-label .pond-area { display: block; font-weight: 600; font-size: .66rem; color: #BE185D; }
-    #ponds-list { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
+    /* Étangs retenus : pastilles côte à côte (retour à la ligne si besoin) */
+    #ponds-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .45rem; }
     .pond-row {
-      display: flex; align-items: center; justify-content: space-between; gap: .5rem;
-      padding: .45rem .7rem; border: 2px solid #3A5B4D; background: #e8f5ee; border-radius: 8px;
-      font-size: .85rem; font-weight: 600; color: #2F4A3F;
+      display: inline-flex; align-items: center; gap: .15rem;
+      padding: .2rem .2rem .2rem .6rem; border: 1.5px solid #DB2777; background: #FDF2F8; border-radius: 999px;
+      font-size: .8rem; font-weight: 600; color: #9D174D; white-space: nowrap;
     }
-    .pond-row button { background: none; border: none; color: #2F4A3F; cursor: pointer; font-size: 1rem; padding: 0 .25rem; }
-    .pond-total { font-size: .85rem; font-weight: 700; color: #2F4A3F; padding: .2rem .1rem; }
+    .pond-row button { background: none; border: none; color: #9D174D; cursor: pointer; font-size: .85rem; line-height: 1; padding: .15rem .35rem; border-radius: 50%; }
+    .pond-row button:hover { background: #FBCFE8; }
+    .ponds-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+    .pond-total { font-size: .82rem; font-weight: 700; color: #2F4A3F; }
     .ponds-ask { border: 2px solid var(--gray-200); border-radius: 10px; padding: .75rem; margin-bottom: .6rem; background: #fff; }
     .ponds-ask-q { font-weight: 700; color: var(--gray-800); margin-bottom: .6rem; }
     .ponds-ask-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
     .ponds-ask-btns .btn { flex: 1 1 auto; white-space: normal; text-align: center; justify-content: center; line-height: 1.3; }
-    #ponds-box .ponds-add { width: 100%; justify-content: center; }
+    #ponds-box .ponds-add { background: none; border: 1.5px dashed #3A5B4D; color: #2F4A3F; border-radius: 999px; padding: .25rem .75rem; font-size: .8rem; font-weight: 700; cursor: pointer; }
+    #ponds-box .ponds-add:hover { background: #e8f5ee; }
     /* ── TÉLÉPHONE : toute la largeur de l'écran ── */
     /* Message de la carte posé au-dessus de la carte (il ne cache plus le zoom ni le choix du fond) */
     .map-container { display: flex; flex-direction: column; }
@@ -1406,6 +1410,10 @@
               </div>
               <div id="ponds-box" class="map-tool" hidden>
                 <div id="ponds-list"></div>
+                <div class="ponds-foot">
+                  <div id="ponds-total" class="pond-total"></div>
+                  <button type="button" class="ponds-add" id="btn-ponds-add" hidden>➕ Ajouter un étang</button>
+                </div>
                 <div id="ponds-ask" hidden>
                   <div class="ponds-ask-q">Y a-t-il un autre étang à mesurer ?</div>
                   <div class="ponds-ask-btns">
@@ -1413,7 +1421,6 @@
                     <button type="button" class="btn btn-primary" id="btn-ponds-yes">Oui, un autre étang</button>
                   </div>
                 </div>
-                <button type="button" class="btn btn-outline ponds-add" id="btn-ponds-add" hidden>➕ Ajouter un étang</button>
               </div>
               <div id="zone-info" class="map-tool" style="display:none; margin-bottom:.5rem;"></div>
               <p class="map-instruction"><strong>Sélectionnez votre plan d'eau</strong> : les plans d'eau connus s'affichent en bleu, cliquez dessus pour les ajouter (et à nouveau pour les retirer). S'il n'apparaît pas, masquez les plans d'eau avec 💧 pour le tracer à la main : posez les points le long du bord, puis « Terminer le tracé ». La surface se calcule toute seule.</p>
@@ -2134,7 +2141,7 @@
   </div>
 </div>
 <script src="js/main.js"></script>
-<script src="js/estimation.js?v=87"></script>
+<script src="js/estimation.js?v=89"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>
