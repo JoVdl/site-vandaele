@@ -307,7 +307,7 @@
     .fnav-archived { margin-top: .35rem; border-top: 1px solid var(--gray-200); color: var(--gray-500) !important; }
     .fnav-archived.active { background: #f5f3ff !important; color: #7c3aed !important; }
 
-    #btn-real-section, #btn-emails-section, #btn-stats-section, #btn-simu-section {
+    #btn-real-section, #btn-emails-section, #btn-stats-section, #btn-simu-section, #btn-sg-section {
       display: flex; align-items: center; gap: .55rem;
       margin-top: .6rem; padding: .65rem .9rem;
       width: 100%; border: 1.5px solid var(--green-200);
@@ -317,11 +317,11 @@
       transition: background .15s, border-color .15s, box-shadow .15s;
       border-top: 2px solid var(--green-200);
     }
-    #btn-real-section:hover, #btn-emails-section:hover, #btn-stats-section:hover, #btn-simu-section:hover {
+    #btn-real-section:hover, #btn-emails-section:hover, #btn-stats-section:hover, #btn-simu-section:hover, #btn-sg-section:hover {
       background: var(--green-100); border-color: var(--green-400);
       box-shadow: 0 1px 4px rgba(141,187,165,.18);
     }
-    #btn-real-section.active, #btn-emails-section.active, #btn-stats-section.active, #btn-simu-section.active {
+    #btn-real-section.active, #btn-emails-section.active, #btn-stats-section.active, #btn-simu-section.active, #btn-sg-section.active {
       background: var(--green-600); color: #fff;
       border-color: var(--green-600);
       box-shadow: 0 2px 8px rgba(141,187,165,.3);
@@ -911,7 +911,7 @@
       .filter-nav-label { display: none; }
       .filter-nav .fnav-btn { font-size: .72rem; padding: .28rem .55rem; white-space: nowrap; flex-shrink: 0; }
       .fnav-archived { margin-top: 0; border-top: none; }
-      #btn-real-section, #btn-emails-section, #btn-stats-section, #btn-simu-section { margin: 0; padding: .28rem .7rem; font-size: .72rem; white-space: nowrap; flex-shrink: 0; width: auto; }
+      #btn-real-section, #btn-emails-section, #btn-stats-section, #btn-simu-section, #btn-sg-section { margin: 0; padding: .28rem .7rem; font-size: .72rem; white-space: nowrap; flex-shrink: 0; width: auto; }
 
 
       /* Grille tarifaire : 1 colonne sur mobile */
@@ -1150,6 +1150,30 @@
 .eg-line + .eg-line { border-top: 1px dashed var(--gray-200); }
 .eg-line b { font-weight: 600; color: var(--gray-800); white-space: nowrap; }
 .sm-time-parts { font-size: .74rem; color: var(--gray-500); margin-top: .15rem; font-weight: 500; }
+/* ── Signalements ── */
+#sg-section { display: none; flex: 1; min-width: 0; overflow-y: auto; background: var(--gray-100); padding: 1.25rem 1.5rem; }
+#sg-section.active { display: block; }
+#sg-section .em-chip b { margin-left: .25rem; font-weight: 800; }
+.sg-help { font-size: .82rem; color: var(--gray-600); margin: .2rem 0 1rem; }
+.sg-badge { margin-left: auto; background: #dc2626; color: #fff; font-size: .7rem; font-weight: 800; border-radius: 999px; padding: .05rem .45rem; min-width: 1.2rem; text-align: center; }
+.sg-badge[hidden] { display: none; }
+.sg-card { background: #fff; border: 1px solid var(--gray-200); border-left: 4px solid #dc2626; border-radius: 10px; padding: .75rem .9rem; margin-bottom: .6rem; box-shadow: var(--shadow); }
+.sg-card.sg-done { border-left-color: var(--gray-300); opacity: .75; }
+.sg-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .45rem; }
+.sg-type { font-size: .74rem; font-weight: 800; border-radius: 999px; padding: .12rem .55rem; background: #fee2e2; color: #991b1b; }
+.sg-t-carte { background: #dbeafe; color: #1e40af; }
+.sg-t-affichage { background: #f3e8ff; color: #6b21a8; }
+.sg-t-blocage { background: #ffedd5; color: #9a3412; }
+.sg-t-autre { background: var(--gray-100); color: var(--gray-700); }
+.sg-zone { font-size: .78rem; color: var(--gray-700); font-weight: 600; }
+.sg-date { margin-left: auto; font-size: .74rem; color: var(--gray-500); }
+.sg-desc { font-size: .88rem; color: var(--gray-900); line-height: 1.5; white-space: pre-wrap; margin: 0 0 .5rem; }
+.sg-meta { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .76rem; color: var(--gray-600); }
+.sg-meta a { color: var(--green-500); }
+.sg-page { word-break: break-all; color: var(--gray-400); }
+.sg-actions { display: flex; gap: .4rem; margin-top: .6rem; }
+.sg-del { color: #b91c1c; }
+@media (max-width: 800px) { #sg-section { padding: .75rem; } }
 </style>
 </head>
 <body style="visibility:hidden">
@@ -1251,6 +1275,11 @@
           <span style="font-size:1rem">🧮</span>
           Simulateur
         </button>
+        <button id="btn-sg-section">
+          <span style="font-size:1rem">🚩</span>
+          Signalements
+          <span class="sg-badge" id="sg-badge" hidden>0</span>
+        </button>
       </nav>
       <div class="sidebar-sep"></div>
     </aside>
@@ -1321,6 +1350,20 @@
         </div>
       </div>
       <div id="stats-body"><div class="state-msg">Chargement…</div></div>
+    </div>
+
+    <!-- SIGNALEMENTS (problèmes signalés depuis l'outil d'estimation) -->
+    <div id="sg-section">
+      <div class="stats-head">
+        <h2>🚩 Signalements</h2>
+        <div class="stats-periods">
+          <button class="em-chip active" data-sg-filter="nouveau" type="button">Nouveaux <b>0</b></button>
+          <button class="em-chip" data-sg-filter="traite" type="button">Traités <b>0</b></button>
+          <button class="em-chip" data-sg-filter="all" type="button">Tous <b>0</b></button>
+        </div>
+      </div>
+      <p class="sg-help">Problèmes signalés par les visiteurs avec le bouton « Signaler un problème » de l'outil d'estimation.</p>
+      <div id="sg-body"><div class="state-msg">Chargement…</div></div>
     </div>
 
     <!-- SIMULATEUR D'ESTIMATION -->
@@ -1480,5 +1523,6 @@
 <script src="js/env-zones.js?v=1"></script>
 <script src="js/admin.js?v=9"></script>
 <script src="js/simulateur.js?v=6"></script>
+<script src="js/signalements.js?v=1"></script>
 </body>
 </html>
