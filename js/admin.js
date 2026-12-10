@@ -1027,7 +1027,7 @@ function renderCard(d) {
 
   const tags = isContact
     ? `<span class="ctag ctag-contact">💬 Contact</span>`
-    : (d.travaux || []).map(t => `<span class="ctag">${travailShort(t)}</span>`).join('');
+    : travauxAffiches(d).map(t => `<span class="ctag">${travailShort(t)}</span>`).join('');
 
   const preview = isContact && d.message
     ? `<div class="card-preview">${esc(d.message)}</div>`
@@ -1112,7 +1112,7 @@ function renderDetailPane(d) {
       </div>`;
 
   } else {
-    const travaux = d.travaux || [];
+    const travaux = travauxAffiches(d);
     const details = d.details || {};
 
     const profilMap = { particulier:'Particulier', association:'Association', collectivite:'Collectivité', agriculteur:'Agriculteur', autre:'Autre' };
@@ -1291,7 +1291,7 @@ function renderDetailPane(d) {
 
       <div class="dsec">
         <h3>📊 Estimation indicative</h3>
-        ${estimationGroupsHtml(d.estimation_lines || [])}
+        ${estimationGroupsHtml(d.estimation_lines || [], d)}
         <div class="est-total">
           <div class="est-total-label">Total indicatif</div>
           <div class="est-total-val">${esc(d.estimation_text || '–')}</div>
@@ -1671,7 +1671,7 @@ const ESTIM_GROUP_META = {
   roseaux:    { label: '🌾 Broyage / fauche des roseaux', color: '#4E7D68' },
   diagnostic: { label: '🔍 Diagnostic', color: '#6b7280' },
 };
-function estimationGroupsHtml(lines) {
+function estimationGroupsHtml(lines, d = null) {
   if (!lines.length) return '';
   if (!lines.some(l => l.group)) {
     return `<table style="width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:.75rem;">
@@ -1691,7 +1691,8 @@ function estimationGroupsHtml(lines) {
   };
   const fmtEur = x => Math.round(x).toLocaleString('fr-FR') + ' €';
   return order.map(g => {
-    const meta = ESTIM_GROUP_META[g] || { label: 'Travaux', color: '#6b7280' };
+    let meta = ESTIM_GROUP_META[g] || { label: 'Travaux', color: '#6b7280' };
+    if (g === 'curage' && curageIndecis(d)) meta = { ...meta, label: '🏗️ Curage mécanique ou par aspiration' };
     const gl = lines.filter(l => l.group === g);
     const sub = gl.reduce((acc, l) => { const [a, b] = rangeOf(l.val); acc.min += a; acc.max += b; return acc; }, { min: 0, max: 0 });
     const rows = gl.map(l => `
@@ -1740,7 +1741,9 @@ function workBlocksHtml(d, details, zonesObj) {
   };
   const linesFor = key => lines.filter(l => l.group === groupOf[key]);
   const linesHtml = () => '';
-  const blocks = order.filter(([k]) => (d.travaux || []).includes(k)).map(([k, title, color]) => {
+  const indecis = curageIndecis(d);
+  const blocks = order.filter(([k]) => (d.travaux || []).includes(k) && !(indecis && k === 'hydrocurage')).map(([k, title, color]) => {
+    if (indecis && k === 'curage') title = '🏗️ Curage mécanique ou par aspiration';
     let body = '';
     if (k === 'faucardage') {
       const f = details.faucardage || {};
@@ -2663,11 +2666,20 @@ function statutLabel(s) {
   return { nouveau:'Non lu', a_traiter:'À traiter', contacte:'Contacté', devis_envoye:'Devis envoyé', chantier_gagne:'Gagné', sans_suite:'Sans suite', lu:'Lu, sans réponse' }[s] || s;
 }
 
+// Le client a laissé les deux méthodes de curage : la méthode n'est pas choisie
+function curageIndecis(d) { const t = d?.travaux || []; return t.includes('curage') && t.includes('hydrocurage'); }
+// Travaux à afficher : les deux curages fusionnés en « mécanique ou par aspiration » si non choisi
+function travauxAffiches(d) {
+  const t = d?.travaux || [];
+  return curageIndecis(d) ? t.filter(x => x !== 'hydrocurage').map(x => x === 'curage' ? 'curage-indecis' : x) : t;
+}
 function travailLabel(t) {
+  if (t === 'curage-indecis') return '🏗️ Curage mécanique ou par aspiration';
   return { 'creation-mare':'🌱 Création de mare ou d\'étang', marais:'🌿 Travaux dans les marais', hydrocurage:'💧 Hydrocurage', curage:'🏗️ Curage mécanique', faucardage:'🌿 Faucardage', berges:'🪨 Défenses de berges', 'broyage-forestier':'🌲 Broyage forestier', 'broyage-roseaux':'🌾 Broyage roseaux', diagnostic:'🔍 Diagnostic' }[t] || t;
 }
 
 function travailShort(t) {
+  if (t === 'curage-indecis') return '🏗️ Curage méca. ou aspi.';
   return { hydrocurage:'💧 Hydro.', curage:'🏗️ Curage', faucardage:'🌿 Fauc.', berges:'🪨 Berges', 'broyage-forestier':'🌲 Broyage', 'broyage-roseaux':'🌾 Roseaux', diagnostic:'🔍 Diag.', 'creation-mare':'🌱 Mare', marais:'🌿 Marais' }[t] || t;
 }
 
