@@ -1118,41 +1118,8 @@ function renderDetailPane(d) {
     const profilMap = { particulier:'Particulier', association:'Association', collectivite:'Collectivité', agriculteur:'Agriculteur', autre:'Autre' };
     const delaiMap  = { urgent:'Urgent – dès que possible', '3mois':'Dans 3 mois', '6mois':'Dans 6 mois', '1an':'Dans l\'année', indefini:'Non défini' };
     const accesMap  = { facile:'Facile', moyen:'Moyen', difficile:'Difficile' };
-    const destMap   = { 'sur-place':'Stockage sur place', evacuation:'Évacuation par nos soins', valorisation:'Valorisation agricole' };
     const typeMap   = { enrochement:'Enrochement', palplanche:'Palplanches', gabion:'Gabions', vegetal:'Génie végétal', retalutage:'Reprofilage à la pelle', conseil:'À définir' };
     const densMap   = { legere:'Légère', moyenne:'Moyenne', dense:'Dense' };
-
-    let detailRows = '';
-    if (details.hydrocurage) {
-      detailRows += drow('Hydrocurage', `Épaisseur : ${details.hydrocurage.epaisseur_cm ?? '–'} cm · Volume : ${details.hydrocurage.volume_m3 ?? details.hydrocurage.longueur_ml ?? '–'} m³`);
-      if (details.hydrocurage.sacs_nombre) detailRows += drow('Sacs filtrants à prévoir (interne)', `${details.hydrocurage.sacs_nombre} sacs · ≈ ${details.hydrocurage.sacs_volume_m3} m³ de vase`);
-      if (details.hydrocurage.destination_vase === 'sur-place') {
-        if (details.hydrocurage.epandage_surface_m2) {
-          const s = details.hydrocurage.epandage_surface_m2;
-          detailRows += drow('Stockage hydrocurage – surface', `${Math.round(s).toLocaleString('fr')} m² (${(s / 10000).toFixed(2)} ha)`);
-        }
-        if (d.lat && d.lng && d.lat_epandage_hydro && d.lng_epandage_hydro) {
-          const distM = Math.round(haversineKm(d.lat, d.lng, d.lat_epandage_hydro, d.lng_epandage_hydro) * 1000);
-          detailRows += drow('Stockage hydrocurage – distance étang', `${distM} m`);
-        }
-      }
-    }
-    if (details.curage) {
-      detailRows += drow('Curage – prof. vase', `${details.curage.prof_vase_cm} cm`);
-      detailRows += drow('Curage – surface concernée', `${details.curage.pct_surface} %`);
-      if (details.curage.sacs_nombre) detailRows += drow('Sacs filtrants à prévoir (interne)', `${details.curage.sacs_nombre} sacs · ≈ ${details.curage.sacs_volume_m3} m³ de vase`);
-      detailRows += drow('Destination de la vase', destMap[details.curage.destination_vase] || details.curage.destination_vase);
-      if (details.curage.destination_vase === 'sur-place') {
-        if (details.curage.epandage_surface_m2) {
-          const s = details.curage.epandage_surface_m2;
-          detailRows += drow('Stockage curage – surface', `${Math.round(s).toLocaleString('fr')} m² (${(s / 10000).toFixed(2)} ha)`);
-        }
-        if (d.lat && d.lng && d.lat_epandage_curage && d.lng_epandage_curage) {
-          const distM = Math.round(haversineKm(d.lat, d.lng, d.lat_epandage_curage, d.lng_epandage_curage) * 1000);
-          detailRows += drow('Stockage curage – distance étang', `${distM} m`);
-        }
-      }
-    }
 
     const zonesObj = parseZonesJson(d.zones_json);
     const accessPt = parseAccessPoint(d.acces_point);
@@ -1210,32 +1177,25 @@ function renderDetailPane(d) {
       ${clientDetailsHtml(d, details)}
 
       <div class="dsec">
-        <h3>Chantier ${d.lat && d.lng
-          ? `<span class="dist-badge">📍 ${Math.round(haversineKm(DEPOT_LAT, DEPOT_LNG, d.lat, d.lng))} km du dépôt</span>`
+        <h3>📍 Chantier ${d.lat && d.lng
+          ? `<span class="dist-badge">🚚 ${Math.round(haversineKm(DEPOT_LAT, DEPOT_LNG, d.lat, d.lng))} km du dépôt</span>`
           : ''}</h3>
-        ${d.adresse ? `<div style="margin-bottom:.65rem"><div class="info-label">Adresse</div><div class="info-value">${esc(d.adresse)}</div></div>` : ''}
-        <div class="info-grid">
-          ${d.surface_ha   ? `<div><div class="info-label">Surface</div><div class="info-value">${fmtSurface(d.surface_ha)}</div></div>` : ''}
-          ${d.perimetre_ml ? `<div><div class="info-label">Périmètre</div><div class="info-value">${d.perimetre_ml} ml</div></div>` : ''}
-          ${d.acces ? `<div><div class="info-label">Accès</div><div class="info-value">${esc(accesMap[d.acces] || d.acces)}</div></div>` : ''}
-          ${(() => { const m = cardMetric(d); return m ? `<div style="grid-column:1/-1"><div class="info-label">Volume / Dimensions</div><div class="info-value" style="font-size:.95rem;font-weight:700;color:var(--green-600)">${esc(m)}</div></div>` : ''; })()}
-        </div>
-        ${travaux.length ? `
-        <div style="margin-top:.7rem">
-          <div class="info-label" style="margin-bottom:.35rem">Travaux demandés</div>
-          <div class="work-chips">${travaux.map(t => `<span class="work-chip">${travailLabel(t)}</span>`).join('')}</div>
+        ${d.adresse || (d.lat && d.lng) ? `<div class="ch-addr">
+          <span>${esc(d.adresse || `${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}`)}</span>
+          ${d.lat && d.lng ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}" target="_blank" rel="noopener">Itinéraire ↗</a>` : ''}
         </div>` : ''}
-        ${accessPt ? `<div style="margin-top:.7rem"><div class="info-label">Point d'accès (carte)</div><div class="info-value">📍 ${accessPt.lat.toFixed(5)}, ${accessPt.lng.toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${accessPt.lat}&mlon=${accessPt.lng}#map=17/${accessPt.lat}/${accessPt.lng}" target="_blank" rel="noopener">ouvrir la carte</a></div></div>` : ''}
-        ${(d.geojson || (d.lat && d.lng) || d.lat_epandage_hydro || d.lat_epandage_curage || zonesObj.zones.length || accessPt) ? `<div id="admin-map" style="height:260px;margin-top:.9rem;border-radius:8px;overflow:hidden;background:var(--gray-200);"></div>` : ''}
+        ${chantierTilesHtml(d, details)}
+        ${travaux.length ? `<div class="work-chips ch-works">${travaux.map(t => `<span class="work-chip">${travailLabel(t)}</span>`).join('')}</div>` : ''}
+        ${(d.geojson || (d.lat && d.lng) || d.lat_epandage_hydro || d.lat_epandage_curage || zonesObj.zones.length || accessPt) ? `<div id="admin-map" style="height:300px;margin-top:.8rem;border-radius:8px;overflow:hidden;background:var(--gray-200);"></div>` : ''}
+        ${accessPt ? `<div class="ch-access">🚪 Point d'accès indiqué par le client · <a href="https://www.google.com/maps/dir/?api=1&destination=${accessPt.lat},${accessPt.lng}" target="_blank" rel="noopener">itinéraire jusqu'à l'accès ↗</a></div>` : ''}
       </div>
 
-      ${detailRows ? `
-      <div class="dsec">
-        <h3>Paramètres des travaux</h3>
-        ${detailRows}
+      ${workHtml ? `<div class="dsec">
+        <h3>🛠️ Paramètres des travaux</h3>
+        <div class="wk-list">${workHtml}</div>
       </div>` : ''}
 
-      ${workHtml}
+
 
       ${d.infos_sup ? `
       <div class="dsec">
@@ -1291,11 +1251,11 @@ function renderDetailPane(d) {
 
       <div class="dsec">
         <h3>📊 Estimation indicative</h3>
-        ${estimationGroupsHtml(d.estimation_lines || [], d)}
         <div class="est-total">
-          <div class="est-total-label">Total indicatif</div>
+          <div class="est-total-label">Total indicatif donné au client</div>
           <div class="est-total-val">${esc(d.estimation_text || '–')}</div>
         </div>
+        ${estimationGroupsHtml(d.estimation_lines || [], d)}
       </div>`;
   }
 
@@ -1695,23 +1655,67 @@ function estimationGroupsHtml(lines, d = null) {
     if (g === 'curage' && curageIndecis(d)) meta = { ...meta, label: '🏗️ Curage mécanique ou par aspiration' };
     const gl = lines.filter(l => l.group === g);
     const sub = gl.reduce((acc, l) => { const [a, b] = rangeOf(l.val); acc.min += a; acc.max += b; return acc; }, { min: 0, max: 0 });
-    const rows = gl.map(l => `
-      <div class="result-line" style="display:flex;justify-content:space-between;gap:.8rem;padding:.3rem 0;border-bottom:1px solid var(--gray-100);font-size:.83rem;">
-        <span style="color:var(--gray-600);">${esc(l.label)}</span>
-        <span style="font-weight:600;color:var(--gray-800);white-space:nowrap;">${esc(l.val)}</span>
-      </div>`).join('');
-    return `<div style="margin-bottom:.85rem;">
-      <div style="font-weight:800;padding:.2rem 0 .2rem .6rem;margin-bottom:.3rem;border-left:4px solid ${meta.color};color:var(--gray-800);">${meta.label}</div>
+    const rows = gl.map(l => `<div class="eg-line"><span>${esc(l.label)}</span><b>${esc(l.val)}</b></div>`).join('');
+    return `<div class="eg" style="--eg:${meta.color};">
+      <div class="eg-head"><span>${meta.label}</span><b>${fmtEur(sub.min)} – ${fmtEur(sub.max)}</b></div>
       ${rows}
-      <div style="display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0 0;font-size:.85rem;">
-        <span style="font-weight:700;color:${meta.color};">Sous-total ${meta.label.replace(/^\S+\s/, '')}</span>
-        <span style="font-weight:800;color:var(--gray-800);white-space:nowrap;">${fmtEur(sub.min)} – ${fmtEur(sub.max)}</span>
-      </div>
     </div>`;
   }).join('');
 }
 
 // Un bloc par travail : surfaces (mesurées ou indicatives), options, zones, distance et prix du travail
+// Tuile « libellé / valeur » des blocs de travaux
+function fact(key, val, wide = false) {
+  return `<div class="fact${wide ? ' fact-wide' : ''}"><span class="fk">${esc(key)}</span><span class="fv">${esc(String(val))}</span></div>`;
+}
+
+// Paramètres de la vase (curage mécanique ou par aspiration) : épaisseur, volume, destination, stockage
+function vaseFacts(d, v, kind, hydroAlt = null) {
+  const destMap = { 'sur-place': 'Stockage sur place', evacuation: 'Évacuée par nos soins', valorisation: 'Valorisation agricole' };
+  const terrainMap = { pature: 'pâture', culture: 'culture', bois: 'bois', sac: 'tubes géotextiles', bassin: 'bassin' };
+  let h = '';
+  if (kind === 'hydro') {
+    if (v.epaisseur_cm != null) h += fact('Épaisseur de vase', `${v.epaisseur_cm} cm`);
+    const vol = v.volume_m3 ?? v.longueur_ml;
+    if (vol) h += fact('Volume estimé', `${Number(vol).toLocaleString('fr-FR')} m³`);
+  } else {
+    if (v.prof_vase_cm != null) h += fact('Épaisseur de vase', `${v.prof_vase_cm} cm`);
+    if (v.pct_surface != null) h += fact('Surface à curer', `${v.pct_surface} %`);
+    if (d.surface_ha && v.pct_surface != null && v.prof_vase_cm != null) {
+      const vol = Math.round(d.surface_ha * 10000 * (v.pct_surface / 100) * (v.prof_vase_cm / 100));
+      if (vol > 0) h += fact('Volume estimé', `≈ ${vol.toLocaleString('fr-FR')} m³`);
+    }
+  }
+  if (v.destination_vase) h += fact('Destination de la vase', (destMap[v.destination_vase] || v.destination_vase) + (v.destination_vase === 'sur-place' && terrainMap[v.nature_terrain] ? ` (${terrainMap[v.nature_terrain]})` : ''));
+  if (v.destination_vase === 'sur-place') {
+    if (v.epandage_surface_m2) h += fact('Zone de stockage', `${Math.round(v.epandage_surface_m2).toLocaleString('fr-FR')} m²`);
+    const la = kind === 'hydro' ? d.lat_epandage_hydro : d.lat_epandage_curage;
+    const ln = kind === 'hydro' ? d.lng_epandage_hydro : d.lng_epandage_curage;
+    if (d.lat && d.lng && la && ln) h += fact('Étang → stockage', `${Math.round(haversineKm(d.lat, d.lng, la, ln) * 1000).toLocaleString('fr-FR')} m`);
+  }
+  if (v.sacs_nombre) h += fact('Tubes géotextiles (interne)', `${v.sacs_nombre} · ≈ ${v.sacs_volume_m3} m³`);
+  if (hydroAlt?.volume_m3) h += fact('Volume si aspiration', `${Number(hydroAlt.volume_m3).toLocaleString('fr-FR')} m³`);
+  return h;
+}
+
+// Chiffres clés du chantier en tuiles
+function chantierTilesHtml(d, details) {
+  const accesMap = { facile: ['Facile', '#16a34a'], moyen: ['Moyen', '#d97706'], difficile: ['Difficile', '#dc2626'] };
+  let n = 0;
+  try { const g = d.geojson ? (typeof d.geojson === 'string' ? JSON.parse(d.geojson) : d.geojson) : null; n = g?.type === 'FeatureCollection' ? g.features.filter(f => /Polygon/.test(f.geometry?.type || '')).length : (g ? 1 : 0); } catch (e) {}
+  let vol = 0;
+  if (details.hydrocurage?.volume_m3 && !curageIndecis(d)) vol += Number(details.hydrocurage.volume_m3);
+  if (details.curage && d.surface_ha) vol += Math.round(d.surface_ha * 10000 * (details.curage.pct_surface / 100) * (details.curage.prof_vase_cm / 100)) || 0;
+  const tiles = [];
+  if (d.surface_ha) tiles.push(['Surface en eau', fmtSurface(d.surface_ha), n > 1 ? `${n} étangs` : '']);
+  if (d.perimetre_ml) tiles.push(['Périmètre', `${Number(d.perimetre_ml).toLocaleString('fr-FR')} ml`, '']);
+  if (vol > 0) tiles.push(['Vase à extraire', `≈ ${vol.toLocaleString('fr-FR')} m³`, '']);
+  else if (details.berges?.longueur_ml && !d.perimetre_ml) tiles.push(['Berges', `${details.berges.longueur_ml} ml`, '']);
+  if (d.acces) { const [l, c] = accesMap[d.acces] || [d.acces, '#6b7280']; tiles.push(['Accès engins', `<span class="acc-dot" style="background:${c}"></span>${esc(l)}`, '', true]); }
+  if (!tiles.length) return '';
+  return `<div class="ch-tiles">${tiles.map(([k, v, sub, raw]) => `<div class="ch-tile"><span class="ch-tk">${k}</span><span class="ch-tv">${raw ? v : esc(v)}</span>${sub ? `<span class="ch-ts">${esc(sub)}</span>` : ''}</div>`).join('')}</div>`;
+}
+
 function workBlocksHtml(d, details, zonesObj) {
   const zones = zonesObj.zones || [];
   const dist = zonesObj.distances || {};
@@ -1726,16 +1730,16 @@ function workBlocksHtml(d, details, zonesObj) {
     ['berges', '🪨 Défenses de berges', '#8DBBA5'],
     ['diagnostic', '🔍 Diagnostic', '#6b7280'],
   ];
-  const mesure = m => m ? ' — mesurée sur la carte' : ' — indicative';
+  const mesure = m => m ? ' · mesurée' : ' · indicative';
   const zoneRows = (types) => {
     return types.map(t => {
       const list = zones.filter(z => z.type === t);
       if (!list.length) return '';
       const tot = list.reduce((x, z) => x + Number(z.area_m2 || 0), 0);
       const depot = t.endsWith('-depot');
-      const rows = list.map((z, i) => drow(`${ZONE_ADMIN[t]?.label || t} ${i + 1}`, `${Number(z.area_m2 || 0).toLocaleString('fr-FR')} m²`)).join('');
-      const total = drow('Total', depot ? `${tot.toLocaleString('fr-FR')} m²` : fmtSurface(tot / 10000));
-      const distRow = depot && dist[t] != null ? drow('Distance zone de travail → export', `${Number(dist[t]).toLocaleString('fr-FR')} m`) : '';
+      const rows = list.map((z, i) => fact(`${ZONE_ADMIN[t]?.label || t} ${i + 1}`, `${Number(z.area_m2 || 0).toLocaleString('fr-FR')} m²`)).join('');
+      const total = list.length > 1 ? fact('Total', depot ? `${tot.toLocaleString('fr-FR')} m²` : fmtSurface(tot / 10000)) : '';
+      const distRow = depot && dist[t] != null ? fact('Distance travail → export', `${Number(dist[t]).toLocaleString('fr-FR')} m`) : '';
       return rows + total + distRow;
     }).join('');
   };
@@ -1750,35 +1754,35 @@ function workBlocksHtml(d, details, zonesObj) {
       const esp = f.especes || {};
       const especes = [['roseaux', 'Roseaux (Phragmites)'], ['jussie', 'Jussie'], ['nenuphars', 'Nénuphars'], ['autres', 'Autres / inconnues']].filter(([x]) => esp[x]).map(([, l]) => l);
       body += f.surface_ha != null
-        ? drow('Surface', fmtSurface(f.surface_ha) + mesure(f.mesure))
-        : drow('Couverture', `${f.pct_couverture ?? '–'} % de la surface (indicatif)`);
-      body += drow('Espèces', especes.length ? especes.join(', ') : 'Non précisé');
-      body += drow('Végétation coupée', ({ 'sur-place': 'Laissée sur place, sur les berges', 'export-terrain': 'Exportée sur un point du terrain', 'export-complet': 'Export complet hors du terrain' })[f.vegetation_coupee] || f.vegetation_coupee || '–');
+        ? fact('Surface', fmtSurface(f.surface_ha) + mesure(f.mesure))
+        : fact('Couverture', `${f.pct_couverture ?? '–'} % de la surface (indicatif)`);
+      body += fact('Espèces', especes.length ? especes.join(', ') : 'Non précisé');
+      body += fact('Végétation coupée', ({ 'sur-place': 'Laissée sur place, sur les berges', 'export-terrain': 'Exportée sur un point du terrain', 'export-complet': 'Export complet hors du terrain' })[f.vegetation_coupee] || f.vegetation_coupee || '–');
       body += zoneRows(['faucardage', 'faucardage-depot']);
     }
     if (k === 'broyage-forestier') {
       const b = details['broyage-forestier'] || {};
-      body += drow('Surface', fmtSurface(b.surface_ha ?? 0) + mesure(b.mesure));
-      body += drow('Densité de la végétation', ({ legere: 'Légère', moyenne: 'Moyenne', dense: 'Dense' })[b.densite] || b.densite || '–');
+      body += fact('Surface', fmtSurface(b.surface_ha ?? 0) + mesure(b.mesure));
+      body += fact('Densité de la végétation', ({ legere: 'Légère', moyenne: 'Moyenne', dense: 'Dense' })[b.densite] || b.densite || '–');
       body += zoneRows(['forestier']);
     }
     if (k === 'broyage-roseaux') {
       const r = details['broyage-roseaux'] || {};
-      body += drow('Surface', fmtSurface(r.surface_ha ?? 0) + mesure(r.mesure));
-      body += drow('Devenir des roseaux', ({ broyage: 'Broyage seul, matière sur place', tas: 'Fauche, ramassage et mise en tas à proximité', export: 'Fauche, ramassage, mise en tas puis export total de la zone' })[r.devenir] || (r.avec_ramassage ? 'Avec ramassage' : 'Broyage seul'));
+      body += fact('Surface', fmtSurface(r.surface_ha ?? 0) + mesure(r.mesure));
+      body += fact('Devenir des roseaux', ({ broyage: 'Broyage seul, matière sur place', tas: 'Fauche, ramassage et mise en tas à proximité', export: 'Fauche, ramassage, mise en tas puis export total de la zone' })[r.devenir] || (r.avec_ramassage ? 'Avec ramassage' : 'Broyage seul'));
       body += zoneRows(['roseaux', 'roseaux-depot']);
     }
     if (k === 'berges') {
       const b = details.berges || {};
-      body += drow('Type de protection', ({ enrochement: 'Enrochement naturel', palplanche: 'Palplanches (bois / PVC / acier)', gabion: 'Gabions', vegetal: 'Génie végétal', retalutage: 'Reprofilage de berge à la pelle', conseil: 'Je ne sais pas, conseil souhaité' })[b.type] || b.type || '–');
-      body += drow('Longueur', `${b.longueur_ml ?? '–'} ml${b.mesure ? ' — mesurée sur la carte' : ' — indicative'}`);
+      body += fact('Type de protection', ({ enrochement: 'Enrochement naturel', palplanche: 'Palplanches (bois / PVC / acier)', gabion: 'Gabions', vegetal: 'Génie végétal', retalutage: 'Reprofilage de berge à la pelle', conseil: 'Je ne sais pas, conseil souhaité' })[b.type] || b.type || '–');
+      body += fact('Longueur', `${b.longueur_ml ?? '–'} ml` + mesure(b.mesure));
     }
-    if (k === 'diagnostic') body += drow('Diagnostic', 'Visite technique gratuite');
-    if (k === 'hydrocurage' || k === 'curage') body += '';
-    const extra = body ? '' : '';
-    return `<div class="dsec" style="border-left:4px solid ${color};">
-        <h3 style="color:${color};">${title}</h3>
-        ${body}${extra}${linesHtml(k)}
+    if (k === 'diagnostic') body += fact('Diagnostic', 'Visite technique gratuite');
+    if (k === 'hydrocurage') body += vaseFacts(d, details.hydrocurage || {}, 'hydro');
+    if (k === 'curage') body += vaseFacts(d, details.curage || {}, 'curage', indecis ? details.hydrocurage : null);
+    return `<div class="wk" style="--wk:${color};">
+        <div class="wk-title">${title}</div>
+        ${body ? `<div class="facts">${body}</div>` : '<div class="wk-empty">Pas de paramètre particulier.</div>'}
       </div>`;
   }).join('');
   return blocks;
