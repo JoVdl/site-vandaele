@@ -1011,6 +1011,16 @@ function syncDetailSections() {
     const sec = document.getElementById('detail-' + t);
     if (sec) sec.classList.toggle('visible', state.travaux.has(t));
   });
+  // Fossé : c'est un linéaire, on cure toute sa longueur → pas de « % de la surface concernée »
+  const pctGrp = document.getElementById('pct-curage')?.closest('.form-group');
+  const fosse = state.zoneType === 'fosse';
+  if (pctGrp) pctGrp.hidden = fosse;
+  if (fosse && state.pctCurage !== 100) {
+    state.pctCurage = 100;
+    const r = document.getElementById('pct-curage'), v = document.getElementById('pct-curage-val');
+    if (r) r.value = 100;
+    if (v) v.textContent = '100 %';
+  }
   const hydroSec = document.getElementById('detail-hydrocurage');
   if (hydroSec) hydroSec.classList.toggle('visible', state.travaux.has('hydrocurage') && !bothCurage());
   const curTitle = document.querySelector('#detail-curage .detail-section-title');
@@ -1154,6 +1164,8 @@ function zoneTypesSelected() { return Object.keys(ZONE_STYLE).filter(zoneWorkSel
 // Ce que la carte sert à tracer : un linéaire (berges seules), un plan d'eau (contour), ou des zones de travail
 function mapKind() {
   if (bergesOnly()) return 'linear';
+  // Fossé à curer : on trace sa longueur (une ligne), sa largeur est demandée sous la carte
+  if (state.zoneType === 'fosse' && (state.travaux.has('curage') || state.travaux.has('hydrocurage'))) return 'ditch';
   if (state.travaux.has('hydrocurage') || state.travaux.has('curage') || state.zoneType === 'etangs-multiples') return 'pond';
   if (zoneTypesSelected().length) return 'zones';
   return 'pond';
@@ -1271,6 +1283,7 @@ function renderZoneButtons() {
 // Résumé affiché dans la barre réduite de la carte
 function mapSummaryText() {
   const kind = mapKind();
+  if (kind === 'ditch') return state.fosseLongueurM ? `🗺️ Fossé tracé : ${state.fosseLongueurM.toLocaleString('fr-FR')} m · Modifier` : '🗺️ Fossé à tracer · Tracer';
   if (kind === 'linear') return `🗺️ Linéaire de berges${state.lgMesure ? ' : ' + state.lgMesure + ' ml' : ''} · Modifier`;
   if (kind === 'zones') {
     const list = state.zones.filter(z => zoneWorkSelected(z.type));
@@ -1306,6 +1319,7 @@ function applyMapModeForTravaux() {
     linear: '🗺️ Tracez le linéaire de vos berges',
     pond: zoneTypesSelected().length ? "🗺️ Sélectionnez votre plan d'eau et tracez vos zones de travail" : "🗺️ Sélectionnez ou tracez votre plan d'eau",
     zones: '🗺️ Tracez vos zones de travail',
+    ditch: '🗺️ Tracez votre fossé',
   };
   if (grp) {
     grp.classList.toggle('map-linear-only', kind === 'linear');
@@ -1313,7 +1327,13 @@ function applyMapModeForTravaux() {
     const lbl = grp.querySelector(':scope > label');
     if (lbl) lbl.textContent = titles[kind];
     const ins = grp.querySelector('.map-instruction');
-    if (ins) { if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML; ins.innerHTML = ins.dataset.orig; }
+    if (ins) {
+      if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML;
+      ins.innerHTML = kind === 'ditch'
+        ? "<strong>Tracez votre fossé</strong> : cliquez le long du fossé, d'un bout à l'autre, puis « ✅ Terminer le tracé » (ou cliquez une seconde fois sur le dernier point). Indiquez ensuite sa largeur : la surface à curer se calcule toute seule."
+        : ins.dataset.orig;
+    }
+    renderFosseBox(kind === 'ditch');
   }
   const btnBerges = document.getElementById('btn-draw-berges');
   if (btnBerges) btnBerges.style.display = state.travaux.has('berges') ? '' : 'none';
@@ -1323,9 +1343,41 @@ function applyMapModeForTravaux() {
   renderZoneButtons();
   window._zonesRefresh?.();
   updateExportGuide();
+  window._renderLegend?.();
   if (kind === 'linear') window._setMapMode?.('berges');
+  else if (kind === 'ditch') window._setMapMode?.('fosse');
   else if (kind === 'pond') window._setMapMode?.('surface');
   else window._setMapMode?.('none');
+}
+
+// ── FOSSÉ : longueur tracée × largeur saisie = surface à curer ──
+function renderFosseBox(show) {
+  let box = document.getElementById('fosse-box');
+  const mapBox = document.getElementById('leaflet-map')?.closest('.map-container');
+  if (!box && show && mapBox) {
+    box = document.createElement('div');
+    box.id = 'fosse-box';
+    box.className = 'fosse-box';
+    box.innerHTML = `<label for="fosse-largeur">Largeur moyenne du fossé (au niveau de l'eau)</label>
+      <div class="fosse-row"><input type="number" id="fosse-largeur" min="0.5" max="30" step="0.5" value="${state.fosseLargeurM || 2}"><span>m</span>
+      <span class="fosse-res" id="fosse-res"></span></div>`;
+    mapBox.after(box);
+    box.querySelector('input').addEventListener('input', e => { state.fosseLargeurM = Math.max(0, parseFloat(e.target.value) || 0); applyFosseSurface(); });
+  }
+  if (box) box.hidden = !show;
+  if (show) applyFosseSurface();
+}
+function applyFosseSurface() {
+  const L_ = state.fosseLongueurM || 0, l = state.fosseLargeurM || 2;
+  const res = document.getElementById('fosse-res');
+  if (!L_) { if (res) res.textContent = 'Tracez le fossé sur la carte pour calculer la surface.'; return; }
+  const m2 = Math.round(L_ * l);
+  state.surface = m2 / 10000;
+  state.perimetre = Math.round(L_);
+  const surfEl = document.getElementById('surface');
+  if (surfEl) surfEl.value = m2;
+  if (res) res.innerHTML = `${L_.toLocaleString('fr-FR')} m × ${String(l).replace('.', ',')} m = <strong>${m2.toLocaleString('fr-FR')} m²</strong> à curer`;
+  computeEstimation();
 }
 
 // Défenses de berges seules : on trace un linéaire (longueur), pas une surface
@@ -1412,6 +1464,7 @@ bindInput('infos-sup', 'infosSup',  v => v);
 document.querySelectorAll('input[name="zone-type"]').forEach(r => {
   r.addEventListener('change', () => {
     state.zoneType = r.value;
+    syncDetailSections();
     applyMapModeForTravaux();
     const wrap = document.getElementById('autre-description-wrap');
     if (wrap) wrap.style.display = r.value === 'autre' ? '' : 'none';
@@ -2086,6 +2139,12 @@ if (mapEl && typeof L !== 'undefined') {
     metric: true, feet: false,
   });
 
+  const drawFosse = new L.Draw.Polyline(map, {
+    shapeOptions: { color: '#0284C7', weight: 5 },
+    metric: true, feet: false,
+  });
+  const fosseLayer = new L.FeatureGroup().addTo(map);
+  let fosseEditor = null;
   const drawPolyline = new L.Draw.Polyline(map, {
     shapeOptions: { color: '#EAB308', weight: 4 },
     metric: true, feet: false,
@@ -2248,6 +2307,29 @@ if (mapEl && typeof L !== 'undefined') {
     setMode('none');
     syncZones();
     if (infoBar) infoBar.innerHTML = '';
+  }
+
+  // Fossé tracé : longueur, position, ligne modifiable (déplacer un point recalcule tout)
+  function fosseMeasure(layer) {
+    const ll = layer.getLatLngs();
+    let d = 0;
+    for (let i = 0; i < ll.length - 1; i++) d += ll[i].distanceTo(ll[i + 1]);
+    state.fosseLongueurM = Math.round(d);
+    state.geojson = layer.toGeoJSON();
+    const c = layer.getBounds().getCenter();
+    state.lat = c.lat; state.lng = c.lng;
+    applyFosseSurface();
+  }
+  function handleFosseCreated(layer) {
+    fosseLayer.clearLayers();
+    fosseLayer.addLayer(layer);
+    fosseEditor = new L.Edit.Poly(layer);
+    fosseEditor.enable();
+    layer.on('edit', () => { fosseMeasure(layer); });
+    fosseMeasure(layer);
+    currentDrawMode = 'none';
+    if (infoBar) infoBar.innerHTML = `✅ Fossé tracé : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Déplacez les points pour ajuster, ou « Effacer » pour recommencer. Indiquez la largeur sous la carte.`;
+    checkEnvironmentalZones(state.lat, state.lng, null);
   }
 
   const btnSurface = document.getElementById('btn-draw-surface');
@@ -2818,6 +2900,7 @@ if (mapEl && typeof L !== 'undefined') {
     }
     drawPolygon.disable();
     drawPolyline.disable();
+    drawFosse.disable();
     drawEpandageHydro.disable();
     drawEpandageCurage.disable();
     drawZone.disable();
@@ -2836,6 +2919,15 @@ if (mapEl && typeof L !== 'undefined') {
       btnBerges && btnBerges.classList.add('active-berges');
       if (btnFinish) btnFinish.style.display = '';
       if (infoBar) infoBar.innerHTML = '';
+    } else if (mode === 'fosse') {
+      if (fosseLayer.getLayers().length) {
+        // Déjà tracé : pas de nouveau tracé, on ajuste les points ou on efface
+        if (infoBar) infoBar.innerHTML = `✅ Fossé tracé : <strong>${(state.fosseLongueurM || 0).toLocaleString('fr-FR')} m</strong>. Zoomez pour déplacer les points, ou « Effacer » pour recommencer.`;
+      } else {
+        drawFosse.enable();
+        if (btnFinish) btnFinish.style.display = '';
+        if (infoBar) infoBar.innerHTML = "✏️ Cliquez le long du fossé, d'un bout à l'autre, puis « ✅ Terminer le tracé ».";
+      }
     } else if (mode === 'epandage-hydro') {
       drawEpandageHydro.enable();
       if (btnFinish) btnFinish.style.display = '';
@@ -2856,6 +2948,7 @@ if (mapEl && typeof L !== 'undefined') {
   }
   // En mode étang, les plans d'eau cliquables sont affichés d'office (sauf si l'utilisateur les a masqués)
   window._setMapMode = mode => {
+    if (mode === 'fosse') { setMode('fosse'); return; }   // fossé : pas de plans d'eau affichés
     if (mode === 'surface' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     if (mode === 'none' && waterAsZone() && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     if (mode === 'berges' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
@@ -2864,6 +2957,14 @@ if (mapEl && typeof L !== 'undefined') {
 
   // ── TERMINER LE TRACÉ (bouton "Terminer") ──────────────────────
   function finishCurrentDrawing() {
+    if (drawFosse._enabled) {
+      if ((drawFosse._markers || []).length < 2) {
+        if (infoBar) infoBar.innerHTML = '⚠️ Cliquez au moins 2 points le long du fossé.';
+        return;
+      }
+      drawFosse._finishShape();
+      return;
+    }
     if (drawZone._enabled) {
       if ((drawZone._markers || []).length < 3) {
         if (infoBar) infoBar.innerHTML = '⚠️ Tracez au moins 3 points pour délimiter la zone.';
@@ -2909,6 +3010,7 @@ if (mapEl && typeof L !== 'undefined') {
   function resetDrawingUI() {
     drawPolygon.disable();
     drawPolyline.disable();
+    drawFosse.disable();
     drawZone.disable();
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
@@ -2923,6 +3025,14 @@ if (mapEl && typeof L !== 'undefined') {
     this.disable();
     const layer = L.polygon([pts], { color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.25, weight: 2 });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polygon' });
+  };
+
+  drawFosse._finishShape = function() {
+    const pts = (this._markers || []).map(m => m.getLatLng());
+    if (pts.length < 2) return;
+    this.disable();
+    const layer = L.polyline(pts, { color: '#0284C7', weight: 5 });
+    map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polyline' });
   };
 
   drawPolyline._finishShape = function() {
@@ -2952,6 +3062,17 @@ if (mapEl && typeof L !== 'undefined') {
   if (btnSurface) btnSurface.addEventListener('click', () => setMode('surface'));
   if (btnBerges)  btnBerges.addEventListener('click', toggleBergesPick);
   if (btnReset)   btnReset.addEventListener('click', () => {
+    if (fosseEditor && fosseEditor.enabled()) fosseEditor.disable();
+    fosseEditor = null;
+    fosseLayer.clearLayers();
+    if (state.fosseLongueurM) { state.fosseLongueurM = null; state.surface = 0; applyFosseSurface(); }
+    if (mapKind() === 'ditch') {
+      drawnItems.clearLayers();
+      state.geojson = null;
+      setMode('fosse');
+      if (infoBar) infoBar.innerHTML = "✏️ Tracé effacé. Cliquez le long du fossé, d'un bout à l'autre, puis « ✅ Terminer le tracé ».";
+      return;
+    }
     drawPolygon.disable(); drawPolyline.disable();
     drawEpandageHydro.disable(); drawEpandageCurage.disable();
     currentDrawMode = 'surface';
@@ -3003,6 +3124,7 @@ if (mapEl && typeof L !== 'undefined') {
   map.on(L.Draw.Event.CREATED, e => {
     resetDrawingUI();
     if (currentDrawMode.startsWith('zone-')) { handleZoneCreated(e); return; }
+    if (currentDrawMode === 'fosse') { handleFosseCreated(e.layer); return; }
 
     // Route épandage draws to their own layer : chaque tracé est une zone, on peut en ajouter
     if (currentDrawMode === 'epandage-hydro' || currentDrawMode === 'epandage-curage') {
@@ -3112,6 +3234,7 @@ if (mapEl && typeof L !== 'undefined') {
       rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777;"></span> ${fromWater ? 'Étang retenu (compté)' : 'Étang'}</div>`);
       if (fromWater) rows.push(`<div class="legend-item"><span class="legend-swatch legend-hatch"></span> Reste du plan d'eau (non compté)</div>`);
     }
+    if (mapKind() === 'ditch') rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#0284C7; height:4px;"></span> Fossé à curer</div>`);
     if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#EAB308; height:4px;"></span> Berges (linéaire)</div>`);
     zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
     if ((state.travaux.has('hydrocurage') && state.destinationVaseHydro === 'sur-place') || (state.travaux.has('curage') && state.destinationVase === 'sur-place'))
@@ -3411,6 +3534,7 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
 // ── BUILD DETAILS (pour Supabase) ─────────────────────────────
 function buildDetails() {
   const d = { typeClient: state.typeClient };
+  if (state.zoneType === 'fosse' && state.fosseLongueurM) d.fosse = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2 };
   if (state.travaux.has('hydrocurage')) {
     const vol = Math.max(1, Math.round((state.surface > 0 ? state.surface : 0.5) * 10000 * state.epaisseurHydro / 100));
     const sacH = state.destinationVaseHydro === 'sur-place' && state.stockTypeHydro === 'sac' ? sacsEstimate(vol) : null;

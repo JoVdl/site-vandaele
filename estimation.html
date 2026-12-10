@@ -1081,6 +1081,12 @@
     .acces-pin-wrap .acces-dot { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
       background: #1e3a8a; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-size: 15px; line-height: 1; }
     .acces-pin-wrap .acces-pin { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); }
+    /* Fossé : largeur saisie sous la carte */
+    .fosse-box { margin: -.25rem 0 .75rem; padding: .65rem .8rem; border: 1.5px solid #bae6fd; background: #f0f9ff; border-radius: 10px; }
+    .fosse-box label { display: block; font-size: .85rem; font-weight: 700; color: #075985; margin-bottom: .35rem; }
+    .fosse-row { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+    .fosse-row input { width: 5.5rem; padding: .4rem .5rem; border: 1.5px solid #7dd3fc; border-radius: 8px; font: inherit; }
+    .fosse-res { font-size: .85rem; color: #0c4a6e; margin-left: .4rem; }
   </style>
 </head>
 <body>
@@ -2145,7 +2151,7 @@
 </div>
 <script src="js/main.js"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=97"></script>
+<script src="js/estimation.js?v=99"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>
