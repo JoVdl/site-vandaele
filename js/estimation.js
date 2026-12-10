@@ -904,6 +904,13 @@ const PROBLEM_MAP = {
   boisement:  ['broyage-forestier'],
   inconnu:    ['diagnostic'],
 };
+// Adaptations selon le type de plan d'eau : un fossé envasé se cure à la pelle, pas par aspiration
+const PROBLEM_MAP_ZONE = {
+  fosse: { envase: ['curage'] },
+};
+function problemWorks(id) {
+  return (PROBLEM_MAP_ZONE[state.zoneType] || {})[id] || PROBLEM_MAP[id] || [];
+}
 
 // Travaux présélectionnés d'après les problèmes : affichés en premier (le diagnostic reste à la fin)
 function orderTravauxGrid() {
@@ -920,7 +927,7 @@ function orderTravauxGrid() {
 window.applyProblems = function() {
   const checked = document.querySelectorAll('input[name="problemes"]:checked');
   const recommended = new Set();
-  checked.forEach(cb => (PROBLEM_MAP[cb.value] || []).forEach(t => recommended.add(t)));
+  checked.forEach(cb => problemWorks(cb.value).forEach(t => recommended.add(t)));
   if (!recommended.size) recommended.add('diagnostic');
 
   document.querySelectorAll('input[name="travaux"]').forEach(cb => {
