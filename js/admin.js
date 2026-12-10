@@ -1244,15 +1244,15 @@ function renderDetailPane(d) {
       </div>` : ''}
 
       ${d.lat && d.lng ? `
-      <div class="dsec" id="dsec-zones">
-        <h3>Zones environnementales &amp; démarches</h3>
+      <details class="dsec dsec-fold" id="dsec-zones">
+        <summary><h3>🌿 Zones environnementales &amp; démarches</h3><span class="dsec-fold-sum" id="dsec-zones-sum">vérification…</span>${details.demandeAccompagnement ? '<span class="dsec-fold-flag">✋ accompagnement demandé</span>' : ''}</summary>
         ${details.demandeAccompagnement ? '<div class="adm-accomp-badge">✋ Accompagnement administratif demandé par le client</div>' : ''}
         <div id="admin-zones-content"><div class="adm-zones-loading">🔍 Vérification en cours…</div></div>
-      </div>` : ''}
+      </details>` : ''}
 
       ${(d.geo_city || d.referrer_source || d.visit_count) ? `
-      <div class="dsec dsec-session">
-        <h3>🔍 Session</h3>
+      <details class="dsec dsec-session dsec-fold">
+        <summary><h3>🔍 Session</h3><span class="dsec-fold-sum">${esc([d.geo_city, d.device === 'mobile' ? 'mobile' : d.device ? 'PC' : '', d.referrer_source].filter(Boolean).join(' · '))}</span></summary>
         <div class="info-grid">
           ${(d.geo_city || d.geo_region || d.geo_country) ? `<div style="grid-column:1/-1">
             <div class="info-label">Localisation</div>
@@ -1287,7 +1287,7 @@ function renderDetailPane(d) {
             <div class="info-value">${esc(d.connection)}</div>
           </div>` : ''}
         </div>
-      </div>` : ''}
+      </details>` : ''}
 
       <div class="dsec">
         <h3>📊 Estimation indicative</h3>
@@ -1433,7 +1433,7 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
   if (!el) return;
   try {
     if (adminMap) { adminMap.remove(); adminMap = null; }
-    adminMap = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: false });
+    adminMap = L.map(el, { zoomControl: true, scrollWheelZoom: true, wheelPxPerZoomLevel: 90, attributionControl: false });
     L.tileLayer(
       'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
       '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}' +
@@ -2675,68 +2675,86 @@ function travailShort(t) {
 async function checkAdminZones(lat, lng, d) {
   const container = document.getElementById('admin-zones-content');
   if (!container) return;
+  const sumEl = document.getElementById('dsec-zones-sum');
 
-  const geom  = encodeURIComponent(JSON.stringify({ type: 'Point', coordinates: [lng, lat] }));
-  const base  = 'https://apicarto.ign.fr/api/nature/';
-  const checks = [
-    { url: `${base}zone-humide?geom=${geom}`,    name: 'Zone humide (Loi sur l\'eau)',     icon: '💧', type: 'zh'  },
-    { url: `${base}natura-habitat?geom=${geom}`, name: 'Natura 2000 – Habitats (ZSC/SIC)', icon: '🐸', type: 'nat' },
-    { url: `${base}natura-oiseaux?geom=${geom}`, name: 'Natura 2000 – Oiseaux (ZPS)',      icon: '🦅', type: 'nat' },
-    { url: `${base}znieff1?geom=${geom}`,        name: 'ZNIEFF de type I',                 icon: '🌿', type: 'zni' },
-    { url: `${base}znieff2?geom=${geom}`,        name: 'ZNIEFF de type II',                icon: '🌿', type: 'zni' },
-  ];
+  // Même moteur que l'outil d'estimation (js/env-zones.js) : chaque étang tracé est contrôlé
+  // sur tout son contour ; à défaut, le point de la demande
+  let geo = null;
+  try { geo = d.geojson ? (typeof d.geojson === 'string' ? JSON.parse(d.geojson) : d.geojson) : null; } catch (e) {}
+  const polys = (geo ? (geo.type === 'FeatureCollection' ? geo.features : [geo]) : [])
+    .map(f => f.geometry || f).filter(g => g && g.type === 'Polygon');
+  const runs = polys.length ? polys.map(g => envQuery(lat, lng, g)) : [envQuery(lat, lng, null)];
+  const results = await Promise.all(runs);
 
-  const found = [];
-  let   errors = 0;
-
-  await Promise.allSettled(checks.map(async c => {
-    try {
-      const ctrl = new AbortController();
-      const tid  = setTimeout(() => ctrl.abort(), 9000);
-      const res  = await fetch(c.url, { signal: ctrl.signal });
-      clearTimeout(tid);
-      if (!res.ok) { errors++; return; }
-      const data = await res.json();
-      if (data.features?.length > 0) {
-        const p = data.features[0].properties;
-        const siteName = p?.sitename || p?.nom_site || p?.nom_zone || p?.nom || p?.code_zh || p?.lb_zh || p?.type_zh || '';
-        found.push({ ...c, siteName });
-      }
-    } catch { errors++; }
+  const strip = h => String(h || '').replace(/<[^>]*>/g, '');
+  const byKey = {};
+  results.forEach(r => r.found.forEach(z => {
+    const k = z.key;
+    if (!byKey[k]) byKey[k] = { ...z, names: new Set() };
+    (z.siteName || '').split(', ').filter(Boolean).forEach(n => byKey[k].names.add(n));
+  }));
+  const failedKeys = new Set(results.flatMap(r => r.failed.map(f => f.key)));
+  const allFailed = failedKeys.size === ENV_LAYERS.length;
+  const errors = failedKeys.size;
+  const found = Object.values(byKey).map(z => ({
+    key: z.key, icon: z.icon, envType: z.type, siteName: [...z.names].join(', '),
+    // Noms attendus par determineProcedures (« Natura… », « ZNIEFF type I »)
+    name: z.key === 'znieff1' ? 'ZNIEFF type I' : z.key === 'znieff2' ? 'ZNIEFF type II' : strip(z.name),
+    type: z.type === 'zh' ? 'zh' : (z.key === 'sic' || z.key === 'zps') ? 'nat' : /^znieff/.test(z.key) ? 'zni' : z.type === 'eau' ? 'eau' : z.type === 'info' ? 'info' : 'eco',
   }));
 
   if (!document.getElementById('admin-zones-content')) return;
+
+  if (sumEl) {
+    const lbl = [];
+    if (found.some(z => z.type === 'zh')) lbl.push('💧 zone humide');
+    if (found.some(z => z.type === 'eau')) lbl.push('🌊 cours d\'eau');
+    if (found.some(z => z.type === 'nat')) lbl.push('🐸 Natura 2000');
+    if (found.some(z => z.type === 'zni')) lbl.push('🌿 ZNIEFF');
+    if (found.some(z => z.type === 'eco')) lbl.push('🛡️ autre protection');
+    sumEl.textContent = allFailed ? '⚠️ vérification impossible'
+      : lbl.length ? lbl.join(' · ') + (errors ? ' (incomplet)' : '')
+      : (errors ? 'rien détecté (incomplet)' : '✅ rien détecté');
+  }
 
   const details       = d.details || {};
   const demandeAccomp = !!details.demandeAccompagnement;
   const surfaceHa     = d.surface_ha || null;
 
-  if (found.length === 0 && errors === checks.length) {
+  if (allFailed) {
     container.innerHTML = '<p class="adm-zone-indispo">⚠️ Service IGN indisponible – vérification manuelle requise.</p>';
     _appendTrackingSection(container, d, []);
     return;
   }
   if (found.length === 0) {
-    container.innerHTML = '<p class="adm-zone-ok">✅ Aucune zone protégée détectée à cette localisation.</p>';
+    container.innerHTML = '<p class="adm-zone-ok">✅ Aucune zone protégée, zone humide ni cours d\'eau détecté sur les étangs de la demande.</p>'
+      + (errors ? `<p class="adm-zone-indispo">⚠️ Vérification incomplète : ${esc([...failedKeys].map(k => ENV_LAYERS.find(l => l.key === k)?.short || k).join(', '))} non contrôlé(s).</p>` : '');
     _appendTrackingSection(container, d, []);
     return;
   }
 
-  const zhFound  = found.filter(z => z.type === 'zh');
-  const natFound = found.filter(z => z.type === 'nat');
-  const zniFound = found.filter(z => z.type === 'zni');
+  const zhFound   = found.filter(z => z.type === 'zh');
+  const natFound  = found.filter(z => z.type === 'nat');
+  const zniFound  = found.filter(z => z.type === 'zni');
+  const autres    = found.filter(z => z.type === 'eau' || z.type === 'eco');
+  const infos     = found.filter(z => z.type === 'info');
 
+  const tag = (z, cls) => `<span class="adm-ztag ${cls}">${z.icon} ${esc(z.name)}${z.siteName ? ` — ${esc(z.siteName)}` : ''}</span>`;
   let html = '<div class="adm-zone-tags">';
   zhFound.forEach (z => { html += `<span class="adm-ztag adm-ztag-zh">${z.icon} Zone humide${z.siteName ? ` — ${esc(z.siteName)}` : ''}</span>`; });
-  natFound.forEach(z => { html += `<span class="adm-ztag adm-ztag-eco">${z.icon} ${esc(z.name)}${z.siteName ? ` — ${esc(z.siteName)}` : ''}</span>`; });
-  zniFound.forEach(z => { html += `<span class="adm-ztag adm-ztag-eco">${z.icon} ${esc(z.name)}${z.siteName ? ` — ${esc(z.siteName)}` : ''}</span>`; });
+  autres.filter(z => z.type === 'eau').forEach(z => { html += tag(z, 'adm-ztag-zh'); });
+  natFound.forEach(z => { html += tag(z, 'adm-ztag-eco'); });
+  autres.filter(z => z.type === 'eco').forEach(z => { html += tag(z, 'adm-ztag-eco'); });
+  zniFound.forEach(z => { html += tag(z, 'adm-ztag-eco'); });
+  infos.forEach(z => { html += tag(z, 'adm-ztag-info'); });
   html += '</div>';
+  if (errors) html += `<p class="adm-zone-indispo">⚠️ Vérification incomplète : ${esc([...failedKeys].map(k => ENV_LAYERS.find(l => l.key === k)?.short || k).join(', '))} non contrôlé(s).</p>`;
 
   html += buildDemarchesHtml(zhFound, natFound, zniFound, demandeAccomp, surfaceHa);
   container.innerHTML = html;
 
   // Map upstream type codes to determineProcedures format (nat/zni → eco)
-  const zonesForTracking = found.map(z => ({
+  const zonesForTracking = found.filter(z => z.type !== 'info' && z.type !== 'eau').map(z => ({
     type: z.type === 'zh' ? 'zh' : 'eco',
     name: z.name,
     siteName: z.siteName || '',

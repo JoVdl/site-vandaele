@@ -731,6 +731,7 @@
     .adm-ztag { padding: .2rem .6rem; border-radius: 99px; font-size: .73rem; font-weight: 600; }
     .adm-ztag-zh  { background: #dbeafe; color: #1e40af; }
     .adm-ztag-eco { background: #fef9c3; color: #854d0e; }
+    .adm-ztag-info { background: #eef2f7; color: #334155; }
     .adm-demarches { margin-top: .3rem; }
     .adm-demarches-title { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--gray-500); margin-bottom: .5rem; }
     .adm-demarche-card { border-radius: 9px; border: 1.5px solid; margin-bottom: .55rem; overflow: hidden; }
@@ -1111,6 +1112,15 @@
 .acces-pin-wrap .acces-dot { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
   background: #1e3a8a; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-size: 15px; line-height: 1; }
 .acces-pin-wrap .acces-pin { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); background: #1e3a8a; color: #fff; font-weight: 800; font-size: .72rem; padding: .2rem .5rem; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+/* Sections repliables du détail d'une demande (zones, session) : fermées par défaut */
+.dsec-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.dsec-fold > summary::-webkit-details-marker { display: none; }
+.dsec-fold > summary h3 { margin: 0; }
+.dsec-fold > summary::after { content: '▸'; margin-left: auto; color: var(--gray-500); font-size: .9rem; transition: transform .15s; }
+.dsec-fold[open] > summary::after { transform: rotate(90deg); }
+.dsec-fold[open] > summary { margin-bottom: .75rem; }
+.dsec-fold-sum { font-size: .78rem; color: var(--gray-600); }
+.dsec-fold-flag { font-size: .72rem; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: .1rem .5rem; }
 </style>
 </head>
 <body style="visibility:hidden">
@@ -1438,7 +1448,8 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=3"></script>
+<script src="js/env-zones.js?v=1"></script>
+<script src="js/admin.js?v=4"></script>
 <script src="js/simulateur.js?v=5"></script>
 </body>
 </html>
