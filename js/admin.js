@@ -78,6 +78,8 @@ auth.onAuthStateChanged(user => {
     return;
   }
   if (user) {
+    // Cet appareil sert à l'administration : ses visites du site sont comptées « équipe », pas comme des visiteurs
+    try { localStorage.setItem('cv_equipe', '1'); } catch (e) { /* stockage indisponible */ }
     loginScreen.hidden = true;
     dashboard.hidden   = false;
     set('user-email', user.email);
@@ -2428,6 +2430,11 @@ function renderStats(allRows, days) {
   if (!rows.length) return '<div class="state-msg">Aucune visite externe enregistrée sur cette période.' + (team.length ? ` (${team.length} visite(s) de l'équipe exclue(s))` : '') + '</div>';
   const visits = rows.length;
   const sessions = new Set(rows.map(r => r.sid)).size;
+  // Visiteur : identifiant anonyme (13 mois) quand il existe, sinon la visite elle-même
+  const vkey = r => r.vid || ('s:' + r.sid);
+  const visitors = new Set(rows.map(vkey)).size;
+  const withVid = rows.filter(r => r.vid);
+  const newVisitors = new Set(withVid.filter(r => r.vnew).map(r => r.vid)).size;
   const avgSeconds = Math.round(rows.reduce((a, r) => a + (r.duration || 0), 0) / visits);
   const fmtDur = s => s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`;
 
@@ -2437,24 +2444,32 @@ function renderStats(allRows, days) {
     const d = toDate(r.ts);
     if (!d) return;
     const k = dayKey(d);
-    byDay[k] = byDay[k] || { v: 0, s: new Set() };
+    byDay[k] = byDay[k] || { v: 0, s: new Set(), u: new Set() };
     byDay[k].v++;
     byDay[k].s.add(r.sid);
+    byDay[k].u.add(vkey(r));
   });
   const series = [];
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000);
     const k = dayKey(d);
-    series.push({ k, d, v: byDay[k]?.v || 0, s: byDay[k]?.s.size || 0 });
+    series.push({ k, d, v: byDay[k]?.v || 0, s: byDay[k]?.s.size || 0, u: byDay[k]?.u.size || 0 });
   }
-  // Échelle verticale : graduations « rondes » à gauche, valeurs lisibles sans survol
-  const { top, ticks } = niceScale(Math.max(1, ...series.map(x => x.v)));
+  // Barres = visiteurs uniques du jour ; échelle verticale à graduations « rondes »
+  const { top, ticks } = niceScale(Math.max(1, ...series.map(x => x.u)));
   const showVals = days <= 30;
   const bars = series.map(x => {
-    const pct = Math.round(x.v / top * 100);
-    const val = showVals && x.v > 0 ? `<em class="st-val" style="bottom:${pct}%">${x.v}</em>` : '';
-    return `<div class="st-bar" data-day="${x.k}" onclick="showStatsDay('${x.k}')" title="${x.d.toLocaleDateString('fr-FR')} : ${x.v} vue(s), ${x.s} visiteur(s). Cliquer pour le détail."><span style="height:${pct}%"></span>${val}</div>`;
+    const pct = Math.round(x.u / top * 100);
+    const val = showVals && x.u > 0 ? `<em class="st-val" style="bottom:${pct}%">${x.u}</em>` : '';
+    return `<div class="st-bar" data-day="${x.k}" onclick="showStatsDay('${x.k}')" title="${x.d.toLocaleDateString('fr-FR')} : ${x.u} visiteur(s) unique(s), ${x.s} visite(s), ${x.v} page(s) vue(s). Cliquer pour le détail."><span style="height:${pct}%"></span>${val}</div>`;
   }).join('');
+  // Heure des visites : début de chaque visite, heure par heure
+  const startOf = {};
+  rows.forEach(r => { const d = toDate(r.ts); if (d && (!startOf[r.sid] || d < startOf[r.sid])) startOf[r.sid] = d; });
+  const perHour = Array(24).fill(0);
+  Object.values(startOf).forEach(d => perHour[d.getHours()]++);
+  const hMax = Math.max(1, ...perHour);
+  const hourChart = `<div class="st-hours">${perHour.map((n, h) => `<div class="st-hour" title="${h} h – ${h + 1} h : ${n} visite(s)"><span style="height:${Math.round(n / hMax * 100)}%"></span><em>${n || ''}</em><i>${h % 3 === 0 ? h + 'h' : ''}</i></div>`).join('')}</div>`;
   const yAxis = ticks.map(t => `<span style="bottom:${t / top * 100}%">${t}</span>`).join('');
   const grid = ticks.map(t => `<i class="st-gridline" style="bottom:${t / top * 100}%"></i>`).join('');
   const chart = `<div class="st-chartwrap"><div class="st-yaxis">${yAxis}</div><div class="st-plot">${grid}<div class="st-chart">${bars}</div></div></div>`;
@@ -2499,18 +2514,24 @@ function renderStats(allRows, days) {
 
   return `
     <div class="st-kpis">
-      <div class="st-kpi"><b>${visits}</b><span>Pages vues</span></div>
+      <div class="st-kpi st-kpi-main"><b>${visitors}</b><span>Visiteurs uniques</span></div>
+      ${withVid.length ? `<div class="st-kpi"><b>${newVisitors}</b><span>Nouveaux visiteurs</span></div>` : ''}
       <div class="st-kpi"><b>${sessions}</b><span>Visites</span></div>
+      <div class="st-kpi"><b>${visits}</b><span>Pages vues</span></div>
       <div class="st-kpi"><b>${(visits / Math.max(sessions, 1)).toFixed(1).replace('.', ',')}</b><span>Pages par visite</span></div>
       <div class="st-kpi"><b>${fmtDur(avgSeconds)}</b><span>Temps moyen par page</span></div>
-      <div class="st-kpi"><b>${team.length}</b><span>Visites de l’équipe (exclues)</span></div>
+      <div class="st-kpi"><b>${new Set(team.map(r => r.sid)).size}</b><span>Visites de l’équipe (exclues)</span></div>
     </div>
     <div class="st-card">
-      <h3>Pages vues par jour</h3>
+      <h3>Visiteurs uniques par jour <small style="font-weight:500;text-transform:none;letter-spacing:0">· cliquez sur un jour pour le détail</small></h3>
       ${chart}
       <div class="st-axis"><span>${first}</span><span>${last}</span></div>
     </div>
     <div id="stats-day"></div>
+    <div class="st-card">
+      <h3>Heure des visites (début de la visite)</h3>
+      ${hourChart}
+    </div>
     <div class="st-grid">
       ${section('Pages les plus vues', pages)}
       ${section("Comment les visiteurs arrivent", sources)}
@@ -2523,7 +2544,6 @@ function renderStats(allRows, days) {
       ${detailed.length ? section('Navigateur', browsers) : ''}
       ${detailed.length ? section('Système', systems) : ''}
       ${detailed.length ? section('Taille de l’écran', screens) : ''}
-      ${detailed.length ? section('Moment de la visite (heure de Paris)', timeBands) : ''}
       ${scrolled.length ? section('Profondeur de lecture', scrollBands) : ''}
     </div>
     ${detailed.length ? '' : '<div class="state-msg">Les informations techniques (langue, navigateur, pays probable…) apparaîtront après la mise à jour du suivi.</div>'}`;
@@ -2572,6 +2592,17 @@ function showStatsDay(k) {
   const pagesTotal = day.length;
   const hm = d => d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const fmtDur = s => s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`;
+  // Combien de visites ce visiteur avait déjà faites (sur la période chargée) avant celle-ci
+  const visitsOf = {};
+  statsRows.forEach(r => { if (!r.vid) return; const d = toDate(r.ts); if (!d) return; (visitsOf[r.vid] = visitsOf[r.vid] || {})[r.sid] = Math.min(visitsOf[r.vid][r.sid] || Infinity, +d); });
+  const who = first => {
+    if (!first.vid) return '<small>–</small>';
+    const starts = Object.values(visitsOf[first.vid] || {}).sort((a, b) => a - b);
+    const rank = starts.indexOf((visitsOf[first.vid] || {})[first.sid]) + 1;
+    const code = first.vid.slice(-4).toUpperCase();
+    if (first.vnew) return `<span class="sd-tag sd-new">Nouveau</span><br><small>n° ${esc(code)}</small>`;
+    return `<span class="sd-tag sd-back">Revenu${rank > 1 ? ` · ${rank}ᵉ visite` : ''}</span><br><small>n° ${esc(code)}</small>`;
+  };
   const rowsHtml = list.map(ses => {
     const first = ses.rows[0];
     const isTeam = first.source === 'équipe';
@@ -2586,6 +2617,7 @@ function showStatsDay(k) {
     const ecran = first.ecran ? esc(first.ecran) : '–';
     return `<tr>
       <td>${hm(ses.start)}</td>
+      <td>${isTeam ? '<span class="sd-tag sd-team">Équipe</span>' : who(first)}</td>
       <td>${pagesSeq}<br><small>${ses.rows.length} page(s)${first.entry ? '' : ''}</small></td>
       <td>${origin}${ref}</td>
       <td>${tech}</td>
@@ -2598,17 +2630,18 @@ function showStatsDay(k) {
     <div class="st-card">
       <h3>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</h3>
       <div class="sd-kpis">
+        <span><b>${new Set(list.filter(x => x.rows[0].source !== 'équipe').map(x => x.rows[0].vid || x.rows[0].sid)).size}</b> visiteur(s) unique(s)</span>
         <span><b>${extVisits}</b> visite(s) externe(s)</span>
         <span><b>${teamVisits}</b> visite(s) de l’équipe</span>
         <span><b>${pagesTotal}</b> page(s) vue(s)</span>
       </div>
       <div class="sd-wrap">
         <table class="sd-table">
-          <tr><th>Heure</th><th>Pages visitées</th><th>Provenance</th><th>Appareil · navigateur · système</th><th>Pays probable</th><th>Écran</th><th>Durée</th></tr>
+          <tr><th>Heure</th><th>Visiteur</th><th>Pages visitées</th><th>Provenance</th><th>Appareil · navigateur · système</th><th>Pays probable</th><th>Écran</th><th>Durée</th></tr>
           ${rowsHtml}
         </table>
       </div>
-      <p style="font-size:.72rem;color:var(--gray-500);margin:.6rem 0 0;">Une ligne = une visite (un visiteur sur une période continue). La ville n'est pas enregistrée : seul le fuseau horaire permet d'estimer le pays.</p>
+      <p style="font-size:.72rem;color:var(--gray-500);margin:.6rem 0 0;">Une ligne = une visite (un visiteur sur une période continue). « n° » = les 4 derniers caractères de l'identifiant anonyme du visiteur : le même n° sur plusieurs lignes ou plusieurs jours, c'est la même personne (même appareil). La ville n'est pas enregistrée : seul le fuseau horaire permet d'estimer le pays.</p>
     </div>`;
 }
 

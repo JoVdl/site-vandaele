@@ -3,6 +3,8 @@
 // Une ligne par page vue dans la collection Firestore `visites`.
 // Pas d'adresse IP, pas de cookie, identifiant de session aléatoire
 // gardé uniquement dans sessionStorage (effacé à la fermeture de l'onglet).
+// Visiteurs uniques : identifiant anonyme aléatoire gardé 13 mois au plus dans le navigateur
+// (localStorage), jamais créé si le visiteur a refusé les cookies sur le bandeau.
 // Désactivé si le visiteur demande « Ne pas suivre ».
 // ============================================================
 (function () {
@@ -32,6 +34,22 @@
   }
 
   var sid = session('cv_sid', randomId);
+
+  // Identifiant anonyme de visiteur (13 mois au plus) : reconnaît un visiteur qui revient un autre jour
+  var vid = '', vnew = false;
+  try {
+    if (localStorage.getItem('cookies_choice') !== 'refused') {
+      var saved = JSON.parse(localStorage.getItem('cv_vid') || 'null');
+      if (!saved || !saved.id || Date.now() - (saved.t || 0) > 395 * 86400000) {
+        saved = { id: randomId(), t: Date.now() };
+        localStorage.setItem('cv_vid', JSON.stringify(saved));
+        vnew = true;
+      }
+      vid = String(saved.id).slice(0, 40);
+    } else {
+      localStorage.removeItem('cv_vid');
+    }
+  } catch (e) { vid = ''; }
   var previous = parseInt(session('cv_pages', function () { return '0'; }), 10) || 0;
   try { sessionStorage.setItem('cv_pages', String(previous + 1)); } catch (e) { /* navigation privée */ }
   var entry = previous === 0; // première page vue de la visite = page d'entrée
@@ -109,6 +127,7 @@
       ecran:    { stringValue: ecran },
       defilement: { integerValue: String(Math.min(100, Math.max(0, maxScroll))) }
     } };
+    if (vid) { body.fields.vid = { stringValue: vid }; body.fields.vnew = { booleanValue: vnew && entry }; }
     try {
       fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body), keepalive: true }).catch(function () {});

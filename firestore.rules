@@ -32,7 +32,7 @@ service cloud.firestore {
     match /visites/{visiteId} {
       allow create: if request.resource.data.keys().hasOnly(
           ['path', 'ts', 'duration', 'source', 'referrer', 'device', 'sid', 'entry', 'campaign',
-           'lang', 'fuseau', 'navigateur', 'systeme', 'ecran', 'defilement'])
+           'lang', 'fuseau', 'navigateur', 'systeme', 'ecran', 'defilement', 'vid', 'vnew'])
         && request.resource.data.path is string && request.resource.data.path.size() <= 200
         && request.resource.data.ts is timestamp
         && request.resource.data.duration is int && request.resource.data.duration >= 0
@@ -48,7 +48,9 @@ service cloud.firestore {
         && (!('navigateur' in request.resource.data) || (request.resource.data.navigateur is string && request.resource.data.navigateur.size() <= 20))
         && (!('systeme' in request.resource.data) || (request.resource.data.systeme is string && request.resource.data.systeme.size() <= 20))
         && (!('ecran' in request.resource.data) || (request.resource.data.ecran is string && request.resource.data.ecran.size() <= 20))
-        && (!('defilement' in request.resource.data) || (request.resource.data.defilement is int && request.resource.data.defilement >= 0 && request.resource.data.defilement <= 100));
+        && (!('defilement' in request.resource.data) || (request.resource.data.defilement is int && request.resource.data.defilement >= 0 && request.resource.data.defilement <= 100))
+        && (!('vid' in request.resource.data) || (request.resource.data.vid is string && request.resource.data.vid.size() <= 40))
+        && (!('vnew' in request.resource.data) || request.resource.data.vnew is bool);
       allow read, update, delete: if estAdmin();
     }
 
