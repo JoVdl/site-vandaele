@@ -4199,7 +4199,7 @@ function auditScenarios() {
 // Exécuté dans la fenêtre de l'outil d'estimation
 const AUDIT_RUNNER = `function (sc) {
   state.travaux = new Set(sc.works); state.typeClient = sc.profile; state.acces = sc.acces;
-  state.pctFauc = sc.pct; state.faucJussie = sc.jussie; state.faucExport = sc.fexp;
+  state.pctFauc = sc.pct; state.faucJussie = sc.jussie; state.faucExport = sc.fexp; state.faucEtangsForce = sc.faucEtangs || 1;
   state.densiteBroyage = sc.dens; state.sortieRoseaux = sc.sortie; state.avecRamassage = sc.sortie !== 'broyage';
   state.lgBerges = sc.lg; state.typeBerge = sc.berge; state.lgMesure = null;
   state.epaisseurHydro = sc.depth; state.destinationVaseHydro = sc.destH; state.destinationVase = sc.destC;

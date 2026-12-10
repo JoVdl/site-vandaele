@@ -985,6 +985,14 @@ const CLIENT_DETAIL_LABELS = { statut_occupant: 'Statut', type_structure: 'Type'
 
 // ── SYNC DETAIL SECTIONS ──────────────────────────────────────
 // Hydrocurage et curage mécanique cochés ensemble : une seule série de questions (vase et destination)
+// Nombre d'étangs à faucarder : zones de faucardage retenues sur la carte, sinon étangs mesurés
+// (le simulateur de l'admin impose sa valeur avec state.faucEtangsForce)
+function faucEtangsCount() {
+  if (state.faucEtangsForce > 0) return Math.round(state.faucEtangsForce);
+  const z = (state.zones || []).filter(x => x.type === 'faucardage').length;
+  if (z) return z;
+  return state.zoneType === 'etangs-multiples' && state.ponds?.length ? state.ponds.length : 1;
+}
 function bothCurage() {
   return state.travaux.has('hydrocurage') && state.travaux.has('curage');
 }
@@ -1669,8 +1677,24 @@ function computeEstimation() {
     addMobi(t);
     const surf = state.surfFaucMesure ?? ((state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100));
     const m = accMod(t, acces);
-    const bMin = surf * tc.base.min * m;
-    const bMax = surf * tc.base.max * m;
+    let bMin = surf * tc.base.min * m;
+    let bMax = surf * tc.base.max * m;
+    // Plusieurs étangs : une mise à l'eau de la faucardeuse par étang en plus du premier.
+    // Le temps est valorisé au prix d'une heure de faucardage et fondu dans la ligne (pas de ligne à part).
+    const nEtangs = faucEtangsCount();
+    if (nEtangs > 1) {
+      const tp = TARIFS.temps || {};
+      const key = state.faucExport && state.faucExport !== 'sur-place' ? 'faucRamassage' : 'faucSans';
+      const rdr = (tp.rendements || {})[key] || {};
+      const rdDef = key === 'faucRamassage' ? 0.4 : 0.5;
+      let rMin = rdr.jourMin > 0 ? rdr.jourMin : (rdr.jour > 0 ? rdr.jour : rdDef);
+      let rMax = rdr.jourMax > 0 ? rdr.jourMax : rMin;
+      if (rdr.mode === 'moyenne') rMin = rMax = (rMin + rMax) / 2;
+      const hJour = tp.heuresJour || 7;
+      const hEau = (nEtangs - 1) * (tp.miseEauH ?? 1);
+      bMin += hEau * Math.min(rMin, rMax) * tc.base.min * m / hJour;
+      bMax += hEau * Math.max(rMin, rMax) * tc.base.max * m / hJour;
+    }
     totalMin += bMin; totalMax += bMax;
     lines.push({ group: curGroup, label: `Faucardage (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
     if (state.faucExport === 'export-terrain' || state.faucExport === 'reprise-terrain' || state.faucExport === 'export-complet') {
