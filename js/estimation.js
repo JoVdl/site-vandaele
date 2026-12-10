@@ -1011,7 +1011,7 @@ function syncDetailSections() {
 // Photo illustrant le type de protection choisi (rien pour « Je ne sais pas »)
 const BERGE_PHOTOS = {
   enrochement: { src: 'assets/img/defense-de-berges-1.jpg', cap: 'Enrochement : blocs de pierre posés au pied de la berge' },
-  palplanche:  { src: 'assets/img/defenses-de-berges.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
+  palplanche:  { src: 'assets/img/defense-de-berges-palplanches-bois.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
   gabion:      { src: '', cap: '' },
   vegetal:     { src: '', cap: '' },
   retalutage:  { src: 'assets/img/terrassements.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },

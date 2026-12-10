@@ -2846,6 +2846,11 @@ img[src*="travaux-en-marais"] { object-fit: contain; background: #1c2e1c; }
 .svc-media-gallery img:first-child {
   grid-column: 1 / -1;
 }
+/* Grande photo en haut + 3 vignettes en dessous */
+.svc-media-gallery-1x3 {
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 3fr 2fr;
+}
 
 /* Contenu textuel */
 .svc-split-content h2 {
