@@ -541,6 +541,9 @@
       border: 2px solid var(--gray-200);
       margin-bottom: .75rem;
       position: relative;
+      /* Les boutons et légendes de la carte restent dans la carte : ils ne passent plus au-dessus du bandeau du site au défilement */
+      isolation: isolate;
+      z-index: 0;
     }
     #leaflet-map {
       width: 100%;
