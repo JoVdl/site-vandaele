@@ -1102,6 +1102,15 @@
       .sm-wrap { grid-template-columns: 1fr; }
       .sm-result { position: static; }
     }
+/* Carte d'une demande : mêmes repères que l'outil d'estimation */
+.leaflet-tooltip.pond-label { background: #fff; border: 1px solid #DB2777; color: #9D174D; font-weight: 700; font-size: .72rem; padding: 2px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.25); text-align: center; line-height: 1.15; }
+.leaflet-tooltip.pond-label::before { display: none; }
+.leaflet-tooltip.pond-label .pond-area { display: block; font-weight: 600; font-size: .66rem; color: #BE185D; }
+.leaflet-tooltip.berge-label { border-color: #EAB308; color: #854D0E; }
+.acces-pin-wrap { position: relative; }
+.acces-pin-wrap .acces-dot { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  background: #1e3a8a; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-size: 15px; line-height: 1; }
+.acces-pin-wrap .acces-pin { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); background: #1e3a8a; color: #fff; font-weight: 800; font-size: .72rem; padding: .2rem .5rem; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 </style>
 </head>
 <body style="visibility:hidden">
@@ -1429,7 +1438,7 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=2"></script>
+<script src="js/admin.js?v=3"></script>
 <script src="js/simulateur.js?v=5"></script>
 </body>
 </html>

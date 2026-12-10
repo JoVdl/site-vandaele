@@ -1407,6 +1407,27 @@ function loadLeaflet(cb) {
   document.head.appendChild(script);
 }
 
+// Surface géodésique d'un polygone GeoJSON en m² (même calcul que Leaflet.draw), trous déduits
+function adminRingArea(ring) {
+  const d2r = Math.PI / 180, R = 6378137;
+  let a = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const p1 = ring[i], p2 = ring[(i + 1) % ring.length];
+    a += (p2[0] - p1[0]) * d2r * (2 + Math.sin(p1[1] * d2r) + Math.sin(p2[1] * d2r));
+  }
+  return Math.abs(a * R * R / 2);
+}
+function adminGeoArea(g) {
+  const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+  return Math.round(polys.reduce((t, rings) => t + rings.reduce((u, r, i) => u + (i ? -1 : 1) * adminRingArea(r), 0), 0));
+}
+function adminGeoLength(g) {
+  const lines = g.type === 'MultiLineString' ? g.coordinates : [g.coordinates];
+  let len = 0;
+  lines.forEach(l => { for (let i = 1; i < l.length; i++) len += L.latLng(l[i - 1][1], l[i - 1][0]).distanceTo(L.latLng(l[i][1], l[i][0])); });
+  return len;
+}
+
 function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { zones: [], distances: {} }, accessPt = null) {
   const el = document.getElementById('admin-map');
   if (!el) return;
@@ -1425,8 +1446,26 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
     const allBounds = [];
 
     if (geojson) {
+      // Même rendu que l'outil d'estimation : étangs en rose, numérotés, surface écrite dessus ;
+      // linéaire de berges en jaune avec sa longueur
+      const polys = (geojson.type === 'FeatureCollection' ? geojson.features : [geojson])
+        .filter(f => /Polygon/.test((f.geometry || f).type || ''));
+      let n = 0;
       const layer = L.geoJSON(geojson, {
-        style: { color: '#4E7D68', weight: 2.5, fillColor: '#8DBBA5', fillOpacity: 0.2 }
+        style: f => /LineString/.test(f.geometry.type)
+          ? { color: '#EAB308', weight: 4 }
+          : { color: '#DB2777', weight: 2.5, fillColor: '#F472B6', fillOpacity: 0.45 },
+        onEachFeature: (f, l) => {
+          if (/Polygon/.test(f.geometry.type)) {
+            n++;
+            const m2 = adminGeoArea(f.geometry);
+            const name = polys.length > 1 ? `Étang ${n}` : 'Étang';
+            l.bindTooltip(`${name}<span class="pond-area">${m2.toLocaleString('fr-FR')} m²</span>`, { permanent: true, direction: 'center', className: 'pond-label' });
+          } else if (/LineString/.test(f.geometry.type)) {
+            const len = Math.round(adminGeoLength(f.geometry));
+            l.bindTooltip(`Berges · ${len.toLocaleString('fr-FR')} m`, { permanent: true, direction: 'center', className: 'pond-label berge-label' });
+          }
+        },
       }).addTo(adminMap);
       try { allBounds.push(layer.getBounds()); } catch(e) {}
     } else if (lat && lng) {
@@ -1474,7 +1513,8 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
       }
     });
     if (accessPt) {
-      const am = L.marker([accessPt.lat, accessPt.lng], { icon: L.divIcon({ className: 'acces-pin-wrap', html: '<div style="background:#1e3a8a;color:#fff;font-weight:800;font-size:11px;padding:2px 6px;border-radius:8px;white-space:nowrap;">🚪 Accès</div>', iconAnchor: [30, 12] }) }).addTo(adminMap);
+      // Même marqueur que l'outil : le rond est exactement sur le point choisi, l'étiquette à côté
+      L.marker([accessPt.lat, accessPt.lng], { icon: L.divIcon({ className: 'acces-pin-wrap', html: '<span class="acces-dot">🚪</span><span class="acces-pin">Accès</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(adminMap);
       allBounds.push(L.latLngBounds([[accessPt.lat, accessPt.lng], [accessPt.lat, accessPt.lng]]));
     }
 
@@ -1493,7 +1533,7 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
       legend.onAdd = () => {
         const div = L.DomUtil.create('div');
         div.style.cssText = 'background:rgba(255,255,255,.92);padding:4px 8px;border-radius:6px;font-size:11px;line-height:1.8;box-shadow:0 1px 4px rgba(0,0,0,.2);pointer-events:none;';
-        const rows = [`<div><span style="display:inline-block;width:11px;height:11px;background:#8DBBA5;border:1.5px solid #4E7D68;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Étang</div>`];
+        const rows = [`<div><span style="display:inline-block;width:11px;height:11px;background:#F472B6;border:1.5px solid #DB2777;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Étang</div>`];
         epandageOverlays.forEach(({ label }, idx) => {
           const c = epandageColors[idx] || '#f59e0b';
           rows.push(`<div><span style="display:inline-block;width:11px;height:11px;background:${c};border:1.5px solid ${c};border-radius:2px;margin-right:5px;vertical-align:middle;opacity:.7;"></span>${esc(label)}</div>`);
