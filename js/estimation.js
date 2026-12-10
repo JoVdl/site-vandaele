@@ -2263,6 +2263,16 @@ if (mapEl && typeof L !== 'undefined') {
   let waterOn = false, waterTimer = null, waterReq = 0, waterMsgWanted = false;
   let keepWater = false;
   let waterUserOff = false;   // l'utilisateur a masqué les plans d'eau : on ne les réaffiche pas d'office   // vrai pendant le passage en « plusieurs étangs » déclenché par un clic
+  // ✂️ Garder une partie de la berge (déclaré avant la commande de la carte qui l'affiche)
+  let bergeCut = null;               // null, ou { step: 1 | 2, first: { b, s, ll } }
+  const cutMarks = L.featureGroup().addTo(map);
+  const btnCut = document.createElement('button');
+  btnCut.type = 'button';
+  btnCut.className = 'map-tab';
+  btnCut.textContent = '✂️';
+  btnCut.title = 'Berges : ne garder qu\'une partie du contour';
+  btnCut.setAttribute('aria-label', btnCut.title);
+  btnCut.style.display = 'none';
   const btnWater = document.createElement('button');
   btnWater.type = 'button';
   btnWater.className = 'map-tab';
@@ -2287,6 +2297,7 @@ if (mapEl && typeof L !== 'undefined') {
         btnBerges.title = 'Berges : mesurer le périmètre des plans d\'eau, ou tracer le linéaire';
         btnBerges.setAttribute('aria-label', btnBerges.title);
         div.appendChild(btnBerges);
+        div.appendChild(btnCut);
       }
       L.DomEvent.disableClickPropagation(div);
       return div;
@@ -2350,8 +2361,9 @@ if (mapEl && typeof L !== 'undefined') {
     });
     if (bergesLines.length && !state.lat) { const c = bergesLines[0].layer.getBounds().getCenter(); state.lat = c.lat; state.lng = c.lng; }
     computeEstimation();
+    syncCutButton();
     if (infoBar) infoBar.innerHTML = bergesLines.length
-      ? `✅ Linéaire de berges : <strong>${total.toLocaleString('fr-FR')} ml</strong>. Zoomez pour ajuster : cliquez sur un point pour le supprimer, ou faites-le glisser.`
+      ? `✅ Linéaire de berges : <strong>${total.toLocaleString('fr-FR')} ml</strong>. Une partie seulement ? Utilisez ✂️ puis cliquez sur le début et la fin. Zoomez pour ajuster les points.`
       : "📏 Cliquez sur un plan d'eau pour mesurer ses berges (son périmètre).";
   }
   function removeBerge(b) {
@@ -2365,11 +2377,15 @@ if (mapEl && typeof L !== 'undefined') {
   function toggleBerge(cand) {
     if (cand.berge && bergesLines.includes(cand.berge)) { removeBerge(cand.berge); cand.berge = null; return; }
     const raw = cand.layer.getLatLngs();
-    let ring = simplifyRing(Array.isArray(raw[0]) ? raw[0] : raw, 40).slice();
+    const outer = Array.isArray(raw[0]) ? raw[0] : raw;
+    let ring = simplifyRing(outer, 40).slice();
     // La ligne fait le tour complet : on referme sur le premier point
     if (ring.length > 1 && !ring[0].equals(ring[ring.length - 1])) ring.push(ring[0]);
+    // Contour détaillé gardé à part : il sert à découper une portion de berge (✂️)
+    const full = simplifyRing(outer, 160).slice();
+    if (full.length > 1 && !full[0].equals(full[full.length - 1])) full.push(full[0]);
     const line = L.polyline(ring, { color: '#EAB308', weight: 4, opacity: 0.95 });
-    const b = { layer: line, key: cand.key, len: lineLength(line) };
+    const b = { layer: line, key: cand.key, len: lineLength(line), full, cut: null };
     b.editor = new L.Edit.Poly(line);
     line.on('edit', () => { b.len = lineLength(line); applyBergesTotal(); });
     bergesLinesLayer.addLayer(line);
@@ -2379,6 +2395,112 @@ if (mapEl && typeof L !== 'undefined') {
     updatePondEditors();
     applyBergesTotal();
   }
+  // ── ✂️ GARDER UNE PARTIE DE LA BERGE : clic sur le début, clic sur la fin ──
+  // La portion la plus courte entre les deux points est gardée ; « l'autre côté » prend le reste du tour.
+  function cumLengths(pts) { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + pts[i - 1].distanceTo(pts[i])); return c; }
+  // Point du contour le plus proche d'un clic : position le long du tour (m) et distance à l'écran (px)
+  function projectOnRing(b, ll) {
+    const pts = b.full, cum = cumLengths(pts), p = map.latLngToLayerPoint(ll);
+    let best = null;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = map.latLngToLayerPoint(pts[i]), c = map.latLngToLayerPoint(pts[i + 1]);
+      const dx = c.x - a.x, dy = c.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+      const q = L.point(a.x + t * dx, a.y + t * dy), d = q.distanceTo(p);
+      if (!best || d < best.px) best = { px: d, s: cum[i] + t * pts[i].distanceTo(pts[i + 1]), ll: map.layerPointToLatLng(q) };
+    }
+    return best;
+  }
+  // Morceau du tour entre deux positions, en avançant (et en repassant par le départ si besoin)
+  function ringSlice(pts, s1, s2) {
+    const cum = cumLengths(pts), total = cum[cum.length - 1];
+    const at = s => { s = ((s % total) + total) % total; for (let i = 0; i < pts.length - 1; i++) if (s <= cum[i + 1]) { const t = (s - cum[i]) / Math.max(cum[i + 1] - cum[i], 1e-9); return L.latLng(pts[i].lat + t * (pts[i + 1].lat - pts[i].lat), pts[i].lng + t * (pts[i + 1].lng - pts[i].lng)); } return pts[pts.length - 1]; };
+    const len = ((s2 - s1) % total + total) % total;
+    const out = [at(s1)];
+    for (let k = 0; k < 2 * pts.length; k++) {
+      const i = k % (pts.length - 1), sv = cum[i] + Math.floor(k / (pts.length - 1)) * total;
+      const rel = sv - s1;
+      if (rel > 0 && rel < len) out.push(pts[i]);
+    }
+    out.push(at(s2));
+    return out;
+  }
+  function applyCut(b, keepOther = false) {
+    const total = cumLengths(b.full).slice(-1)[0];
+    const { s1, s2 } = b.cut;
+    const fwd = ((s2 - s1) % total + total) % total;
+    const shortFwd = fwd <= total - fwd;
+    const forward = keepOther ? !shortFwd : shortFwd;
+    const pts = forward ? ringSlice(b.full, s1, s2) : ringSlice(b.full, s2, s1);
+    b.cut.other = keepOther;
+    setBergeLine(b, simplifyRing(pts, 40));
+    updatePondEditors();
+    applyBergesTotal();
+    if (infoBar) infoBar.innerHTML = `✂️ Portion gardée : <strong>${b.len.toLocaleString('fr-FR')} ml</strong> · <a href="#" data-berge-act="other">↔️ Prendre l'autre côté</a> · <a href="#" data-berge-act="full">Rétablir le tour complet</a>`;
+    infoBar.dataset.bergeIdx = String(bergesLines.indexOf(b));
+  }
+  // Remplace le tracé d'une berge : l'outil de retouche est recréé (il garde sinon les anciens points)
+  function setBergeLine(b, latlngs) {
+    if (b.editor && b.editor.enabled()) b.editor.disable();
+    b.layer.setLatLngs(latlngs);
+    b.len = lineLength(b.layer);
+    b.editor = new L.Edit.Poly(b.layer);
+  }
+  function endCut() {
+    bergeCut = null;
+    cutMarks.clearLayers();
+    btnCut.classList.remove('active-berges');
+  }
+  function startCut() {
+    if (bergeCut) { endCut(); applyBergesTotal(); return; }
+    if (!bergesLines.length) return;
+    bergeCut = { step: 1, first: null };
+    btnCut.classList.add('active-berges');
+    if (infoBar) infoBar.innerHTML = '✂️ Cliquez sur le <strong>début</strong> de la berge à traiter, sur le trait jaune.';
+  }
+  // Clic pendant la découpe (sur la carte, un plan d'eau ou un étang) : renvoie vrai s'il a été utilisé
+  function cutClick(ll) {
+    if (!bergeCut) return false;
+    let best = null;
+    bergesLines.forEach(b => { if (!b.full) return; const r = projectOnRing(b, ll); if (r && (!best || r.px < best.px)) best = { ...r, b }; });
+    if (!best || best.px > 40) {
+      if (infoBar) infoBar.innerHTML = '✂️ Cliquez plus près du trait jaune de la berge.';
+      return true;
+    }
+    if (bergeCut.step === 1 || bergeCut.first.b !== best.b) {
+      bergeCut = { step: 2, first: best };
+      cutMarks.clearLayers();
+      L.circleMarker(best.ll, { radius: 7, color: '#111827', weight: 2, fillColor: '#EAB308', fillOpacity: 1 }).addTo(cutMarks);
+      if (infoBar) infoBar.innerHTML = '✂️ Cliquez maintenant sur la <strong>fin</strong> de la berge à traiter.';
+      return true;
+    }
+    const b = best.b;
+    b.cut = { s1: bergeCut.first.s, s2: best.s, other: false };
+    endCut();
+    applyCut(b);
+    return true;
+  }
+  btnCut.addEventListener('click', startCut);
+  map.on('click', e => { if (bergeCut) cutClick(e.latlng); });
+  infoBar?.addEventListener('click', e => {
+    const a = e.target.closest('[data-berge-act]');
+    if (!a) return;
+    e.preventDefault();
+    const b = bergesLines[+infoBar.dataset.bergeIdx];
+    if (!b) return;
+    if (a.dataset.bergeAct === 'other' && b.cut) applyCut(b, !b.cut.other);
+    if (a.dataset.bergeAct === 'full') {
+      b.cut = null;
+      setBergeLine(b, simplifyRing(b.full, 40));
+      updatePondEditors();
+      applyBergesTotal();
+    }
+  });
+  function syncCutButton() {
+    btnCut.style.display = state.travaux.has('berges') && bergesLines.some(b => b.full) ? '' : 'none';
+    if (btnCut.style.display === 'none' && bergeCut) endCut();
+  }
+
   // Bouton 📏 : passe en mode berges (ou en sort) quand les berges s'ajoutent à d'autres travaux
   function toggleBergesPick() {
     if (mapKind() === 'linear') { waterUserOff = false; setWaterOn(true); return; }
@@ -2417,7 +2539,7 @@ if (mapEl && typeof L !== 'undefined') {
       if (c.berge && !bergesLines.includes(c.berge)) c.berge = null;
       const berge = !!c.berge && waterTarget() === 'berges';
       c.layer.setStyle(berge
-        ? { color: '#EAB308', fillColor: '#42A5F5', fillOpacity: 0.2, weight: 1, dashArray: null }
+        ? { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.2, weight: 1, dashArray: '4,4' }   // seul le trait jaune = berge retenue
         : waterSelected(c)
           ? { color: '#DB2777', fillColor: 'url(#est-hatch)', fillOpacity: 1, weight: 1.5, dashArray: '5,4' }
           : { color: '#1E88E5', fillColor: '#42A5F5', fillOpacity: 0.25, weight: 1, dashArray: null });
@@ -2555,6 +2677,7 @@ if (mapEl && typeof L !== 'undefined') {
       pl.on('edit', () => refreshPond(pond));
       // L'étang retenu se dessine au-dessus de son contour : c'est lui qui reçoit le clic de retrait
       pl.on('click', ev => {
+        if (bergeCut) { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); cutClick(ev.latlng); return; }
         if (!waterOn) return;
         if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent);
         // En mode berges, un clic sur un étang retenu mesure ses berges au lieu de le retirer
@@ -2629,7 +2752,7 @@ if (mapEl && typeof L !== 'undefined') {
           cand.pond = state.ponds.find(p => p.key === cand.key) || null;
           cand.zone = state.zones.find(z => z.key === cand.key) || null;
           cand.berge = bergesLines.find(b => b.key === cand.key) || null;
-          layer.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); toggleWater(cand); });
+          layer.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); if (cutClick(ev.latlng)) return; toggleWater(cand); });
           waterLayer.addLayer(layer);
           waterCandidates.push(cand);
         });
@@ -2845,6 +2968,7 @@ if (mapEl && typeof L !== 'undefined') {
     bergesLines.length = 0;
     bergesLinesLayer.clearLayers();
     bergesManualLen = 0;
+    endCut(); syncCutButton();
     syncWaterSelection();   // les plans d'eau retenus redeviennent bleus
     btnSurface && btnSurface.classList.remove('active-surface');
     btnBerges  && btnBerges.classList.remove('active-berges');
