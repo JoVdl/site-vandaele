@@ -1987,9 +1987,14 @@ if (mapEl && typeof L !== 'undefined') {
     if (box.hidden) return;
     const list = document.getElementById('ponds-list');
     const total = state.ponds.reduce((t, p) => t + p.surfM2, 0);
+    // Le bouton « Ajouter » vit dans la liste : on le met de côté avant de la reconstruire
+    const addBtn = document.getElementById('btn-ponds-add');
+    addBtn?.remove();
     list.innerHTML = state.ponds.map((p, i) => `
       <div class="pond-row"><span>Étang ${i + 1} · ${p.surfM2.toLocaleString('fr-FR')} m²</span>
       <button type="button" data-i="${i}" aria-label="Supprimer l'étang ${i + 1}" title="Retirer l'étang ${i + 1}">✕</button></div>`).join('');
+    // « Ajouter un étang » se place à la suite des pastilles
+    if (addBtn) list.appendChild(addBtn);
     const tot = document.getElementById('ponds-total');
     if (tot) tot.textContent = n > 1 ? `Total : ${(total / 10000).toFixed(2).replace('.', ',')} ha · ${n} étangs` : '';
     document.getElementById('ponds-ask').hidden = !state.pondsAsking;
