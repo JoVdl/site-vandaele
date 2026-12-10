@@ -1021,6 +1021,7 @@
     .leaflet-tooltip.pond-label::before { display: none; }
     .leaflet-tooltip.pond-label { text-align: center; line-height: 1.15; padding: 2px 6px; }
     .leaflet-tooltip.pond-label .pond-area { display: block; font-weight: 600; font-size: .66rem; color: #BE185D; }
+    .leaflet-tooltip.work-zone-label .pond-area { color: inherit; opacity: .85; }
     /* Étangs retenus : pastilles côte à côte (retour à la ligne si besoin) */
     #ponds-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .45rem; }
     .pond-row {
@@ -1304,7 +1305,7 @@
               <div class="travail-toggle">
                 <input type="checkbox" id="t-berges" name="travaux" value="berges" />
                 <label for="t-berges">
-                  <img loading="lazy" decoding="async" class="t-icon-img" src="assets/img/defense-de-berges-1.jpg" alt="Défenses de berges" />
+                  <img loading="lazy" decoding="async" class="t-icon-img" src="assets/img/defense-de-berges-palplanches-bois.jpg" alt="Défenses de berges : pose de palplanches bois" />
                   <span class="t-label">Défenses de berges</span>
                 </label>
               </div>
@@ -2144,7 +2145,7 @@
 </div>
 <script src="js/main.js"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=91"></script>
+<script src="js/estimation.js?v=92"></script>
 <script src="js/stats.js?v=3" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

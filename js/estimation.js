@@ -2137,8 +2137,8 @@ if (mapEl && typeof L !== 'undefined') {
   };
   function zoneAreaM2(layer) {
     const raw = layer.getLatLngs();
-    const lls = Array.isArray(raw[0]) ? raw[0] : raw;
-    return Math.round(L.GeometryUtil.geodesicArea(lls));
+    const rings = Array.isArray(raw[0]) ? raw : [raw];
+    return Math.round(Math.abs(rings.reduce((a, r, i) => a + (i ? -1 : 1) * L.GeometryUtil.geodesicArea(r), 0)));
   }
   // Affiche seulement les zones des travaux sélectionnés, recalcule les surfaces et la liste
   function syncZones() {
@@ -2153,11 +2153,43 @@ if (mapEl && typeof L !== 'undefined') {
       else if (zoneWorkSelected(t) || list.length === 0) setSurfaceMeasure(t, list.length ? ha : null);
     });
     drawExportLinks();
+    labelZones();
+    try { updatePondEditors(); } catch (e) { /* carte pas encore prête au premier appel */ }
     renderZonesList();
     window._renderLegend?.();
     window._updateExportGuide?.();
   }
   window._zonesRefresh = syncZones;
+
+  // Nom et surface écrits sur chaque zone, comme les étangs (« Faucardage 1 / 3 500 m² »), dans la couleur du travail
+  const ZONE_MAP_NAME = { faucardage: 'Faucardage', 'faucardage-depot': 'Export', forestier: 'Broyage', roseaux: 'Roseaux', 'roseaux-depot': 'Mise en tas' };
+  function labelZones() {
+    Object.keys(ZONE_MAP_NAME).forEach(t => {
+      const list = state.zones.filter(z => z.type === t);
+      list.forEach((z, i) => {
+        const txt = `${ZONE_MAP_NAME[t]}${list.length > 1 ? ' ' + (i + 1) : ''}<span class="pond-area">${(z.areaM2 || 0).toLocaleString('fr-FR')} m²</span>`;
+        if (z.layer.getTooltip()) z.layer.setTooltipContent(txt);
+        else z.layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label work-zone-label' });
+        const c = ZONE_STYLE[t]?.color;
+        const paint = () => { const el = z.layer.getTooltip()?.getElement(); if (el && c) { el.style.borderColor = c; el.style.color = c; } };
+        paint();
+        if (!z._paintBound) { z.layer.on('tooltipopen', paint); z._paintBound = true; }
+      });
+    });
+  }
+
+  // Poignées de retouche d'une zone (mêmes règles de zoom que les étangs) : déplacer un point recalcule la surface
+  function attachZoneEditor(zone) {
+    zone.editor = new L.Edit.Poly(zone.layer);
+    zone.layer.on('edit', () => {
+      zone.areaM2 = zoneAreaM2(zone.layer);
+      zone.geojson = zone.layer.toGeoJSON();
+      syncZones();
+    });
+  }
+  function dropZoneEditor(zone) {
+    if (zone?.editor && zone.editor.enabled()) zone.editor.disable();
+  }
   function renderZonesList() { /* les zones sont listées dans le bloc de chaque travail */ }
   document.getElementById('map-tools-toggle')?.addEventListener('click', () => {
     document.getElementById('leaflet-map')?.closest('.form-group')?.classList.toggle('map-tools-open');
@@ -2168,6 +2200,7 @@ if (mapEl && typeof L !== 'undefined') {
     const i = +btn.dataset.zi;
     const z = state.zones[i];
     if (!z) return;
+    dropZoneEditor(z);
     zonesLayer.removeLayer(z.layer);
     state.zones.splice(i, 1);
     syncZones();
@@ -2178,7 +2211,9 @@ if (mapEl && typeof L !== 'undefined') {
     const color = ZONE_STYLE[type]?.color || '#4E7D68';
     e.layer.setStyle({ color, fillColor: color, fillOpacity: 0.2, weight: 2 });
     const areaM2 = zoneAreaM2(e.layer);
-    state.zones.push({ type, layer: e.layer, geojson: e.layer.toGeoJSON(), areaM2 });
+    const zone = { type, layer: e.layer, geojson: e.layer.toGeoJSON(), areaM2 };
+    state.zones.push(zone);
+    attachZoneEditor(zone);
     setMode('none');
     syncZones();
     if (infoBar) infoBar.innerHTML = '';
@@ -2410,6 +2445,12 @@ if (mapEl && typeof L !== 'undefined') {
       if (on && !p.editor.enabled()) p.editor.enable();
       if (!on && p.editor.enabled()) p.editor.disable();
     });
+    state.zones.forEach(zn => {
+      if (!zn.editor) return;
+      const on = zonesLayer.hasLayer(zn.layer) && z >= EDIT_ZOOM && pondHandleSpacing(zn.layer) >= size * 2.5;
+      if (on && !zn.editor.enabled()) zn.editor.enable();
+      if (!on && zn.editor.enabled()) zn.editor.disable();
+    });
     bergesLines.forEach(b => {
       const on = z >= EDIT_ZOOM && pondHandleSpacing(b.layer) >= size * 2.5;
       if (on && !b.editor.enabled()) b.editor.enable();
@@ -2438,6 +2479,7 @@ if (mapEl && typeof L !== 'undefined') {
   }
 
   function removeWaterZone(zone) {
+    dropZoneEditor(zone);
     const i = state.zones.indexOf(zone);
     if (i >= 0) state.zones.splice(i, 1);
     zonesLayer.removeLayer(zone.layer);
@@ -2453,6 +2495,7 @@ if (mapEl && typeof L !== 'undefined') {
     const color = ZONE_STYLE.faucardage.color;
     const zl = L.polygon(rings, { color, fillColor: color, fillOpacity: 0.2, weight: 2 });
     const zone = { type: 'faucardage', layer: zl, geojson: zl.toGeoJSON(), areaM2: zoneAreaM2(zl), key: cand.key };
+    attachZoneEditor(zone);
     // La zone se dessine au-dessus de son contour : c'est elle qui reçoit le clic de retrait
     zl.on('click', ev => {
       if (!waterOn) return;
@@ -2761,6 +2804,7 @@ if (mapEl && typeof L !== 'undefined') {
     drawnItems.clearLayers();
     if (state.travaux.has('berges')) setBergesMeasure(null);
     drawZone.disable();
+    state.zones.forEach(dropZoneEditor);
     zonesLayer.clearLayers();
     state.zones = [];
     syncZones();
