@@ -2849,8 +2849,10 @@ img[src*="travaux-en-marais"] { object-fit: contain; background: #1c2e1c; }
 /* Grande photo en haut + 3 vignettes en dessous */
 .svc-media-gallery-1x3 {
   grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 3fr 2fr;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
 }
+/* … et une deuxième rangée de 3 vignettes */
+.svc-media-gallery-1x6 { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr); }
 
 /* Contenu textuel */
 .svc-split-content h2 {
@@ -2989,6 +2991,7 @@ img[src*="travaux-en-marais"] { object-fit: contain; background: #1c2e1c; }
   .svc-split-inner,
   .svc-split--alt .svc-split-inner { grid-template-columns: 1fr; gap: 2rem; }
   .svc-split-media { position: static; aspect-ratio: 4/5; max-height: 70vw; }
+  .svc-split-media.svc-media-gallery-1x6 { aspect-ratio: 3/4; max-height: none; }
   .svc-split--alt .svc-split-media { order: 0; }
   .svc-split--alt .svc-split-content { order: 0; }
   .svc-compare { grid-template-columns: 1fr; }

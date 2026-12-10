@@ -1014,7 +1014,7 @@ const BERGE_PHOTOS = {
   palplanche:  { src: 'assets/img/defense-de-berges-palplanches-bois.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
   gabion:      { src: '', cap: '' },
   vegetal:     { src: '', cap: '' },
-  retalutage:  { src: 'assets/img/terrassements.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },
+  retalutage:  { src: 'assets/img/defense-de-berges-reprofilage.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },
 };
 function showBergePhoto(type) {
   const fig = document.getElementById('berge-photo');
