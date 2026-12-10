@@ -1457,7 +1457,14 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
       try { zg = z.geojson ? (typeof z.geojson === 'string' ? JSON.parse(z.geojson) : z.geojson) : null; } catch (e) {}
       if (!zg) return;
       const zl = L.geoJSON(zg, { style: { color: c, weight: 2.5, fillColor: c, fillOpacity: 0.2 } }).addTo(adminMap);
-      zl.bindTooltip(`${ZONE_ADMIN[z.type]?.label || z.type} · ${Number(z.area_m2 || 0).toLocaleString('fr-FR')} m²`);
+      // Nom et surface écrits sur la zone, comme pour les étangs (numérotés quand il y en a plusieurs)
+      const same = zlist.filter(x => x.type === z.type);
+      const nom = (ZONE_SHORT[z.type] || ZONE_ADMIN[z.type]?.label || z.type) + (same.length > 1 ? ` ${same.indexOf(z) + 1}` : '');
+      zl.bindTooltip(`${esc(nom)}<span class="pond-area">${Number(z.area_m2 || 0).toLocaleString('fr-FR')} m²</span>`,
+        { permanent: true, direction: 'center', className: 'pond-label zone-label' });
+      // Étiquette dans la couleur du travail (bleu faucardage, vert roseaux…)
+      const tipColor = () => { const el = zl.getTooltip()?.getElement(); if (el) { el.style.borderColor = c; el.style.color = c; } };
+      tipColor(); zl.on('tooltipopen', tipColor);
       try { allBounds.push(zl.getBounds()); } catch (e) {}
     });
     [['roseaux-depot', 'roseaux'], ['faucardage-depot', 'faucardage']].forEach(([dt, st]) => {
@@ -1583,6 +1590,8 @@ function cardMetric(d) {
 }
 
 // Zones de travail : couleurs et libellés (identiques à ceux de l'outil)
+// Noms courts écrits sur la carte de la demande
+const ZONE_SHORT = { faucardage: 'Faucardage', 'faucardage-depot': 'Export faucardage', roseaux: 'Roseaux', 'roseaux-depot': 'Tas de roseaux', forestier: 'Broyage forestier' };
 const ZONE_ADMIN = {
   roseaux:            { color: '#4E7D68', label: 'Broyage / fauche des roseaux' },
   'roseaux-depot':    { color: '#2F4A3F', label: 'Zone de mise en tas des roseaux' },
