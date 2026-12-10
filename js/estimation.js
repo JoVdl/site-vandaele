@@ -1995,24 +1995,23 @@ if (mapEl && typeof L !== 'undefined') {
     document.getElementById('btn-ponds-add').hidden = state.pondsAsking;
   }
 
-  // Ajoute un étang tracé à la liste
+  // Ajoute un étang tracé à la main à la liste : même aspect et mêmes poignées de retouche qu'un étang
+  // sélectionné sur la carte. Pas de retrait par clic : on le supprime depuis la liste sous la carte.
   function addPondFromLayer(layer) {
-    const raw = layer.getLatLngs();
-    const lls = Array.isArray(raw[0]) ? raw[0] : raw;
-    const areaM2 = L.GeometryUtil.geodesicArea(lls);
-    let perim = 0;
-    for (let i = 0; i < lls.length; i++) perim += lls[i].distanceTo(lls[(i + 1) % lls.length]);
-    const lat = lls.reduce((t, ll) => t + ll.lat, 0) / lls.length;
-    const lng = lls.reduce((t, ll) => t + ll.lng, 0) / lls.length;
-    layer.setStyle({ color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.3, weight: 2 });
+    layer.setStyle({ color: '#DB2777', fillColor: '#F472B6', fillOpacity: 0.5, weight: 2.5 });
     pondsLayer.addLayer(layer);
-    const geojson = layer.toGeoJSON();
-    state.ponds.push({ layer, geojson, surfM2: Math.round(areaM2), perim: Math.round(perim), lat, lng });
+    const pond = { layer, manual: true, ...measurePond(layer) };
+    state.ponds.push(pond);
+    pond.editor = new L.Edit.Poly(layer);
+    layer.on('edit', () => refreshPond(pond));
     syncPondTotals();
     state.pondsAsking = true;
     renderPonds();
-    if (infoBar) infoBar.innerHTML = `✅ Étang ${state.ponds.length} mesuré : <strong>${Math.round(areaM2).toLocaleString('fr-FR')} m²</strong>`;
-    checkEnvironmentalZones(lat, lng, geojson?.geometry?.type === 'Polygon' ? geojson.geometry : null);
+    updatePondEditors();
+    window._renderLegend?.();
+    if (infoBar) infoBar.innerHTML = `✅ Étang ${state.ponds.length} mesuré : <strong>${pond.surfM2.toLocaleString('fr-FR')} m²</strong>`
+      + (map.getZoom() < 15 ? ' · zoomez pour ajuster son contour' : ' · déplacez les carrés pour ajuster son contour');
+    checkEnvironmentalZones(pond.lat, pond.lng, pond.geojson?.geometry?.type === 'Polygon' ? pond.geojson.geometry : null);
   }
 
   document.getElementById('btn-ponds-yes')?.addEventListener('click', () => {
@@ -2032,6 +2031,7 @@ if (mapEl && typeof L !== 'undefined') {
     if (!btn) return;
     const i = +btn.dataset.i;
     const [removed] = state.ponds.splice(i, 1);
+    if (removed?.editor?.enabled()) removed.editor.disable();
     if (removed) pondsLayer.removeLayer(removed.layer);
     syncWaterSelection();
     if (!state.ponds.length) state.pondsAsking = false;
@@ -2823,9 +2823,9 @@ if (mapEl && typeof L !== 'undefined') {
       return;
     }
 
-    // Plusieurs étangs : chaque polygone s'ajoute à la liste
-    if (e.layerType === 'polygon' && isMultiPonds()) {
-      try { addPondFromLayer(e.layer); }
+    // Étang(s) : chaque polygone tracé à la main s'ajoute à la liste, retouchable comme un étang cliqué
+    if (e.layerType === 'polygon' && (isMultiPonds() || state.zoneType === 'etang')) {
+      try { ensureMultiPonds(); addPondFromLayer(e.layer); }
       catch (err) { if (infoBar) infoBar.innerHTML = '⚠️ Erreur lors du calcul — veuillez retracer cet étang.'; console.error('[pond:add]', err); }
       return;
     }
