@@ -3100,210 +3100,214 @@ function ensureAccompagnementCheckbox() {
   });
 }
 
+// ── VÉRIFICATION ZONES ENVIRONNEMENTALES ─────────────────
+// Source : Géoplateforme IGN (data.geopf.fr), qui diffuse les inventaires officiels
+// (INPN / PatriNat pour Natura 2000, ZNIEFF, Ramsar, biotopes, réserves ; zones humides
+// effectives recensées pour la PAC). Le service accepte les appels depuis le site (CORS).
+// Repli sur l'API Carto IGN pour Natura 2000 et ZNIEFF si la Géoplateforme ne répond pas.
+// Messages honnêtes : ce qui n'a pas pu être vérifié est toujours dit.
+const ENV_ABBR = {
+  EIN:    '<abbr title="Évaluation des Incidences Natura 2000">EIN</abbr>',
+  ZNIEFF: '<abbr title="Zone Naturelle d\'Intérêt Écologique, Faunistique et Floristique">ZNIEFF</abbr>',
+};
+const ENV_LAYERS = [
+  { key: 'zh', layer: 'TOURBIERES_ZONES-HUMIDES.BCAE:bcae', type: 'zh', icon: '💧',
+    name: 'Zone humide recensée',
+    short: 'Zone humide',
+    impact: `Zone humide effective inscrite à l'inventaire national. Les travaux en zone humide relèvent de la loi sur l'eau : selon leur nature et leur surface, une déclaration ou une autorisation auprès de la DDT(M) peut être nécessaire.` },
+  { key: 'sic', layer: 'patrinat_sic:sic', apicarto: 'natura-habitat', type: 'eco', icon: '🐸',
+    name: 'Natura 2000 – Habitats (<abbr title="Zone Spéciale de Conservation">ZSC</abbr>/<abbr title="Site d\'Importance Communautaire">SIC</abbr>)',
+    short: 'Natura 2000 (habitats)',
+    impact: `Travaux soumis à ${ENV_ABBR.EIN.replace('>EIN<', '>évaluation des incidences Natura 2000 (EIN)<')}. Un dossier préalable est généralement requis (délai : 2 à 6 mois).` },
+  { key: 'zps', layer: 'patrinat_zps:zps', apicarto: 'natura-oiseaux', type: 'eco', icon: '🦅',
+    name: 'Natura 2000 – Oiseaux (<abbr title="Zone de Protection Spéciale">ZPS</abbr>)',
+    short: 'Natura 2000 (oiseaux)',
+    impact: `Zone de protection spéciale. Travaux conditionnés hors période de nidification, ${ENV_ABBR.EIN} requise.` },
+  { key: 'ramsar', layer: 'patrinat_ramsar:ramsar', type: 'eco', icon: '🦆',
+    name: 'Site Ramsar (zone humide d\'importance internationale)',
+    short: 'Site Ramsar',
+    impact: `Zone humide d'importance internationale : les travaux sont examinés avec une attention particulière par les services de l'État.` },
+  { key: 'apb', layer: 'patrinat_apb:apb', type: 'eco', icon: '🛡️',
+    name: 'Arrêté préfectoral de protection de biotope',
+    short: 'Protection de biotope',
+    impact: `Certains travaux y sont interdits ou très encadrés par l'arrêté : à vérifier avec la DDT(M) avant toute intervention.` },
+  { key: 'rnn', layer: 'patrinat_rnn:rnn', type: 'eco', icon: '🛡️',
+    name: 'Réserve naturelle nationale',
+    short: 'Réserve naturelle nationale',
+    impact: `Travaux soumis à autorisation (préfet ou gestionnaire de la réserve).` },
+  { key: 'rnr', layer: 'patrinat_rnr:rnr', type: 'eco', icon: '🛡️',
+    name: 'Réserve naturelle régionale',
+    short: 'Réserve naturelle régionale',
+    impact: `Travaux soumis à autorisation de la Région ou du gestionnaire de la réserve.` },
+  { key: 'znieff1', layer: 'patrinat_znieff1:znieff1', apicarto: 'znieff1', type: 'eco', icon: '🌿',
+    name: `${ENV_ABBR.ZNIEFF} de type I`,
+    short: 'ZNIEFF type I',
+    impact: `Intérêt écologique majeur. Une étude d'impact peut être demandée lors de l'instruction du dossier.` },
+  { key: 'znieff2', layer: 'patrinat_znieff2:znieff2', apicarto: 'znieff2', type: 'eco', icon: '🌿',
+    name: `${ENV_ABBR.ZNIEFF} de type II`,
+    short: 'ZNIEFF type II',
+    impact: `Grand ensemble naturel. Travaux possibles avec des précautions environnementales adaptées.` },
+];
+
+// Contour à tester : le polygone (anneau extérieur, 60 sommets au plus) ou le point
+function envShape(lat, lng, geometry) {
+  if (geometry?.type === 'Polygon' && geometry.coordinates?.[0]?.length >= 4) {
+    let ring = geometry.coordinates[0];
+    if (ring.length > 61) { const step = Math.ceil(ring.length / 60); ring = ring.filter((_, i) => i % step === 0); }
+    if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) ring = [...ring, ring[0]];
+    return { polygon: ring };
+  }
+  return { point: [lng, lat] };
+}
+
+// Filtre spatial en coordonnées GPS (ordre latitude longitude, reprojeté par le serveur)
+function envFilter(shape) {
+  const srs = 'srsName="urn:ogc:def:crs:EPSG::4326"';
+  const gml = shape.polygon
+    ? `<gml:Polygon gml:id="g" ${srs}><gml:exterior><gml:LinearRing><gml:posList>${shape.polygon.map(([x, y]) => `${y.toFixed(6)} ${x.toFixed(6)}`).join(' ')}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon>`
+    : `<gml:Point gml:id="g" ${srs}><gml:pos>${shape.point[1].toFixed(6)} ${shape.point[0].toFixed(6)}</gml:pos></gml:Point>`;
+  // « À moins de X m » plutôt que « touche » : une zone qui borde l'étang compte aussi, et un contour
+  // posé pile sur une limite n'est pas manqué à cause des arrondis
+  const dist = shape.polygon ? 10 : 30;
+  return `<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:DWithin><fes:ValueReference>geom</fes:ValueReference>${gml}<fes:Distance uom="m">${dist}</fes:Distance></fes:DWithin></fes:Filter>`;
+}
+
+async function envFetchJson(url, ms) {
+  const controller = new AbortController();
+  const tid = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(tid); }
+}
+
+async function envQueryLayer(def, shape) {
+  const url = 'https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature'
+    + '&typeNames=' + encodeURIComponent(def.layer)
+    + '&outputFormat=application/json&count=5&propertyName=' + (def.type === 'zh' ? 'type_zone' : 'nom_site')
+    + '&filter=' + encodeURIComponent(envFilter(shape));
+  try {
+    const data = await envFetchJson(url, 12000);
+    if (!Array.isArray(data.features)) throw new Error('réponse inattendue');
+    return data.features;
+  } catch (err) {
+    if (!def.apicarto) throw err;
+    // Repli : API Carto IGN (mêmes données Natura 2000 / ZNIEFF)
+    const geom = shape.polygon ? { type: 'Polygon', coordinates: [shape.polygon] } : { type: 'Point', coordinates: shape.point };
+    const data = await envFetchJson(`https://apicarto.ign.fr/api/nature/${def.apicarto}?geom=${encodeURIComponent(JSON.stringify(geom))}`, 12000);
+    return data.features || [];
+  }
+}
+
+// Interroge toutes les couches en parallèle ; une seule nouvelle tentative pour celles qui échouent
+async function envQuery(lat, lng, geometry) {
+  const shape = envShape(lat, lng, geometry);
+  const run = def => envQueryLayer(def, shape)
+    .catch(() => new Promise(r => setTimeout(r, 1200)).then(() => envQueryLayer(def, shape)));
+  const results = await Promise.allSettled(ENV_LAYERS.map(run));
+  const found = [], failed = [];
+  results.forEach((r, i) => {
+    const def = ENV_LAYERS[i];
+    if (r.status === 'rejected') { failed.push(def); return; }
+    if (!r.value.length) return;
+    const names = [...new Set(r.value.map(f => f.properties?.nom_site || f.properties?.sitename || f.properties?.nom).filter(Boolean))];
+    found.push({ ...def, siteName: names.join(', ') });
+  });
+  return { found, failed };
+}
+
+const ENV_ZH_NOTE = `<div class="zone-indispo" style="margin-top:.6rem">💧 <strong>Zones humides :</strong> l'inventaire national n'est pas exhaustif. Un étang, une mare ou leurs abords peuvent être en zone humide sans y figurer : un contrôle sur le terrain reste indispensable avant tout travaux.</div>`;
+
+function envMissing(failed) {
+  if (!failed.length) return '';
+  return `<div class="zone-indispo" style="margin-top:.6rem">⚠️ <strong>Vérification incomplète :</strong> ${failed.map(d => d.short).join(', ')} n'ont pas pu être contrôlées (service momentanément indisponible). Ne considérez pas ce résultat comme définitif.</div>`;
+}
+
+function envItems(list) {
+  return list.map(z => `
+        <div class="zone-item">
+          <div class="zone-item-name">${z.icon} ${z.name}${z.siteName ? ` — <em>${z.siteName}</em>` : ''}</div>
+          <div class="zone-item-impact">${z.impact}</div>
+        </div>`).join('');
+}
+
 async function checkEpandageZones(type, lat, lng) {
   const zoneEl = document.getElementById(`epandage-zone-${type}`);
   if (!zoneEl || !lat || !lng) return;
   zoneEl.hidden = false;
   zoneEl.innerHTML = '<div class="zone-checking">🔍 Vérification des zones réglementaires en cours…</div>';
-
-  const geom = encodeURIComponent(JSON.stringify({ type: 'Point', coordinates: [lng, lat] }));
-  const base  = 'https://apicarto.ign.fr/api/nature/';
-  const checks = [
-    { url: `${base}natura-habitat?geom=${geom}`, icon: '🌿', name: 'Natura 2000 (Habitats)', impact: 'Étude d\'incidences Natura 2000 potentiellement requise.' },
-    { url: `${base}natura-oiseaux?geom=${geom}`, icon: '🦅', name: 'Natura 2000 (Oiseaux)',  impact: 'Étude d\'incidences Natura 2000 potentiellement requise.' },
-    { url: `${base}znieff1?geom=${geom}`,        icon: '🔬', name: 'ZNIEFF type I',          impact: 'Zone naturelle sensible — vérifier la compatibilité du projet.' },
-    { url: `${base}znieff2?geom=${geom}`,        icon: '🌲', name: 'ZNIEFF type II',         impact: 'Zone naturelle d\'inventaire — contraintes réglementaires possibles.' },
-  ];
-  try {
-    const results = await Promise.allSettled(checks.map(c => fetch(c.url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })));
-    const failed = results.map((r, i) => r.status === 'rejected' ? checks[i].name : null).filter(Boolean);
-    const found = results
-      .map((r, i) => ({ ...checks[i], features: r.status === 'fulfilled' ? (r.value.features || []) : [] }))
-      .filter(c => c.features.length > 0);
-    if (!found.length) {
-      zoneEl.innerHTML = failed.length === checks.length
-        ? '<div class="zone-indispo">⚠️ Vérification impossible (service indisponible). Contrôle sur le terrain nécessaire.</div>'
-        : '<div class="zone-ok">✅ Aucune zone Natura 2000 ni ZNIEFF détectée sur cette parcelle.</div>';
-      zoneEl.insertAdjacentHTML('beforeend', envNotes(failed));
-    } else {
-      zoneEl.innerHTML = `<div class="zone-alert">
-        <div class="zone-alert-title">⚠️ Zone(s) réglementaire(s) sur la parcelle de stockage</div>
-        ${found.map(z => `<div class="zone-item">
-          <div class="zone-item-name">${z.icon} ${z.name}</div>
-          <div class="zone-item-impact">${z.impact}</div>
-        </div>`).join('')}
-      </div>`;
-      zoneEl.insertAdjacentHTML('beforeend', envNotes(failed));
-      ensureAccompagnementCheckbox();
-    }
-  } catch {
-    zoneEl.innerHTML = '<div class="zone-indispo">⚠️ Vérification impossible. Contrôle sur le terrain nécessaire.</div>';
+  const { found, failed } = await envQuery(lat, lng, null);
+  if (failed.length === ENV_LAYERS.length) {
+    zoneEl.innerHTML = '<div class="zone-indispo">⚠️ Vérification impossible pour le moment (service IGN indisponible). Nous la ferons lors de la visite technique.</div>';
+    return;
   }
+  zoneEl.innerHTML = found.length
+    ? `<div class="zone-alert">
+        <div class="zone-alert-title">⚠️ Zone(s) réglementaire(s) sur la parcelle de stockage</div>${envItems(found)}
+      </div>`
+    : '<div class="zone-ok">✅ Aucune zone protégée ni zone humide recensée sur cette parcelle.</div>';
+  zoneEl.insertAdjacentHTML('beforeend', envMissing(failed));
+  if (found.length) ensureAccompagnementCheckbox();
 }
 
-// ── VÉRIFICATION ZONES ENVIRONNEMENTALES ─────────────────
-// Messages honnêtes : ce qui n'est pas vérifié est toujours dit
-// Zones à dominante humide : inventaire officiel de l'Agence de l'eau Artois-Picardie (couche WFS)
-async function checkWetlandZdh(lat, lng, geometry) {
-  let bbox;
-  if (geometry?.type === 'Polygon') {
-    const c = geometry.coordinates[0];
-    const lngs = c.map(p => p[0]), lats = c.map(p => p[1]);
-    bbox = [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
-  } else {
-    bbox = [lng - 0.0005, lat - 0.0005, lng + 0.0005, lat + 0.0005];
-  }
-  const url = `https://artois-picardie.eaufrance.fr/geoserver/TEST_IDG/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=TEST_IDG:zdh&outputFormat=application/json&srsName=EPSG:4326&bbox=${bbox.join(',')},EPSG:4326`;
-  const unavailable = `<div class="zone-indispo" style="margin-top:.6rem">💧 <strong>Zones humides :</strong> vérification impossible (service de l'Agence de l'eau indisponible). Un contrôle sur le terrain est indispensable avant tout travaux.</div>`;
-  try {
-    const controller = new AbortController();
-    const tid = setTimeout(() => controller.abort(), 9000);
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(tid);
-    if (!res.ok) return unavailable;
-    const data = await res.json();
-    if (data.features?.length > 0) {
-      return `<div class="zone-alert zone-alert-zh">
-        <div class="zone-alert-title">💧 Zone à dominante humide relevée</div>
-        <div class="zone-item-impact">Présence de zone humide probable (inventaire de l'Agence de l'eau Artois-Picardie). Une zone humide relève de la loi sur l'eau : à confirmer sur le terrain avant tout travaux.</div>
-      </div>`;
-    }
-    return `<div class="zone-indispo" style="margin-top:.6rem">💧 <strong>Zones humides :</strong> aucune zone à dominante humide relevée dans l'inventaire de l'Agence de l'eau Artois-Picardie (base établie en 2008). Ce n'est pas une garantie : un contrôle sur le terrain reste indispensable.</div>`;
-  } catch {
-    return unavailable;
-  }
-}
-
-function envNotes(failed, wetHtml) {
-  const wet = wetHtml || `<div class="zone-indispo" style="margin-top:.6rem">💧 <strong>Zones humides :</strong> non vérifiées automatiquement. Un contrôle sur le terrain est indispensable avant tout travaux.</div>`;
-  const miss = failed.length ? `<div class="zone-indispo" style="margin-top:.6rem">⚠️ <strong>Vérification incomplète :</strong> ${failed.join(', ')} n'ont pas pu être contrôlées (service indisponible). Ne considérez pas ce résultat comme définitif.</div>` : '';
-  return wet + miss;
-}
-
+let envCheckSeq = 0;
 async function checkEnvironmentalZones(lat, lng, geometry) {
   const zoneEl = document.getElementById('zone-info');
   if (!zoneEl || !lat || !lng) return;
+  const seq = ++envCheckSeq;
 
   zoneEl.style.display = 'block';
   zoneEl.innerHTML = '<div class="zone-checking">🔍 Vérification des zones environnementales en cours…</div>';
 
-  // Contour du plan d'eau si on l'a tracé (sinon le centre) : une zone qui touche le plan d'eau est aussi détectée
-  const geom = encodeURIComponent(JSON.stringify(geometry || { type: 'Point', coordinates: [lng, lat] }));
-  const base  = 'https://apicarto.ign.fr/api/nature/';
+  const { found, failed } = await envQuery(lat, lng, geometry);
+  if (seq !== envCheckSeq) return;   // un autre étang a été mesuré entre-temps
 
-  const checks = [
-    {
-      url:    `${base}natura-habitat?geom=${geom}`,
-      name:   'Natura 2000 – Habitats (<abbr title="Zone Spéciale de Conservation">ZSC</abbr>/<abbr title="Site d\'Importance Communautaire">SIC</abbr>)',
-      icon:   '🐸',
-      type:   'eco',
-      impact: `Travaux en eau soumis à <abbr title="Évaluation des Incidences Natura 2000">évaluation des incidences Natura 2000 (EIN)</abbr>. Un dossier préalable est généralement requis (délai : 2 à 6 mois).`,
-    },
-    {
-      url:    `${base}natura-oiseaux?geom=${geom}`,
-      name:   'Natura 2000 – Oiseaux (<abbr title="Zone de Protection Spéciale">ZPS</abbr>)',
-      icon:   '🦅',
-      type:   'eco',
-      impact: `<abbr title="Zone de Protection Spéciale">Zone de protection spéciale (ZPS)</abbr>. Travaux conditionnés hors période de nidification. <abbr title="Évaluation des Incidences Natura 2000">Évaluation d'incidences (EIN)</abbr> requise.`,
-    },
-    {
-      url:    `${base}znieff1?geom=${geom}`,
-      name:   '<abbr title="Zone Naturelle d\'Intérêt Écologique, Faunistique et Floristique">ZNIEFF</abbr> de type I',
-      icon:   '🌿',
-      type:   'eco',
-      impact: `<abbr title="Zone Naturelle d'Intérêt Écologique, Faunistique et Floristique">Zone Naturelle d'Intérêt Écologique (ZNIEFF)</abbr> de type I — intérêt écologique majeur. Une étude d'impact peut être demandée lors de l'instruction du dossier.`,
-    },
-    {
-      url:    `${base}znieff2?geom=${geom}`,
-      name:   '<abbr title="Zone Naturelle d\'Intérêt Écologique, Faunistique et Floristique">ZNIEFF</abbr> de type II',
-      icon:   '🌿',
-      type:   'eco',
-      impact: `<abbr title="Zone Naturelle d'Intérêt Écologique, Faunistique et Floristique">Zone Naturelle d'Intérêt Écologique (ZNIEFF)</abbr> de type II — grand ensemble naturel. Travaux possibles avec précautions environnementales adaptées.`,
-    },
-  ];
-
-  const found  = [];
-  const failed = [];
-
-  await Promise.allSettled(checks.map(async c => {
-    try {
-      const controller = new AbortController();
-      const tid = setTimeout(() => controller.abort(), 9000);
-      const res  = await fetch(c.url, { signal: controller.signal });
-      clearTimeout(tid);
-      if (!res.ok) { failed.push(c.name.replace(/<[^>]*>/g, '')); return; }
-      const data = await res.json();
-      if (data.features?.length > 0) {
-        const props = data.features[0].properties;
-        const siteName = props?.sitename || props?.nom_site || props?.nom_zone || props?.nom
-          || props?.code_zh || props?.lb_zh || props?.type_zh || '';
-        found.push({ ...c, siteName });
-      }
-    } catch { failed.push(c.name.replace(/<[^>]*>/g, '')); }
-  }));
-
-  const wetHtml = await checkWetlandZdh(lat, lng, geometry);
-
-  if (found.length === 0 && failed.length === checks.length) {
+  if (failed.length === ENV_LAYERS.length) {
     zoneEl.innerHTML = `
       <div class="zone-indispo">
-        ⚠️ La vérification automatique des zones environnementales n'a pas abouti (service IGN indisponible).<br>
+        ⚠️ La vérification automatique des zones environnementales n'a pas abouti (service IGN momentanément indisponible).<br>
         <span>Nous effectuerons ce contrôle lors du rendez-vous technique.</span>
       </div>`;
-    return;
-  }
-
-  if (found.length === 0) {
-    const head = failed.length
-      ? '⚠️ <strong>Aucune zone détectée sur les contrôles qui ont pu être faits</strong>'
-      : '✅ <strong>Aucune zone protégée détectée</strong>';
-    zoneEl.innerHTML = `
-      <div class="zone-ok">
-        ${head} (Natura 2000, <abbr title="Zone Naturelle d'Intérêt Écologique, Faunistique et Floristique">ZNIEFF</abbr>) à cette localisation.<br>
-        <span>Ces données sont indicatives — vérification définitive lors de la visite technique.</span>
-      </div>`;
-    zoneEl.insertAdjacentHTML('beforeend', envNotes(failed, wetHtml));
     return;
   }
 
   const zhFound  = found.filter(z => z.type === 'zh');
   const ecoFound = found.filter(z => z.type === 'eco');
 
-  const zhHtml = zhFound.length > 0 ? `
-    <div class="zone-alert zone-alert-zh">
-      <div class="zone-alert-title">💧 Zone humide détectée — Loi sur l'eau applicable</div>
-      ${zhFound.map(z => `
-        <div class="zone-item">
-          <div class="zone-item-name">${z.name}${z.siteName ? ` — <em>${z.siteName}</em>` : ''}</div>
-          <div class="zone-item-impact">${z.impact}</div>
-        </div>`).join('')}
-    </div>` : '';
+  if (!found.length) {
+    zoneEl.innerHTML = `
+      <div class="zone-ok">
+        ${failed.length ? '⚠️ <strong>Rien de détecté sur les contrôles qui ont pu être faits</strong>' : '✅ <strong>Aucune zone protégée ni zone humide recensée</strong>'}
+        (Natura 2000, ${ENV_ABBR.ZNIEFF}, zones humides, réserves, biotopes) à cet endroit.<br>
+        <span>Ces données sont indicatives — vérification définitive lors de la visite technique.</span>
+      </div>` + ENV_ZH_NOTE + envMissing(failed);
+    return;
+  }
 
-  const ecoHtml = ecoFound.length > 0 ? `
-    <div class="zone-alert${zhFound.length > 0 ? ' zone-alert-mt' : ''}">
-      <div class="zone-alert-title">⚠️ Zone(s) écologique(s) protégée(s) — réglementation spécifique</div>
-      ${ecoFound.map(z => `
-        <div class="zone-item">
-          <div class="zone-item-name">${z.icon} ${z.name}${z.siteName ? ` — <em>${z.siteName}</em>` : ''}</div>
-          <div class="zone-item-impact">${z.impact}</div>
-        </div>`).join('')}
+  const zhHtml = zhFound.length ? `
+    <div class="zone-alert zone-alert-zh">
+      <div class="zone-alert-title">💧 Zone humide recensée — loi sur l'eau applicable</div>${envItems(zhFound)}
+    </div>` : '';
+  const ecoHtml = ecoFound.length ? `
+    <div class="zone-alert${zhFound.length ? ' zone-alert-mt' : ''}">
+      <div class="zone-alert-title">⚠️ Zone(s) écologique(s) protégée(s) — réglementation spécifique</div>${envItems(ecoFound)}
     </div>` : '';
 
   zoneEl.innerHTML = zhHtml + ecoHtml + `
     <div class="zone-alert-footer-global">
-      Natura 2000 et ZNIEFF : données IGN, indicatives. Les zones humides ne sont pas contrôlées automatiquement. La vérification définitive est faite lors de la visite technique.
+      Données officielles (INPN, inventaire national des zones humides) diffusées par l'IGN, à titre indicatif. La vérification définitive est faite lors de la visite technique.
     </div>
     <div class="zone-glossaire">
       <strong>Sigles</strong> :
-      <abbr title="Installations, Ouvrages, Travaux et Activités">IOTA</abbr> (régime Loi sur l'eau) ·
-      <abbr title="Évaluation des Incidences Natura 2000">EIN</abbr> ·
+      ${ENV_ABBR.EIN} ·
       <abbr title="Zone Spéciale de Conservation">ZSC</abbr> ·
       <abbr title="Site d'Importance Communautaire">SIC</abbr> ·
       <abbr title="Zone de Protection Spéciale">ZPS</abbr> ·
-      <abbr title="Zone Naturelle d'Intérêt Écologique, Faunistique et Floristique">ZNIEFF</abbr>
-    </div>`;
-
-  zoneEl.insertAdjacentHTML('beforeend', envNotes(failed, wetHtml));
+      ${ENV_ABBR.ZNIEFF} ·
+      <abbr title="Direction Départementale des Territoires (et de la Mer)">DDT(M)</abbr>
+    </div>`
+    + (zhFound.length ? '' : ENV_ZH_NOTE) + envMissing(failed);
   ensureAccompagnementCheckbox();
   // Pas de défilement automatique : le résultat arrive pendant qu'on mesure ou sélectionne un autre étang
 }
