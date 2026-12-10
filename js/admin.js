@@ -273,6 +273,7 @@ function rendementsCardHtml(t) {
         <b>Fourchette</b> : l'audit prend le meilleur et le moins bon cas. <b>Moyenne</b> : il prend le milieu (Maxi ignoré).</p>
       ${groups}
       <div class="rdx-rot"><span>🚚 Un aller-retour de camion (heures)</span><input type="number" step="0.1" data-field="temps.rotationH" value="${t.temps?.rotationH ?? 1.5}"></div>
+      <div class="rdx-rot"><span>🛶 Faucardage : mise à l'eau par étang supplémentaire (heures)</span><input type="number" step="0.25" min="0" data-field="temps.miseEauH" value="${t.temps?.miseEauH ?? 1}"></div>
     </div>`;
 }
 
@@ -285,6 +286,7 @@ const TARIFS_DEFAULTS = {
   temps: {
     heuresJour: JOUR_HEURES,
     rotationH: 1.5,
+    miseEauH: 1,
     rendements: Object.fromEntries(RENDEMENT_LIST.map(r => [r.key, { jourMin: r.jour, jourMax: r.jour, mode: 'fourchette' }])),
   },
   export: {
@@ -4238,7 +4240,11 @@ function auditTime(sc, T) {
   // Heures pour une quantité : meilleur cas = rendement maxi, moins bon cas = rendement mini
   const usedRates = {};
   const hours = (qty, key) => { const r = rd(key); usedRates[key] = r; return { min: qty / r.mx * j, max: qty / r.mn * j }; };
-  const add = (acc, h) => { acc.min += h.min; acc.max += h.max; return acc; };
+  // Détail du temps par poste, affiché dans le simulateur
+  const parts = [];
+  let lbl = '';
+  const add = (acc, h) => { acc.min += h.min; acc.max += h.max; if (lbl && (h.min || h.max)) parts.push({ label: lbl, min: h.min, max: h.max }); lbl = ''; return acc; };
+  const as = (label, h) => { lbl = label; return h; };
   const fixed = h => ({ min: h, max: h });
   const manut = ex.tauxManutentionM3H, camion = ex.camionM3, rotH = tp.rotationH ?? 1.5;
   const rot = m3 => fixed(Math.ceil(m3 / camion) * rotH);
@@ -4246,41 +4252,44 @@ function auditTime(sc, T) {
   const h = { min: 0, max: 0 };
   if (sc.works.includes('faucardage')) {
     const vol = sc.faucHa * ex.volumeParHa.faucardage;
-    if (!sc.fexp || sc.fexp === 'sur-place') add(h, hours(sc.faucHa, 'faucSans'));
+    if (!sc.fexp || sc.fexp === 'sur-place') add(h, as('Faucardage', hours(sc.faucHa, 'faucSans')));
     else {
       // Avec ramassage (pratique de base), quelle que soit la destination
-      add(h, hours(sc.faucHa, 'faucRamassage'));
-      if (sc.fexp === 'export-terrain') add(h, manutH(vol));
-      if (sc.fexp === 'reprise-terrain') add(h, fixed(2 * manutH(vol).min));
-      if (sc.fexp === 'export-complet') { add(h, manutH(vol)); add(h, rot(vol)); }
+      add(h, as('Faucardage avec ramassage', hours(sc.faucHa, 'faucRamassage')));
+      if (sc.fexp === 'export-terrain') add(h, as('Mise en tas', manutH(vol)));
+      if (sc.fexp === 'reprise-terrain') add(h, as('Reprise et mise en tas', fixed(2 * manutH(vol).min)));
+      if (sc.fexp === 'export-complet') { add(h, as('Chargement', manutH(vol))); add(h, as('Camion', rot(vol))); }
     }
+    // Une mise à l'eau de la faucardeuse par étang en plus du premier
+    const nEtangs = Math.max(1, Math.round(sc.faucEtangs || 1));
+    if (nEtangs > 1) add(h, as(`Mise à l'eau (${nEtangs - 1} étang${nEtangs > 2 ? 's' : ''} en plus)`, fixed((nEtangs - 1) * (tp.miseEauH ?? 1))));
   }
-  if (sc.works.includes('broyage-forestier')) add(h, hours(sc.forest, 'forestier'));
+  if (sc.works.includes('broyage-forestier')) add(h, as('Broyage forestier', hours(sc.forest, 'forestier')));
   if (sc.works.includes('broyage-roseaux')) {
     const vol = sc.roseaux * ex.volumeParHa.roseaux;
-    if (sc.sortie === 'broyage') add(h, hours(sc.roseaux, 'broyageSans'));
+    if (sc.sortie === 'broyage') add(h, as('Broyage des roseaux', hours(sc.roseaux, 'broyageSans')));
     else {
-      add(h, hours(sc.roseaux, 'broyageRamassage')); add(h, manutH(vol));
-      if (sc.sortie === 'export') add(h, rot(vol));
+      add(h, as('Fauche et ramassage', hours(sc.roseaux, 'broyageRamassage'))); add(h, as('Mise en tas', manutH(vol)));
+      if (sc.sortie === 'export') add(h, as('Camion', rot(vol)));
     }
   }
-  if (sc.works.includes('berges')) add(h, hours(sc.lg, sc.berge === 'conseil' ? 'enrochement' : sc.berge));
+  if (sc.works.includes('berges')) add(h, as('Défenses de berges', hours(sc.lg, sc.berge === 'conseil' ? 'enrochement' : sc.berge)));
   if (sc.works.includes('hydrocurage')) {
     const vol = sc.pond * 10000 * sc.depth / 100;
-    add(h, hours(vol, 'hydro'));
+    add(h, as('Hydrocurage', hours(vol, 'hydro')));
     // Bassin de décantation à la pelle, quand la vase est stockée sur un terrain
     if (sc.destH === 'sur-place' && ['pature', 'champ', 'bois', 'friche', 'autre'].includes(sc.stockHydro)) {
-      add(h, hours(vol * (T.hydrocurage?.bassin?.volumeFacteur ?? 1), 'bassin'));
+      add(h, as('Bassin de décantation', hours(vol * (T.hydrocurage?.bassin?.volumeFacteur ?? 1), 'bassin')));
     }
-    if (sc.destH === 'evacuation') add(h, rot(vol));
+    if (sc.destH === 'evacuation') add(h, as('Camion', rot(vol)));
   }
   if (sc.works.includes('curage')) {
     const vol = sc.pond * 10000 * ((sc.profVase ?? 50) / 100) * ((sc.pctCurage ?? 100) / 100);
-    add(h, hours(vol, 'curage'));
-    if (sc.destC === 'evacuation' || sc.destC === 'valorisation') add(h, rot(vol));
+    add(h, as('Curage mécanique', hours(vol, 'curage')));
+    if (sc.destC === 'evacuation' || sc.destC === 'valorisation') add(h, as('Camion', rot(vol)));
   }
   const mid = (h.min + h.max) / 2;
-  return { heuresMin: h.min, heuresMax: h.max, heures: mid, joursMin: h.min / j, joursMax: h.max / j, jours: mid / j, heuresJour: j, rates: usedRates };
+  return { heuresMin: h.min, heuresMax: h.max, heures: mid, joursMin: h.min / j, joursMax: h.max / j, jours: mid / j, heuresJour: j, rates: usedRates, parts };
 }
 const AUDIT_SVC_LABEL = { faucardage: 'Faucardage', 'broyage-forestier': 'Broyage forestier', 'broyage-roseaux': 'Broyage de roseaux', berges: 'Défenses de berges', hydrocurage: 'Hydrocurage', curage: 'Curage mécanique' };
 const AUDIT_UNIT = { faucardage: '€/ha', 'broyage-forestier': '€/ha', 'broyage-roseaux': '€/ha', berges: '€/ml', hydrocurage: '€/m³', curage: '€/m³' };

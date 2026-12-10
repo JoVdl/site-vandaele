@@ -61,6 +61,7 @@ function simuCell(html) { return `<div class="sm-cell">${html}</div>`; }
 const SIMU_WORKS = [
   ['faucardage', '🌿 Faucardage', () =>
     simuCell(simuPair('fa-ha', 'Surface', 'ha', 0, 5, 0.05, 1)) +
+    simuCell(simuPair('fa-n', 'Nombre d\'étangs', '', 1, 10, 1, 1)) +
     simuCell('<div class="sm-sub">Faucardage</div>' +
       simuPills('s-ram', [['non', 'Sans ramassage (laissé sur place)'], ['oui', 'Avec ramassage']], 'oui')) +
     simuCell('<div class="fa-dest"><div class="sm-sub">Devenir des végétaux ramassés</div>' +
@@ -290,7 +291,7 @@ function simuRead() {
     acces: pick('s-acces') || 'moyen',
     km: on('s-km-on') ? val('s-km') : null,
     works,
-    faucHa: val('fa-ha'), fexp: pick('s-ram') === 'non' ? 'sur-place' : (pick('s-dest') || 'export-terrain'), jussie: on('fa-jussie'), pct: 30,
+    faucHa: val('fa-ha'), faucEtangs: val('fa-n') || 1, fexp: pick('s-ram') === 'non' ? 'sur-place' : (pick('s-dest') || 'export-terrain'), jussie: on('fa-jussie'), pct: 30,
     forest: val('bf-ha'), dens: pick('s-dens') || 'moyenne',
     roseaux: val('br-ha'), sortie: pick('s-sortie') || 'broyage',
     lg: val('be-ml'), berge: document.getElementById('be-type')?.value || 'enrochement',
@@ -634,7 +635,8 @@ function simuResultHtml(r, time, sc) {
       <div class="sm-price">${auditEur(simuToTtc(r.min, prof))} <span>à</span> ${auditEur(simuToTtc(r.max, prof))} <span>TTC</span></div>
       <div class="sm-tva">Soit ${auditEur(simuToHt(r.min, prof))} à ${auditEur(simuToHt(r.max, prof))} HT · TVA ${Math.round(SIMU_TVA * 100)} %</div>
     </div>
-    <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}</div>
+    <div class="sm-time">⏱ ${auditRange(time.heuresMin, time.heuresMax, fmtAuditH)} · ${auditRange(time.joursMin, time.joursMax, x => x.toFixed(1).replace('.', ',') + ' j')}
+      ${(time.parts || []).length > 1 ? `<div class="sm-time-parts">${time.parts.map(p => `${esc(p.label)} ${auditRange(p.min, p.max, fmtAuditH)}`).join(' + ')}</div>` : ''}</div>
     ${simuTauxHtml(taux)}
     ${body || '<div class="state-msg">Aucune ligne.</div>'}`;
 }
