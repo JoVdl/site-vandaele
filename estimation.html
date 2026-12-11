@@ -1087,6 +1087,11 @@
     .fosse-row { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
     .fosse-row input { width: 5.5rem; padding: .4rem .5rem; border: 1.5px solid #7dd3fc; border-radius: 8px; font: inherit; }
     .fosse-res { font-size: .85rem; color: #0c4a6e; margin-left: .4rem; }
+    /* Écran final : fourchette globale, travaux pris en compte, récapitulatif PDF */
+    .p6-works { display: flex; flex-wrap: wrap; gap: .35rem; margin: .9rem 0 1rem; }
+    .p6-works span { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 999px; padding: .2rem .65rem; font-size: .8rem; font-weight: 600; }
+    .p6-pdf { width: 100%; justify-content: center; }
+    .p6-pdf-hint { text-align: center; font-size: .74rem; color: rgba(255,255,255,.6); margin-top: .4rem; }
   </style>
 </head>
 <body>
@@ -1962,12 +1967,12 @@
 
             <div class="p6-result-box">
               <h3>📊 Estimation indicative</h3>
-              <div id="p6-result-lines"></div>
-              <div style="border-top:1px solid rgba(255,255,255,.15); margin-top:.75rem; padding-top:.75rem;">
-                <div style="font-size:.76rem; color:rgba(255,255,255,.65);">Estimation totale (fourchette)</div>
-                <div class="p6-total-amount" id="p6-total-amount">– €</div>
-                <div class="p6-total-note">Indicatif · Devis définitif sur visite technique gratuite</div>
-              </div>
+              <div style="font-size:.76rem; color:rgba(255,255,255,.65);">Fourchette globale pour l'ensemble de vos travaux</div>
+              <div class="p6-total-amount" id="p6-total-amount">– €</div>
+              <div class="p6-total-note" id="p6-total-note">Indicatif · Devis définitif sur visite technique gratuite</div>
+              <div class="p6-works" id="p6-result-lines"></div>
+              <button type="button" class="btn btn-white p6-pdf" onclick="downloadEstimationPdf(this)">📄 Télécharger le récapitulatif (PDF)</button>
+              <div class="p6-pdf-hint">Carte, travaux envisagés et fourchette, à garder ou à imprimer.</div>
             </div>
 
             <div class="p6-recontact">
@@ -1994,6 +1999,7 @@
           <h2 id="confirm-title">Demande envoyée !</h2>
           <p id="confirm-msg">Merci pour votre demande. Notre équipe l'a bien reçue et vous recontactera dans les <strong>48h ouvrées</strong>.</p>
           <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="downloadEstimationPdf(this)">📄 Récapitulatif PDF</button>
             <a href="index.html" class="btn btn-outline">Retour à l'accueil</a>
             <a href="conseils.html" class="btn btn-primary">Lire nos conseils</a>
           </div>
@@ -2151,7 +2157,8 @@
 </div>
 <script src="js/main.js"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=99"></script>
+<script src="js/estimation.js?v=101"></script>
+<script src="js/estimation-pdf.js?v=2"></script>
 <script src="js/stats.js?v=4" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

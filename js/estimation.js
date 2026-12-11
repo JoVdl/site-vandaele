@@ -3226,6 +3226,114 @@ if (mapEl && typeof L !== 'undefined') {
   const mapLegend = L.control({ position: 'bottomleft' });
   mapLegend.onAdd = function() { legendEl = L.DomUtil.create('div', 'map-legend'); return legendEl; };
   mapLegend.addTo(map);
+  // ── IMAGE DE LA CARTE (récapitulatif PDF) ──
+  // Redessine sur un canvas le fond de carte actuel et les tracés du client (étangs, zones, berges, fossé,
+  // stockage, accès, étiquettes), cadrés sur les tracés. Les plans d'eau proposés non retenus sont ignorés.
+  window._mapSnapshot = async function(W = 1400, H = 860) {
+    const base = [ignOrtho, ignPlan, planOSM].find(l => map.hasLayer(l)) || ignOrtho;
+    const paths = [], labels = [], pins = [];
+    map.eachLayer(l => {
+      if (waterLayer.hasLayer(l)) return;
+      if (l instanceof L.Path && typeof l.getLatLngs === 'function') {
+        paths.push(l);
+        const t = l.getTooltip && l.getTooltip();
+        if (t && t.options.permanent && t._latlng) labels.push({ ll: t._latlng, html: t._content, color: t.getElement()?.style.color || '' });
+      }
+      if (l instanceof L.Marker && accessLayer.hasLayer(l)) pins.push(l.getLatLng());
+      if (l instanceof L.FeatureGroup) {
+        const t = l.getTooltip && l.getTooltip();
+        if (t && t.options.permanent && t._latlng) labels.push({ ll: t._latlng, html: t._content, color: t.getElement()?.style.color || '' });
+      }
+    });
+    // Cadrage : tous les tracés (et l'accès), sinon la vue actuelle
+    let bounds = null;
+    paths.forEach(l => { try { const b = l.getBounds(); bounds = bounds ? bounds.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()); } catch (e) {} });
+    pins.forEach(ll => { bounds = bounds ? bounds.extend(ll) : L.latLngBounds(ll, ll); });
+    const pad = 60;
+    let z;
+    if (bounds) {
+      z = 19;
+      while (z > 5) {
+        const a = map.project(bounds.getNorthWest(), z), b = map.project(bounds.getSouthEast(), z);
+        if (b.x - a.x <= W - 2 * pad && b.y - a.y <= H - 2 * pad) break;
+        z--;
+      }
+    } else z = Math.round(map.getZoom());
+    const center = bounds ? bounds.getCenter() : map.getCenter();
+    const c = map.project(center, z);
+    const tl = L.point(c.x - W / 2, c.y - H / 2);
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#dfe7e2'; ctx.fillRect(0, 0, W, H);
+    // Tuiles du fond de carte (zoom natif au plus, agrandies au-delà)
+    const nz = Math.min(z, base.options.maxNativeZoom ?? base.options.maxZoom ?? 19);
+    const k = Math.pow(2, z - nz), ts = 256 * k;
+    const x0 = Math.floor(tl.x / ts), x1 = Math.floor((tl.x + W) / ts), y0 = Math.floor(tl.y / ts), y1 = Math.floor((tl.y + H) / ts);
+    const jobs = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      // getTileUrl() de Leaflet impose le zoom de la carte affichée : l'adresse est construite ici
+      const sub = base.options.subdomains ? base.options.subdomains[Math.abs(x + y) % base.options.subdomains.length] : '';
+      const url = L.Util.template(base._url, L.extend({}, base.options, { s: sub, x, y, z: nz, r: '' }));
+      jobs.push(new Promise(res => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { try { ctx.drawImage(img, x * ts - tl.x, y * ts - tl.y, ts, ts); } catch (e) {} res(); };
+        img.onerror = () => res();
+        setTimeout(res, 8000);
+        img.src = url;
+      }));
+    }
+    await Promise.all(jobs);
+    const P = ll => { const p = map.project(ll, z); return [p.x - tl.x, p.y - tl.y]; };
+    const rings = ll => (Array.isArray(ll[0]) ? (Array.isArray(ll[0][0]) ? ll.flat() : ll) : [ll]);
+    // Tracés : surfaces puis lignes
+    paths.sort((a, b) => (a instanceof L.Polygon ? 0 : 1) - (b instanceof L.Polygon ? 0 : 1)).forEach(l => {
+      const o = l.options;
+      if (o.opacity === 0 || (!o.stroke && !o.fill)) return;
+      ctx.beginPath();
+      rings(l.getLatLngs()).forEach(r => {
+        r.forEach((ll, i) => { const [x, y] = P(ll); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        if (l instanceof L.Polygon) ctx.closePath();
+      });
+      if (l instanceof L.Polygon && o.fill !== false && o.fillColor && !String(o.fillColor).startsWith('url')) {
+        ctx.globalAlpha = Math.min(0.55, o.fillOpacity ?? 0.2); ctx.fillStyle = o.fillColor; ctx.fill('evenodd'); ctx.globalAlpha = 1;
+      }
+      ctx.setLineDash(o.dashArray ? String(o.dashArray).split(/[ ,]+/).map(Number).map(n => n * 1.5) : []);
+      ctx.lineWidth = Math.max(2, (o.weight || 2) * 1.5); ctx.strokeStyle = o.color || '#333';
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.stroke(); ctx.setLineDash([]);
+    });
+    // Point d'accès
+    pins.forEach(ll => {
+      const [x, y] = P(ll);
+      ctx.beginPath(); ctx.arc(x, y, 13, 0, 2 * Math.PI); ctx.fillStyle = '#1e3a8a'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.font = 'bold 22px sans-serif'; const t = 'Accès', w = ctx.measureText(t).width;
+      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(x + 20, y - 15, w + 16, 30); ctx.fillStyle = '#fff'; ctx.fillText(t, x + 28, y + 8);
+    });
+    // Étiquettes (nom et surface)
+    labels.forEach(lb => {
+      const parts = String(lb.html).replace(/<span[^>]*>/g, '\n').replace(/<[^>]+>/g, '').split('\n').map(x => x.trim()).filter(Boolean);
+      if (!parts.length) return;
+      const [x, y] = P(lb.ll);
+      ctx.font = 'bold 20px sans-serif';
+      const w = Math.max(...parts.map(t => ctx.measureText(t).width)) + 18, h = parts.length * 24 + 8;
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = lb.color || '#DB2777'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = lb.color || '#9D174D'; ctx.textAlign = 'center';
+      parts.forEach((t, i) => { ctx.font = (i ? '' : 'bold ') + '20px sans-serif'; ctx.fillText(t, x, y - h / 2 + 24 * (i + 1)); });
+      ctx.textAlign = 'left';
+    });
+    // Mention des sources
+    ctx.font = '16px sans-serif';
+    const src = base === planOSM ? '© OpenStreetMap' : '© IGN – Géoplateforme';
+    const sw = ctx.measureText(src).width;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(W - sw - 16, H - 26, sw + 16, 26);
+    ctx.fillStyle = '#333'; ctx.fillText(src, W - sw - 8, H - 8);
+    return canvas.toDataURL('image/jpeg', 0.88);
+  };
+
   window._renderLegend = function() {
     if (!legendEl) return;
     const rows = [];
@@ -3601,8 +3709,18 @@ function prepareEstimationResult() {
   computeEstimation();
   const p6Lines = document.getElementById('p6-result-lines');
   const p6Total = document.getElementById('p6-total-amount');
-  if (p6Lines) p6Lines.innerHTML = document.getElementById('result-lines')?.innerHTML || '';
-  if (p6Total) p6Total.textContent = document.getElementById('result-total-amount')?.textContent || '– €';
+  // Le client voit la fourchette globale et les travaux pris en compte, pas le détail du chiffrage
+  if (p6Lines) {
+    const names = { hydrocurage: '💧 Curage par aspiration', curage: curageLabel(), faucardage: '🌿 Faucardage', berges: '🪨 Défenses de berges',
+      'broyage-forestier': '🌲 Broyage forestier', 'broyage-roseaux': '🌾 Broyage / fauche des roseaux', diagnostic: '🔍 Diagnostic gratuit' };
+    const list = [...state.travaux].filter(t => !(t === 'hydrocurage' && bothCurage())).map(t => names[t]).filter(Boolean);
+    p6Lines.innerHTML = list.map(n => `<span>${n}</span>`).join('');
+  }
+  if (p6Total) {
+    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+    const txt = document.getElementById('result-total-amount')?.textContent || '– €';
+    p6Total.textContent = txt + (/€/.test(txt) ? (ht ? ' HT' : ' TTC') : '');
+  }
 
   saveDemandeToFirestore();
   goToPanel(6);
