@@ -63,6 +63,11 @@
     const ponds = state.ponds || [];
     if (ponds.length > 1) f.push(['Étangs mesurés', ponds.map((p, i) => `Étang ${i + 1} : ${nf(p.surfM2)} m²`).join(' · ')]);
     if (state.surface > 0) f.push(['Surface en eau', state.surface >= 1 ? `${String((state.surface).toFixed(2)).replace('.', ',')} ha (${nf(state.surface * 10000)} m²)` : `${nf(state.surface * 10000)} m²`]);
+    // Zone(s) de stockage de la vase tracées sur la carte
+    const stock = [];
+    if (state.travaux.has('hydrocurage') && state.epandageSurfaceHydro) stock.push(state.epandageSurfaceHydro);
+    if (state.travaux.has('curage') && state.epandageSurfaceCurage && state.epandageSurfaceCurage !== state.epandageSurfaceHydro) stock.push(state.epandageSurfaceCurage);
+    if (stock.length) f.push(['Stockage de la vase', stock.map(m2 => `${nf(m2)} m²`).join(' + ') + ' (zone tracée sur le plan)']);
     const acc = { facile: 'Facile', moyen: 'Moyen', difficile: 'Difficile' }[state.acces];
     if (acc) f.push(['Accès des engins', acc]);
     const probs = [...document.querySelectorAll('input[name="problemes"]:checked')]

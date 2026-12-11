@@ -1444,7 +1444,15 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
       try { eGeo = geojsonStr ? (typeof geojsonStr === 'string' ? JSON.parse(geojsonStr) : geojsonStr) : null; } catch(e) {}
       if (eGeo) {
         const eLayer = L.geoJSON(eGeo, {
-          style: { color, weight: 2, fillColor: color, fillOpacity: 0.15, dashArray: '5 5' }
+          style: { color, weight: 2, fillColor: color, fillOpacity: 0.15, dashArray: '5 5' },
+          // Nom et surface écrits sur la zone, comme les étangs
+          onEachFeature: (f, l) => {
+            if (!/Polygon/.test(f.geometry?.type || '')) return;
+            l.bindTooltip(`Stockage<span class="pond-area">${adminGeoArea(f.geometry).toLocaleString('fr-FR')} m²</span>`,
+              { permanent: true, direction: 'center', className: 'pond-label zone-label' });
+            const paint = () => { const el = l.getTooltip()?.getElement(); if (el) { el.style.borderColor = color; el.style.color = '#B45309'; } };
+            l.on('tooltipopen', paint); setTimeout(paint, 0);
+          },
         }).addTo(adminMap);
         try { allBounds.push(eLayer.getBounds()); } catch(e) {}
       } else if (eLat && eLng) {

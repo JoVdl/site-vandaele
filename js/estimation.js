@@ -2187,6 +2187,19 @@ if (mapEl && typeof L !== 'undefined') {
   map.on('click', e => { if (currentDrawMode === 'access') setAccessPoint(e.latlng); });
   // ── ZONES DE TRAVAIL : plusieurs zones par type, chacune calculée et ajoutée ──
   const zonesLayer = new L.FeatureGroup().addTo(map);
+  // Nom et surface écrits sur chaque zone de stockage de la vase (« Stockage / 1 200 m² »), comme les étangs
+  function labelStorageZones(group) {
+    const ls = group.getLayers();
+    ls.forEach((l, i) => {
+      const raw = l.getLatLngs();
+      const a = Math.round(L.GeometryUtil.geodesicArea(Array.isArray(raw[0]) ? raw[0] : raw));
+      const txt = `Stockage${ls.length > 1 ? ' ' + (i + 1) : ''}<span class="pond-area">${a.toLocaleString('fr-FR')} m²</span>`;
+      if (l.getTooltip()) l.setTooltipContent(txt);
+      else l.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label work-zone-label' });
+      const paint = () => { const el = l.getTooltip()?.getElement(); if (el) { el.style.borderColor = '#D97706'; el.style.color = '#B45309'; } };
+      paint(); l.off('tooltipopen', paint); l.on('tooltipopen', paint);
+    });
+  }
   const exportLinkLayer = new L.FeatureGroup().addTo(map);
   // Pointillé entre la zone de travail et la zone d'export la plus proche, avec la distance
   function drawExportLinks() {
@@ -3136,6 +3149,7 @@ if (mapEl && typeof L !== 'undefined') {
         const area = Math.round(L.GeometryUtil.geodesicArea(lls));
         const center = e.layer.getBounds().getCenter();
         storageZones(type).push({ area, centroid: { lat: center.lat, lng: center.lng }, geojson: e.layer.toGeoJSON() });
+        labelStorageZones(layerGroup);
         syncStorageState(type);
         refreshStorageUI(type);
         if (infoBar) infoBar.innerHTML = '';   // pas de bandeau pour une zone de stockage
