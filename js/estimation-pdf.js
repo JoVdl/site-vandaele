@@ -123,16 +123,145 @@
     return w;
   }
 
+
+  // ── FICHES DES TRAVAUX : explication et photo de chaque travail retenu ──
+  // Pensées pour présenter le projet à un tiers (copropriété, mairie, association…) : pas de prix.
+  const SHEETS = {
+    curage: {
+      title: 'Curage mécanique', img: 'assets/img/curage-mecanique-5.jpg',
+      intro: 'La vase et les sédiments accumulés au fond du plan d’eau sont extraits à la pelle hydraulique, depuis les berges ou après mise en assec (vidange) de l’étang.',
+      points: [
+        'Pelle hydraulique sur chenilles, travaillant depuis la rive ou dans l’étang vidé ; bull ou tombereau pour déplacer les sédiments.',
+        'Adapté aux étangs fortement envasés, aux grands volumes et aux fossés.',
+        'Le fond retrouve sa profondeur : meilleure oxygénation de l’eau, moins d’algues et d’odeurs, plan d’eau plus durable.',
+      ],
+    },
+    hydrocurage: {
+      title: 'Curage par aspiration (hydrocurage)', img: 'assets/img/curage-par-aspiration-douve.jpg',
+      intro: 'Une drague flottante met la vase en suspension puis l’aspire par pompage, sans vider le plan d’eau. La vase est refoulée par une conduite vers une zone de décantation.',
+      points: [
+        'Pas de vidange : la faune, la flore et les berges sont préservées.',
+        'Adapté aux étangs, douves, lagunes et plans d’eau difficiles d’accès pour une pelle.',
+        'L’eau débarrassée de la vase retourne dans le plan d’eau ; les sédiments séchés peuvent être valorisés.',
+      ],
+    },
+    faucardage: {
+      title: 'Faucardage', img: 'assets/img/faucardage-et-suppression-de-vegetation.jpg',
+      intro: 'Coupe et ramassage de la végétation aquatique (herbiers, nénuphars, jussie, myriophylle…) qui envahit le plan d’eau, à l’aide d’un bateau faucardeur.',
+      points: [
+        'Intervention depuis l’eau, sans mise à sec ni engin sur les berges.',
+        'Les végétaux coupés sont ramassés pour éviter qu’ils ne pourrissent au fond de l’eau.',
+        'Le plan d’eau retrouve sa surface libre ; un entretien régulier limite la repousse des espèces envahissantes.',
+      ],
+    },
+    berges: {
+      title: 'Défenses de berges', img: 'assets/img/defense-de-berges-palplanches-bois.jpg',
+      imgBy: { enrochement: 'assets/img/terrassement-defense-des-berges-enrochements.jpg', retalutage: 'assets/img/defense-de-berges-reprofilage.jpg', palplanche: 'assets/img/defense-de-berges-palplanches-bois.jpg' },
+      intro: 'Les berges reculent sous l’effet des vagues, des crues, du gel et des animaux. Une protection adaptée stoppe l’érosion et stabilise les rives.',
+      points: [
+        'Solutions selon le sol et l’usage du site : palplanches bois, acier ou PVC, enrochement, gabions, génie végétal ou reprofilage de la berge.',
+        'Pose à la mini-pelle ou à la pelle, avec remblai et remise en état derrière l’ouvrage.',
+        'Rives stables et sûres, plan d’eau protégé du comblement par les terres.',
+      ],
+    },
+    'broyage-roseaux': {
+      title: 'Broyage et fauche des roseaux', img: 'assets/img/fauchage-de-roseaux-avec-exportation.jpg',
+      intro: 'Entretien des roselières et des zones humides par broyage ou fauche, avec des chenillettes à larges chenilles qui circulent sur les sols mous sans les abîmer.',
+      points: [
+        'Faible pression au sol : accès aux zones marécageuses et aux berges inondées.',
+        'Selon le besoin : broyage sur place, ou fauche avec ramassage, mise en tas ou évacuation.',
+        'Les roseaux sont contenus et le plan d’eau ou la zone humide reste ouvert.',
+      ],
+    },
+    'broyage-forestier': {
+      title: 'Broyage forestier', img: 'assets/img/broyage-forestier.jpg',
+      intro: 'Débroussaillage et broyage de la végétation ligneuse (ronciers, taillis, arbustes) en bord de plan d’eau ou en zone humide boisée, avec une pelle équipée d’un broyeur.',
+      points: [
+        'Intervention en terrain difficile : pente, sol humide, lisière boisée.',
+        'Dégage les abords et prépare souvent d’autres travaux (berges, curage).',
+        'La matière broyée reste sur place ou peut être évacuée.',
+      ],
+    },
+    diagnostic: {
+      title: 'Diagnostic et visite technique', img: 'assets/img/diagnostic-terrain.jpg',
+      intro: 'Visite gratuite sur place pour comprendre l’état du plan d’eau et définir avec vous les travaux utiles.',
+      points: [
+        'Relevé des profondeurs et de l’épaisseur de vase, état des berges et des ouvrages.',
+        'Repérage des accès pour les engins et des zones de stockage possibles.',
+        'Propositions priorisées et devis détaillé.',
+      ],
+    },
+  };
+  const VASE_SHEET = {
+    sac: { title: 'Devenir de la vase : tubes géotextiles', img: 'assets/img/geotube-chantier.png',
+      intro: 'La vase aspirée est envoyée dans de grands tubes en géotextile posés sur le terrain. L’eau s’en échappe filtrée, la vase reste piégée et sèche dans le tube.',
+      points: ['Solution compacte quand la place manque sur le terrain.', 'L’eau filtrée retourne au milieu naturel ; la vase séchée peut ensuite être étalée ou évacuée.'] },
+    bassin: { title: 'Devenir de la vase : bassin de décantation', img: 'assets/img/bassin-rempli.jpg',
+      intro: 'Un bassin est créé à la pelle sur votre terrain pour recevoir la vase aspirée. Elle s’y dépose et sèche, l’eau claire en ressort.',
+      points: ['La vase séchée devient une terre fine, souvent réutilisable sur place (régalage, amendement).', 'Le terrain est remis en forme une fois la vase sèche.'] },
+    terrain: { title: 'Devenir de la vase : stockage sur votre terrain', img: 'assets/img/vase-sechee.jpg',
+      intro: 'La vase extraite est déposée sur la zone de votre terrain choisie pour le stockage, où elle sèche avant d’être régalée.',
+      points: ['Pas de transport : solution la plus économique quand la place existe.', 'Une fois sèche, la vase se travaille comme une terre et peut être étalée.'] },
+    evacuation: { title: 'Devenir de la vase : évacuation', img: 'assets/img/travaux-de-curage.jpg',
+      intro: 'La vase est chargée et transportée hors du site, vers une filière adaptée.',
+      points: ['Aucun stockage sur votre terrain.', 'Le site est laissé propre en fin de chantier.'] },
+  };
+
+  // Image du site réduite (900 px au plus) pour garder un PDF léger
+  function loadImg(src) {
+    return new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const k = Math.min(1, 900 / img.naturalWidth);
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          res({ data: c.toDataURL('image/jpeg', 0.8), ratio: c.height / c.width });
+        } catch (e) { res(null); }
+      };
+      img.onerror = () => res(null);
+      setTimeout(() => res(null), 6000);
+      img.src = src;
+    });
+  }
+
+  // Fiches à afficher selon les travaux et le devenir de la vase choisis
+  function sheetsFor() {
+    const t = state.travaux, out = [];
+    const both = t.has('curage') && t.has('hydrocurage');
+    ['curage', 'hydrocurage', 'faucardage', 'berges', 'broyage-roseaux', 'broyage-forestier', 'diagnostic'].forEach(k => {
+      if (!t.has(k)) return;
+      const sh = { ...SHEETS[k] };
+      if (k === 'berges' && sh.imgBy?.[state.typeBerge]) sh.img = sh.imgBy[state.typeBerge];
+      if (both && k === 'hydrocurage') sh.note = 'Les deux méthodes de curage sont présentées : la plus adaptée à votre plan d’eau sera choisie lors de la visite technique.';
+      out.push(sh);
+    });
+    // Devenir de la vase
+    const hydro = t.has('hydrocurage') && !both, curage = t.has('curage') || both;
+    const dest = hydro ? state.destinationVaseHydro : curage ? state.destinationVase : null;
+    if (dest === 'evacuation' || dest === 'valorisation') out.push(VASE_SHEET.evacuation);
+    else if (dest === 'sur-place') {
+      const st = hydro ? state.stockTypeHydro : state.stockTypeCurage;
+      out.push(st === 'sac' ? VASE_SHEET.sac : (hydro || both) ? VASE_SHEET.bassin : VASE_SHEET.terrain);
+    }
+    return out;
+  }
+
   function envFindings() {
     return [...document.querySelectorAll('#zone-info .zone-item-name')].map(e => clean(e.textContent)).filter(Boolean);
   }
 
   async function buildPdf() {
     const jsPDF = await loadJsPdf();
-    const [mapImg, logo] = await Promise.all([
+    const sheets = sheetsFor();
+    const [mapImg, logo, ...sheetImgs] = await Promise.all([
       (window._mapSnapshot ? window._mapSnapshot(1400, 720).catch(() => null) : Promise.resolve(null)),
       logoPng(),
+      ...sheets.map(sh => loadImg(sh.img)),
     ]);
+    const companyImg = await loadImg('assets/img/nous-connaitre-ets-vandaele-2.jpg');
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const PW = 210, M = 15, CW = PW - 2 * M;
     let y = 0;
@@ -166,7 +295,7 @@
     }
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-    doc.text('Récapitulatif de votre estimation', PW - M, 13, { align: 'right' });
+    doc.text('Votre projet et son estimation', PW - M, 13, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
     doc.text(`ETS Vandaele Marcel & Fils · établi le ${date}`, PW - M, 19.5, { align: 'right' });
     doc.text('Curage d’étangs · faucardage · défenses de berges, depuis 1953', PW - M, 24.5, { align: 'right' });
@@ -195,6 +324,20 @@
       y += 8;
     }
 
+    // Estimation globale
+    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+    const range = (lastEstMin || lastEstMax) ? (lastEstMin === 0 && lastEstMax === 0 ? 'Gratuit' : `${nf(lastEstMin)} € – ${nf(lastEstMax)} €`) : 'À établir lors de la visite';
+    ensure(34);
+    doc.setFillColor(...GREEN_L); doc.setDrawColor(...GREEN); doc.setLineWidth(0.5);
+    doc.roundedRect(M, y, CW, 28, 3, 3, 'FD');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...GREEN);
+    doc.text('Estimation indicative', M + 6, y + 8);
+    doc.setFontSize(20); doc.setTextColor(...DARK);
+    doc.text(range + (range.includes('€') ? (ht ? ' HT' : ' TTC') : ''), M + 6, y + 18);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
+    doc.text(ht ? 'Prix hors taxes, TVA 20 % en sus. Fourchette globale pour l’ensemble des travaux ci-dessus.' : 'Fourchette globale toutes taxes comprises pour l’ensemble des travaux ci-dessus.', M + 6, y + 24.5);
+    y += 36;
+
     // Travaux envisagés
     const works = worksList();
     if (works.length) {
@@ -210,19 +353,57 @@
       y += 2;
     }
 
-    // Estimation globale
-    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
-    const range = (lastEstMin || lastEstMax) ? (lastEstMin === 0 && lastEstMax === 0 ? 'Gratuit' : `${nf(lastEstMin)} € – ${nf(lastEstMax)} €`) : 'À établir lors de la visite';
-    ensure(34);
-    doc.setFillColor(...GREEN_L); doc.setDrawColor(...GREEN); doc.setLineWidth(0.5);
-    doc.roundedRect(M, y, CW, 28, 3, 3, 'FD');
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...GREEN);
-    doc.text('Estimation indicative', M + 6, y + 8);
-    doc.setFontSize(20); doc.setTextColor(...DARK);
-    doc.text(range + (range.includes('€') ? (ht ? ' HT' : ' TTC') : ''), M + 6, y + 18);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
-    doc.text(ht ? 'Prix hors taxes, TVA 20 % en sus. Fourchette globale pour l’ensemble des travaux ci-dessus.' : 'Fourchette globale toutes taxes comprises pour l’ensemble des travaux ci-dessus.', M + 6, y + 24.5);
-    y += 36;
+    // Présentation des travaux (nouvelle page)
+    if (sheets.length) {
+      if (y > 150) { doc.addPage(); y = 18; } else y += 4;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...GREEN);
+      doc.text('Présentation des travaux', M, y); y += 5;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
+      doc.text(doc.splitTextToSize('Ce que comprend chaque intervention, comment nous la réalisons et ce qu’elle apporte. Document utilisable pour présenter le projet (copropriété, mairie, association…).', CW), M, y + 2);
+      y += 12;
+      const IW = 62, TX = M + IW + 6, TW = CW - IW - 6;
+      sheets.forEach((sh, i) => {
+        const im = sheetImgs[i];
+        const ih = im ? Math.min(46, IW * im.ratio) : 0;
+        doc.setFontSize(9.2);
+        const intro = doc.splitTextToSize(clean(sh.intro), TW);
+        const pts = sh.points.map(pt => doc.splitTextToSize(clean(pt), TW - 4));
+        const note = sh.note ? doc.splitTextToSize(clean(sh.note), TW) : [];
+        const textH = 7 + intro.length * 4.3 + 2 + pts.reduce((a, l) => a + l.length * 4.3 + 1, 0) + (note.length ? note.length * 4.1 + 2 : 0);
+        const h = Math.max(ih, textH) + 6;
+        ensure(h);
+        if (im) {
+          doc.addImage(im.data, 'JPEG', M, y, IW, ih);
+          doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.2); doc.rect(M, y, IW, ih);
+        }
+        let ty = y + 4;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...GREEN);
+        doc.text(clean(sh.title), im ? TX : M, ty); ty += 6;
+        const tx = im ? TX : M;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9.2); doc.setTextColor(...DARK);
+        doc.text(intro, tx, ty); ty += intro.length * 4.3 + 2;
+        doc.setTextColor(55, 65, 81);
+        pts.forEach(l => { doc.text('–', tx, ty); doc.text(l, tx + 4, ty); ty += l.length * 4.3 + 1; });
+        if (note.length) { doc.setFont('helvetica', 'italic'); doc.setTextColor(...GREEN); doc.text(note, tx, ty + 1); ty += note.length * 4.1 + 2; }
+        y = Math.max(y + ih, ty) + 7;
+      });
+    }
+
+    // Déroulement d'un chantier
+    title('Déroulement du chantier');
+    [['1. Visite technique gratuite', 'Relevés sur place (profondeurs, vase, berges, accès) et échange sur vos attentes.'],
+     ['2. Devis détaillé', 'Méthode retenue, volumes, délais et conditions d’intervention ; démarches administratives si nécessaires.'],
+     ['3. Préparation', 'Accès des engins, zone de stockage ou d’évacuation, période d’intervention adaptée au milieu.'],
+     ['4. Réalisation', 'Travaux menés par notre équipe avec notre propre matériel.'],
+     ['5. Remise en état', 'Nettoyage du site, régalage des terres et contrôle avec vous en fin de chantier.']].forEach(([k, v]) => {
+      doc.setFontSize(9.5);
+      const l = doc.splitTextToSize(clean(v), CW - 52);
+      ensure(l.length * 4.6 + 2);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(...DARK); doc.text(clean(k), M, y);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(55, 65, 81); doc.text(l, M + 52, y);
+      y += l.length * 4.6 + 2;
+    });
+    y += 3;
 
     // Points réglementaires repérés
     const env = envFindings();
@@ -237,6 +418,18 @@
       doc.setFontSize(8.5); doc.setTextColor(...GREY);
       const n = doc.splitTextToSize('Données publiques indicatives (IGN, inventaires de zones humides). Les démarches éventuelles (loi sur l’eau, Natura 2000…) seront vérifiées ensemble ; nous pouvons vous accompagner dans ces démarches.', CW);
       ensure(n.length * 4 + 4); doc.text(n, M, y + 1); y += n.length * 4 + 6;
+    }
+
+    // L'entreprise
+    title('ETS Vandaele Marcel & Fils');
+    {
+      const about = doc.splitTextToSize('Entreprise familiale fondée en 1953 et transmise sur trois générations, installée à Tortefontaine (Pas-de-Calais). Nous intervenons sur les étangs, douves, fossés, marais et zones humides des Hauts-de-France et au-delà : curage mécanique et par aspiration, faucardage, défenses de berges, broyage. Le chantier est réalisé par notre équipe, avec notre propre matériel adapté aux milieux humides.', companyImg ? CW - 46 : CW);
+      const h = Math.max(companyImg ? 40 * companyImg.ratio : 0, about.length * 4.5) + 4;
+      ensure(h);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.3); doc.setTextColor(...DARK);
+      doc.text(about, M, y);
+      if (companyImg) doc.addImage(companyImg.data, 'JPEG', M + CW - 40, y - 3, 40, Math.min(34, 40 * companyImg.ratio));
+      y += h + 4;
     }
 
     // Et maintenant ?
