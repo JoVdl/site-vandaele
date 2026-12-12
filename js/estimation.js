@@ -1035,11 +1035,14 @@ function syncDetailSections() {
 
 // Photo illustrant le type de protection choisi (rien pour « Je ne sais pas »)
 const BERGE_PHOTOS = {
-  enrochement: { src: 'assets/img/defense-de-berges-1.jpg', cap: 'Enrochement : blocs de pierre posés au pied de la berge' },
+  enrochement: { src: 'assets/img/berge-enrochement.jpg', cap: 'Enrochement : blocs de pierre posés au pied de la berge',
+                 credit: 'Photo : Normand Lemeiux (Avizo Experts-Conseils), CC BY-SA 4.0, via Wikimedia Commons' },
   palplanche:  { src: 'assets/img/defense-de-berges-palplanches-bois.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
-  gabion:      { src: '', cap: '' },
-  vegetal:     { src: '', cap: '' },
-  retalutage:  { src: 'assets/img/defense-de-berges-reprofilage.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },
+  gabion:      { src: 'assets/img/berge-gabions.jpg', cap: 'Gabions : cages grillagées remplies de pierres, posées le long de la berge',
+                 credit: 'Photo : Lamiot, CC BY-SA 3.0, via Wikimedia Commons' },
+  vegetal:     { src: 'assets/img/berge-fascines.jpg', cap: 'Génie végétal : fascines de saules qui s’enracinent et tiennent la berge',
+                 credit: 'Photo : Florian Pépellin, CC BY-SA 4.0, via Wikimedia Commons' },
+  retalutage:  { src: 'assets/img/curage-mecanique-8.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },
 };
 function showBergePhoto(type) {
   const fig = document.getElementById('berge-photo');
@@ -1048,7 +1051,8 @@ function showBergePhoto(type) {
   const p = BERGE_PHOTOS[type];
   if (!fig || !img) return;
   if (!p || !p.src) { fig.hidden = true; img.removeAttribute('src'); return; }
-  img.src = p.src; img.alt = p.cap; if (cap) cap.textContent = p.cap;
+  img.src = p.src; img.alt = p.cap;
+  if (cap) cap.innerHTML = p.cap.replace(/[<>&]/g, '') + (p.credit ? `<small class="berge-credit">${p.credit}</small>` : '');
   fig.hidden = false;
 }
 
@@ -1780,7 +1784,10 @@ function computeEstimation() {
     hasTravaux = true; curGroup = 'berges';
     const t = TARIFS.berges;
     const tc = tc_('berges');
-    addMobi(t);
+    // Reprofilage à la pelle avec un curage mécanique : même pelle, déjà sur place → pas de 2e mobilisation
+    if (state.typeBerge === 'retalutage' && state.travaux.has('curage')) {
+      lines.push({ group: curGroup, label: 'Mobilisation : pelle déjà sur place pour le curage', val: 'Incluse' });
+    } else addMobi(t);
     const tp = tc[state.typeBerge] || tc.conseil;
     const lg = state.lgBerges;
     const cMin = lg * tp.min;

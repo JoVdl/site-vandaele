@@ -156,7 +156,10 @@
     },
     berges: {
       title: 'Défenses de berges', img: 'assets/img/defense-de-berges-palplanches-bois.jpg',
-      imgBy: { enrochement: 'assets/img/terrassement-defense-des-berges-enrochements.jpg', retalutage: 'assets/img/defense-de-berges-reprofilage.jpg', palplanche: 'assets/img/defense-de-berges-palplanches-bois.jpg' },
+      imgBy: { enrochement: 'assets/img/berge-enrochement.jpg', gabion: 'assets/img/berge-gabions.jpg', vegetal: 'assets/img/berge-fascines.jpg',
+               retalutage: 'assets/img/curage-mecanique-8.jpg', palplanche: 'assets/img/defense-de-berges-palplanches-bois.jpg' },
+      creditBy: { enrochement: 'Photo : Normand Lemeiux (Avizo Experts-Conseils), CC BY-SA 4.0, Wikimedia Commons',
+                  gabion: 'Photo : Lamiot, CC BY-SA 3.0, Wikimedia Commons', vegetal: 'Photo : Florian Pépellin, CC BY-SA 4.0, Wikimedia Commons' },
       intro: 'Les berges reculent sous l’effet des vagues, des crues, du gel et des animaux. Une protection adaptée stoppe l’érosion et stabilise les rives.',
       points: [
         'Solutions selon le sol et l’usage du site : palplanches bois, acier ou PVC, enrochement, gabions, génie végétal ou reprofilage de la berge.',
@@ -234,7 +237,7 @@
     ['curage', 'hydrocurage', 'faucardage', 'berges', 'broyage-roseaux', 'broyage-forestier', 'diagnostic'].forEach(k => {
       if (!t.has(k)) return;
       const sh = { ...SHEETS[k] };
-      if (k === 'berges' && sh.imgBy?.[state.typeBerge]) sh.img = sh.imgBy[state.typeBerge];
+      if (k === 'berges' && sh.imgBy?.[state.typeBerge]) { sh.img = sh.imgBy[state.typeBerge]; sh.credit = sh.creditBy?.[state.typeBerge] || ''; }
       if (both && k === 'hydrocurage') sh.note = 'Les deux méthodes de curage sont présentées : la plus adaptée à votre plan d’eau sera choisie lors de la visite technique.';
       out.push(sh);
     });
@@ -396,6 +399,10 @@
         if (im) {
           doc.addImage(im.data, 'JPEG', M, y, IW, ih);
           doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.2); doc.rect(M, y, IW, ih);
+          if (sh.credit) {   // mention de l'auteur (licence libre)
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(...GREY);
+            doc.text(doc.splitTextToSize(clean(sh.credit), IW), M, y + ih + 2.6);
+          }
         }
         let ty = y + 4;
         doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...GREEN);
