@@ -145,7 +145,11 @@ function simuRateKeysFor(sc) {
   if (sc.works.includes('faucardage')) k.push('faucSans', 'faucRamassage');
   if (sc.works.includes('broyage-forestier')) k.push('forestier');
   if (sc.works.includes('broyage-roseaux')) k.push('broyageSans', 'broyageRamassage');
-  if (sc.works.includes('berges')) k.push(sc.berge === 'conseil' ? 'enrochement' : sc.berge);
+  // Défenses de berges : les cinq rendements, celui du type simulé en premier
+  if (sc.works.includes('berges')) {
+    const cur = sc.berge === 'conseil' ? 'enrochement' : sc.berge;
+    k.push(cur, ...['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'].filter(x => x !== cur));
+  }
   if (sc.works.includes('hydrocurage')) {
     k.push('hydro');
     if (['pature', 'champ', 'bois', 'friche', 'autre'].includes(sc.stockHydro) && sc.destH === 'sur-place') k.push('bassin');
@@ -154,14 +158,14 @@ function simuRateKeysFor(sc) {
   return k;
 }
 // Une ligne de rendement modifiable : mini, maxi, fourchette ou moyenne (valeurs enregistrées dans la grille)
-function simuRateEditor(key) {
+function simuRateEditor(key, dim = false) {
   const rl = RENDEMENT_LIST.find(x => x.key === key) || { label: key, unit: '', jour: 0 };
   const rd = (simuT().temps?.rendements || {})[key] || {};
   const jMin = rd.jourMin ?? rl.jour, jMax = rd.jourMax ?? jMin;
   const moyenne = rd.mode === 'moyenne';
   const p = `temps.rendements.${key}`;
-  return `<div class="sm-rrow">
-      <div class="sm-rname">${esc(rl.label)} <em>${esc(rl.unit)} / jour</em></div>
+  return `<div class="sm-rrow${dim ? ' sm-rrow-dim' : ''}">
+      <div class="sm-rname">${esc(rl.label)} <em>${esc(rl.unit)} / jour${dim ? ' · autre type' : ''}</em></div>
       <div class="sm-rinputs">
         <input type="number" step="0.1" class="sm-rin" data-price="${p}.jourMin" data-ha="0" value="${jMin}" aria-label="Mini">
         <span>–</span>
@@ -208,7 +212,11 @@ function simuRenderPrix() {
     + `<div class="sm-prow one"><span>Volume du bassin / vase <em>×</em></span>${fld('hydrocurage.bassin.volumeFacteur')}</div>` : '';
   const rateKeys = simuRateKeysFor(sc);
   const rateBlock = rateKeys.length
-    ? `<div class="sm-sub">Rendements · par journée de 7 h</div>` + rateKeys.map(simuRateEditor).join('')
+    ? `<div class="sm-sub">Rendements · par journée de 7 h</div>` + rateKeys.map(k => {
+        const bergeTypes = ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage'];
+        const cur = sc.berge === 'conseil' ? 'enrochement' : sc.berge;
+        return simuRateEditor(k, bergeTypes.includes(k) && k !== cur);
+      }).join('')
     : '';
   box.innerHTML = `<div class="sm-title">Prix appliqués · ${esc(AUDIT_PROF_LABEL[prof] || prof)} · saisie en ${simuBase(prof)}</div>
     ${body || '<div class="state-msg" style="padding:.4rem 0">Coche un travail pour voir et modifier ses prix.</div>'}
