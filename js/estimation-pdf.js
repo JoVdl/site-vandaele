@@ -158,8 +158,8 @@
       title: 'Défenses de berges', img: 'assets/img/defense-de-berges-palplanches-bois.jpg',
       imgBy: { enrochement: 'assets/img/berge-enrochement.jpg', gabion: 'assets/img/berge-gabions.jpg', vegetal: 'assets/img/berge-fascines.jpg',
                retalutage: 'assets/img/curage-mecanique-8.jpg', palplanche: 'assets/img/defense-de-berges-palplanches-bois.jpg' },
-      creditBy: { enrochement: 'Photo : Normand Lemeiux (Avizo Experts-Conseils), CC BY-SA 4.0, Wikimedia Commons',
-                  gabion: 'Photo : Lamiot, CC BY-SA 3.0, Wikimedia Commons', vegetal: 'Photo : Florian Pépellin, CC BY-SA 4.0, Wikimedia Commons' },
+      creditBy: { enrochement: 'Photo : HomeSpot HQ, CC BY 2.0, Wikimedia Commons',
+                  gabion: 'Photo : Lamiot, CC BY-SA 3.0, Wikimedia Commons', vegetal: 'Photo : KWynn42, CC BY-SA 3.0, Wikimedia Commons' },
       intro: 'Les berges reculent sous l’effet des vagues, des crues, du gel et des animaux. Une protection adaptée stoppe l’érosion et stabilise les rives.',
       points: [
         'Solutions selon le sol et l’usage du site : palplanches bois, acier ou PVC, enrochement, gabions, génie végétal ou reprofilage de la berge.',

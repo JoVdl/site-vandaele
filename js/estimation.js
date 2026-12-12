@@ -1073,12 +1073,12 @@ function syncDetailSections() {
 // Photo illustrant le type de protection choisi (rien pour « Je ne sais pas »)
 const BERGE_PHOTOS = {
   enrochement: { src: 'assets/img/berge-enrochement.jpg', cap: 'Enrochement : blocs de pierre posés au pied de la berge',
-                 credit: 'Photo : Normand Lemeiux (Avizo Experts-Conseils), CC BY-SA 4.0, via Wikimedia Commons' },
+                 credit: 'Photo : HomeSpot HQ, CC BY 2.0, via Wikimedia Commons' },
   palplanche:  { src: 'assets/img/defense-de-berges-palplanches-bois.jpg', cap: 'Palplanches : paroi en bois, PVC ou acier posée le long de la berge' },
   gabion:      { src: 'assets/img/berge-gabions.jpg', cap: 'Gabions : cages grillagées remplies de pierres, posées le long de la berge',
                  credit: 'Photo : Lamiot, CC BY-SA 3.0, via Wikimedia Commons' },
-  vegetal:     { src: 'assets/img/berge-fascines.jpg', cap: 'Génie végétal : fascines de saules qui s’enracinent et tiennent la berge',
-                 credit: 'Photo : Florian Pépellin, CC BY-SA 4.0, via Wikimedia Commons' },
+  vegetal:     { src: 'assets/img/berge-fascines.jpg', cap: 'Génie végétal : tressage de saules vivants qui s’enracinent et tiennent la berge',
+                 credit: 'Photo : KWynn42, CC BY-SA 3.0, via Wikimedia Commons' },
   retalutage:  { src: 'assets/img/curage-mecanique-8.jpg', cap: 'Reprofilage à la pelle : berge remodelée en pente douce, sans structure' },
 };
 function showBergePhoto(type) {
