@@ -256,8 +256,8 @@
   async function buildPdf() {
     const jsPDF = await loadJsPdf();
     const sheets = sheetsFor();
-    const [mapImg, logo, ...sheetImgs] = await Promise.all([
-      (window._mapSnapshot ? window._mapSnapshot(1400, 720).catch(() => null) : Promise.resolve(null)),
+    const [snap, logo, ...sheetImgs] = await Promise.all([
+      (window._mapSnapshot ? window._mapSnapshot(1400, 760).catch(() => null) : Promise.resolve(null)),
       logoPng(),
       ...sheets.map(sh => loadImg(sh.img)),
     ]);
@@ -312,15 +312,36 @@
     if (val('adresse')) contact.push(['Adresse du chantier', val('adresse')]);
     rows(contact.concat(projectFacts()));
 
-    // Carte
-    if (mapImg) {
-      const ih = CW * 720 / 1400;
+    // Carte : plan de situation, puis le détail de chaque pastille (É1, B2, S…)
+    const mapImg = snap && (snap.img || snap);
+    if (mapImg && typeof mapImg === 'string') {
+      const ih = CW * (snap.H || 760) / (snap.W || 1400);
       ensure(ih + 10);
       doc.addImage(mapImg, 'JPEG', M, y, CW, ih);
       doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.3); doc.rect(M, y, CW, ih);
       y += ih + 4;
+      const leg = (snap.legend || []);
+      if (leg.length) {
+        const colW = CW / 2, lineH = 5;
+        const rowsN = Math.ceil(leg.length / 2);
+        ensure(rowsN * lineH + 6);
+        leg.forEach((it, i) => {
+          const cx = M + (i % 2) * colW, cy = y + Math.floor(i / 2) * lineH;
+          const hx = /^#([0-9a-f]{6})$/i.exec(it.color || '');
+          const rgb = hx ? [0, 2, 4].map(o => parseInt(hx[1].slice(o, o + 2), 16)) : ((it.color || '').match(/\d+/g) || [157, 23, 77]).slice(0, 3).map(Number);
+          doc.setDrawColor(...rgb); doc.setFillColor(255, 255, 255); doc.setLineWidth(0.5);
+          doc.circle(cx + 2.4, cy - 1.2, 2.3, 'FD');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(it.code.length > 2 ? 5.5 : 6.5); doc.setTextColor(...rgb);
+          doc.text(clean(it.code), cx + 2.4, cy - 0.3, { align: 'center' });
+          doc.setFontSize(8.8); doc.setTextColor(...DARK); doc.text(clean(it.name), cx + 6.5, cy);
+          const nw = doc.getTextWidth(clean(it.name));
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(...GREY);
+          if (it.detail) doc.text(clean(it.detail), cx + 8 + nw, cy);
+        });
+        y += rowsN * lineH + 1;
+      }
       doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(...GREY);
-      doc.text('Plan de situation établi d’après les tracés réalisés sur la carte de l’outil d’estimation.', M, y);
+      doc.text('Plan de situation établi d’après les tracés réalisés sur la carte de l’outil d’estimation.', M, y + 1);
       y += 8;
     }
 
@@ -451,16 +472,29 @@
       doc.text(`${i} / ${pages}`, PW - M, 290, { align: 'right' });
     }
     const who = (val('c-nom') || 'estimation').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-    doc.save(`recapitulatif-curage-vandaele-${who}.pdf`);
+    const filename = `recapitulatif-curage-vandaele-${who}.pdf`;
+    doc.setProperties({ title: 'Votre projet et son estimation – ETS Vandaele', author: 'ETS Vandaele Marcel & Fils' });
+    return { doc, filename };
   }
 
+  // Le PDF s'ouvre dans un nouvel onglet (lecteur du navigateur : enregistrer, imprimer, partager).
+  // L'onglet est ouvert tout de suite, au clic, pour ne pas être bloqué comme fenêtre surgissante.
   window.downloadEstimationPdf = async function (btn) {
     const lbl = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Préparation du PDF…'; }
+    let win = null;
     try {
-      await buildPdf();
+      win = window.open('', '_blank');
+      if (win) win.document.write('<!doctype html><meta charset="utf-8"><title>Préparation du récapitulatif…</title><body style="font-family:sans-serif;display:grid;place-items:center;height:90vh;color:#2F4A3F">⏳ Préparation de votre récapitulatif…</body>');
+    } catch (e) { win = null; }
+    try {
+      const { doc, filename } = await buildPdf();
+      const url = doc.output('bloburl', { filename });
+      if (win && !win.closed) win.location.href = url;
+      else doc.save(filename);   // onglet refusé par le navigateur : téléchargement direct
     } catch (e) {
       console.error('[PDF]', e);
+      if (win && !win.closed) win.close();
       if (typeof showToast === 'function') showToast('Le PDF n’a pas pu être créé. Réessayez dans un instant.', 'error');
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = lbl; }

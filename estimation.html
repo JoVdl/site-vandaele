@@ -1092,6 +1092,7 @@
     .p6-works span { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 999px; padding: .2rem .65rem; font-size: .8rem; font-weight: 600; }
     .p6-pdf { width: 100%; justify-content: center; }
     .p6-pdf-hint { text-align: center; font-size: .74rem; color: rgba(255,255,255,.6); margin-top: .4rem; }
+    .optional { font-weight: 400; color: var(--gray-500); font-size: .85em; }
   </style>
 </head>
 <body>
@@ -1909,8 +1910,8 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label for="c-prenom">Prénom *</label>
-                <input type="text" id="c-prenom" required placeholder="Jean" />
+                <label for="c-prenom">Prénom <span class="optional">(facultatif)</span></label>
+                <input type="text" id="c-prenom" placeholder="Jean" />
               </div>
               <div class="form-group">
                 <label for="c-nom">Nom *</label>
@@ -1971,8 +1972,8 @@
               <div class="p6-total-amount" id="p6-total-amount">– €</div>
               <div class="p6-total-note" id="p6-total-note">Indicatif · Devis définitif sur visite technique gratuite</div>
               <div class="p6-works" id="p6-result-lines"></div>
-              <button type="button" class="btn btn-white p6-pdf" onclick="downloadEstimationPdf(this)">📄 Télécharger le récapitulatif (PDF)</button>
-              <div class="p6-pdf-hint">Carte, travaux envisagés et fourchette, à garder ou à imprimer.</div>
+              <button type="button" class="btn btn-white p6-pdf" onclick="downloadEstimationPdf(this)">📄 Voir le récapitulatif (PDF)</button>
+              <div class="p6-pdf-hint">S’ouvre dans un nouvel onglet : à enregistrer, imprimer ou partager.</div>
             </div>
 
             <div class="p6-recontact">
@@ -2157,8 +2158,8 @@
 </div>
 <script src="js/main.js"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=102"></script>
-<script src="js/estimation-pdf.js?v=5"></script>
+<script src="js/estimation.js?v=104"></script>
+<script src="js/estimation-pdf.js?v=7"></script>
 <script src="js/stats.js?v=4" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

@@ -3241,103 +3241,146 @@ if (mapEl && typeof L !== 'undefined') {
   mapLegend.onAdd = function() { legendEl = L.DomUtil.create('div', 'map-legend'); return legendEl; };
   mapLegend.addTo(map);
   // ── IMAGE DE LA CARTE (récapitulatif PDF) ──
-  // Redessine sur un canvas le fond de carte actuel et les tracés du client (étangs, zones, berges, fossé,
-  // stockage, accès, étiquettes), cadrés sur les tracés. Les plans d'eau proposés non retenus sont ignorés.
-  window._mapSnapshot = async function(W = 1400, H = 860) {
+  // Redessine sur un canvas le fond de carte et les tracés du client, cadrés sur ces tracés.
+  // Les noms sont remplacés par de petites pastilles codées (É1, B2, S…) écartées les unes des autres ;
+  // le détail de chaque pastille est renvoyé dans « legend » pour être listé sous la carte.
+  window._mapSnapshot = async function(W = 1400, H = 760) {
     const base = [ignOrtho, ignPlan, planOSM].find(l => map.hasLayer(l)) || ignOrtho;
+    const groups = [pondsLayer, drawnItems, zonesLayer, bergesLinesLayer, fosseLayer, epandageHydroLayer, epandageCurageLayer, exportLinkLayer];
     const paths = [], labels = [], pins = [];
-    map.eachLayer(l => {
-      if (waterLayer.hasLayer(l)) return;
-      if (l instanceof L.Path && typeof l.getLatLngs === 'function') {
-        paths.push(l);
-        const t = l.getTooltip && l.getTooltip();
-        if (t && t.options.permanent && t._latlng) labels.push({ ll: t._latlng, html: t._content, color: t.getElement()?.style.color || '' });
-      }
-      if (l instanceof L.Marker && accessLayer.hasLayer(l)) pins.push(l.getLatLng());
-      if (l instanceof L.FeatureGroup) {
-        const t = l.getTooltip && l.getTooltip();
-        if (t && t.options.permanent && t._latlng) labels.push({ ll: t._latlng, html: t._content, color: t.getElement()?.style.color || '' });
-      }
-    });
-    // Cadrage : tous les tracés (et l'accès), sinon la vue actuelle
+    const collect = l => {
+      if (l instanceof L.FeatureGroup) { l.eachLayer(collect); const t = l.getTooltip && l.getTooltip(); if (t && t.options.permanent && t._latlng) labels.push({ ll: t._latlng, html: t._content, color: t.getElement()?.style.color || '' }); return; }
+      if (!(l instanceof L.Path) || typeof l.getLatLngs !== 'function' || !map.hasLayer(l)) return;
+      paths.push(l);
+      const t = l.getTooltip && l.getTooltip();
+      if (t && t.options.permanent) labels.push({ ll: t._latlng || (l.getCenter ? l.getCenter() : null), html: t._content, color: t.getElement()?.style.color || '' });
+    };
+    groups.forEach(g => g && map.hasLayer(g) && g.eachLayer(collect));
+    accessLayer.eachLayer(l => { if (l instanceof L.Marker) pins.push(l.getLatLng()); });
+    // Cadrage sur les tracés (et l'accès), sinon la vue actuelle
     let bounds = null;
-    paths.forEach(l => { try { const b = l.getBounds(); bounds = bounds ? bounds.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()); } catch (e) {} });
+    paths.forEach(l => { try { const b = l.getBounds(); if (b.isValid()) bounds = bounds ? bounds.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()); } catch (e) {} });
     pins.forEach(ll => { bounds = bounds ? bounds.extend(ll) : L.latLngBounds(ll, ll); });
-    const pad = 60;
-    let z;
+    // Zoom ajusté au plus près des tracés (pas seulement par paliers entiers) : tuiles du palier
+    // inférieur, agrandies du facteur restant
+    const pad = 45;
+    let zf = map.getZoom();
     if (bounds) {
-      z = 19;
-      while (z > 5) {
-        const a = map.project(bounds.getNorthWest(), z), b = map.project(bounds.getSouthEast(), z);
-        if (b.x - a.x <= W - 2 * pad && b.y - a.y <= H - 2 * pad) break;
-        z--;
-      }
-    } else z = Math.round(map.getZoom());
+      const a0 = map.project(bounds.getNorthWest(), 0), b0 = map.project(bounds.getSouthEast(), 0);
+      const ex = Math.max(1e-9, b0.x - a0.x), ey = Math.max(1e-9, b0.y - a0.y);
+      zf = Math.log2(Math.min((W - 2 * pad) / ex, (H - 2 * pad) / ey));
+      zf = Math.max(5, Math.min(19.6, zf));
+    }
+    const z = Math.min(19, Math.floor(zf));
+    const sc = Math.pow(2, zf - z);                 // agrandissement de 1 à 2
     const center = bounds ? bounds.getCenter() : map.getCenter();
-    const c = map.project(center, z);
-    const tl = L.point(c.x - W / 2, c.y - H / 2);
+    const c = map.project(center, z).multiplyBy(sc);
+    const tl = L.point(c.x - W / 2, c.y - H / 2);   // coin haut-gauche, en pixels agrandis
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#dfe7e2'; ctx.fillRect(0, 0, W, H);
-    // Tuiles du fond de carte (zoom natif au plus, agrandies au-delà)
-    const nz = Math.min(z, base.options.maxNativeZoom ?? base.options.maxZoom ?? 19);
-    const k = Math.pow(2, z - nz), ts = 256 * k;
+    // Tuiles (zoom natif au plus), 6 à la fois ; une tuile qui ne vient pas est remplacée par la tuile
+    // du niveau supérieur, agrandie (pas de trou gris)
+    const nzMax = base.options.maxNativeZoom ?? base.options.maxZoom ?? 19;
+    const nz = Math.min(z, nzMax);
+    const ts = 256 * Math.pow(2, z - nz) * sc;      // taille d'une tuile à l'écran
     const x0 = Math.floor(tl.x / ts), x1 = Math.floor((tl.x + W) / ts), y0 = Math.floor(tl.y / ts), y1 = Math.floor((tl.y + H) / ts);
-    const jobs = [];
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
-      // getTileUrl() de Leaflet impose le zoom de la carte affichée : l'adresse est construite ici
+    const tiles = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles.push({ x, y });
+    const tileUrl = (x, y, zz) => {
       const sub = base.options.subdomains ? base.options.subdomains[Math.abs(x + y) % base.options.subdomains.length] : '';
-      const url = L.Util.template(base._url, L.extend({}, base.options, { s: sub, x, y, z: nz, r: '' }));
-      jobs.push(new Promise(res => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => { try { ctx.drawImage(img, x * ts - tl.x, y * ts - tl.y, ts, ts); } catch (e) {} res(); };
-        img.onerror = () => res();
-        setTimeout(res, 8000);
-        img.src = url;
-      }));
-    }
-    await Promise.all(jobs);
-    const P = ll => { const p = map.project(ll, z); return [p.x - tl.x, p.y - tl.y]; };
+      return L.Util.template(base._url, L.extend({}, base.options, { s: sub, x, y, z: zz, r: '' }));
+    };
+    const getImg = url => new Promise(res => {
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      let done = false;
+      const end = v => { if (!done) { done = true; res(v); } };
+      img.onload = () => end(img); img.onerror = () => end(null);
+      setTimeout(() => end(null), 9000);
+      img.src = url;
+    });
+    const loadTile = async t => {
+      let img = await getImg(tileUrl(t.x, t.y, nz));
+      if (!img) { await new Promise(r => setTimeout(r, 900)); img = await getImg(tileUrl(t.x, t.y, nz)); }
+      if (img) { try { ctx.drawImage(img, t.x * ts - tl.x, t.y * ts - tl.y, ts, ts); } catch (e) {} return; }
+      // Repli : quart de la tuile du niveau supérieur
+      const px = Math.floor(t.x / 2), py = Math.floor(t.y / 2);
+      const parent = await getImg(tileUrl(px, py, nz - 1));
+      if (parent) { try { ctx.drawImage(parent, (t.x % 2) * 128, (t.y % 2) * 128, 128, 128, t.x * ts - tl.x, t.y * ts - tl.y, ts, ts); } catch (e) {} }
+    };
+    for (let i = 0; i < tiles.length; i += 6) await Promise.all(tiles.slice(i, i + 6).map(loadTile));
+    const P = ll => { const p = map.project(ll, z).multiplyBy(sc); return [p.x - tl.x, p.y - tl.y]; };
     const rings = ll => (Array.isArray(ll[0]) ? (Array.isArray(ll[0][0]) ? ll.flat() : ll) : [ll]);
-    // Tracés : surfaces puis lignes
+    // Tracés : surfaces puis lignes, avec un liseré blanc pour ressortir sur la photo aérienne
     paths.sort((a, b) => (a instanceof L.Polygon ? 0 : 1) - (b instanceof L.Polygon ? 0 : 1)).forEach(l => {
       const o = l.options;
       if (o.opacity === 0 || (!o.stroke && !o.fill)) return;
-      ctx.beginPath();
-      rings(l.getLatLngs()).forEach(r => {
-        r.forEach((ll, i) => { const [x, y] = P(ll); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-        if (l instanceof L.Polygon) ctx.closePath();
-      });
+      const trace = () => {
+        ctx.beginPath();
+        rings(l.getLatLngs()).forEach(r => {
+          r.forEach((ll, i) => { const [x, y] = P(ll); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+          if (l instanceof L.Polygon) ctx.closePath();
+        });
+      };
+      trace();
       if (l instanceof L.Polygon && o.fill !== false && o.fillColor && !String(o.fillColor).startsWith('url')) {
-        ctx.globalAlpha = Math.min(0.55, o.fillOpacity ?? 0.2); ctx.fillStyle = o.fillColor; ctx.fill('evenodd'); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.42; ctx.fillStyle = o.fillColor; ctx.fill('evenodd'); ctx.globalAlpha = 1;
       }
-      ctx.setLineDash(o.dashArray ? String(o.dashArray).split(/[ ,]+/).map(Number).map(n => n * 1.5) : []);
-      ctx.lineWidth = Math.max(2, (o.weight || 2) * 1.5); ctx.strokeStyle = o.color || '#333';
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      ctx.stroke(); ctx.setLineDash([]);
+      ctx.setLineDash([]); ctx.lineWidth = Math.max(2, (o.weight || 2) * 1.6) + 3; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.stroke();
+      ctx.setLineDash(o.dashArray ? String(o.dashArray).split(/[ ,]+/).map(Number).map(n => n * 1.6) : []);
+      ctx.lineWidth = Math.max(2, (o.weight || 2) * 1.6); ctx.strokeStyle = o.color || '#333'; ctx.stroke();
+      ctx.setLineDash([]);
     });
     // Point d'accès
     pins.forEach(ll => {
       const [x, y] = P(ll);
-      ctx.beginPath(); ctx.arc(x, y, 13, 0, 2 * Math.PI); ctx.fillStyle = '#1e3a8a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, 2 * Math.PI); ctx.fillStyle = '#1e3a8a'; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.font = 'bold 22px sans-serif'; const t = 'Accès', w = ctx.measureText(t).width;
-      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(x + 20, y - 15, w + 16, 30); ctx.fillStyle = '#fff'; ctx.fillText(t, x + 28, y + 8);
+      ctx.font = 'bold 20px sans-serif'; const t = 'Accès', w = ctx.measureText(t).width;
+      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(x + 18, y - 14, w + 14, 28); ctx.fillStyle = '#fff'; ctx.fillText(t, x + 25, y + 7);
     });
-    // Étiquettes (nom et surface)
+    // Pastilles codées, écartées les unes des autres (trait de rappel quand elles sont décalées)
+    const legend = [], placed = [];
+    const R = 17;
+    const codeOf = name => {
+      const m = name.match(/^(.*?)(?:\s+(\d+))?$/); const base_ = (m[1] || name).trim(), num = m[2] || '';
+      const prefix = { 'Étang': 'É', 'Berge': 'B', 'Stockage': 'S', 'Faucardage': 'F', 'Export': 'X', 'Roseaux': 'R', 'Broyage': 'BF', 'Mise en tas': 'T' }[base_] || base_.slice(0, 2);
+      return prefix + num;
+    };
     labels.forEach(lb => {
+      if (!lb.ll) return;
       const parts = String(lb.html).replace(/<span[^>]*>/g, '\n').replace(/<[^>]+>/g, '').split('\n').map(x => x.trim()).filter(Boolean);
       if (!parts.length) return;
-      const [x, y] = P(lb.ll);
-      ctx.font = 'bold 20px sans-serif';
-      const w = Math.max(...parts.map(t => ctx.measureText(t).width)) + 18, h = parts.length * 24 + 8;
-      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = lb.color || '#DB2777'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = lb.color || '#9D174D'; ctx.textAlign = 'center';
-      parts.forEach((t, i) => { ctx.font = (i ? '' : 'bold ') + '20px sans-serif'; ctx.fillText(t, x, y - h / 2 + 24 * (i + 1)); });
-      ctx.textAlign = 'left';
+      const [ax, ay] = P(lb.ll);
+      const isDist = parts.length === 1 && /^\d[\d\s ]*m$/.test(parts[0]);
+      const col = lb.color || '#9D174D';
+      if (isDist) {   // distance travail → export : petit texte posé sur le trait
+        ctx.font = 'bold 18px sans-serif'; const w = ctx.measureText(parts[0]).width;
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(ax - w / 2 - 6, ay - 12, w + 12, 24);
+        ctx.fillStyle = '#1f2937'; ctx.textAlign = 'center'; ctx.fillText(parts[0], ax, ay + 6); ctx.textAlign = 'left';
+        return;
+      }
+      const code = codeOf(parts[0]);
+      let bx = ax, by = ay;
+      const free = (x, y) => x > R + 4 && y > R + 4 && x < W - R - 4 && y < H - R - 4 && placed.every(p => Math.hypot(p[0] - x, p[1] - y) > 2 * R + 6);
+      if (!free(bx, by)) {
+        outer: for (let rad = 40; rad <= 200; rad += 30) for (let a = 0; a < 16; a++) {
+          const x = ax + rad * Math.cos(a / 16 * 2 * Math.PI - Math.PI / 2), y = ay + rad * Math.sin(a / 16 * 2 * Math.PI - Math.PI / 2);
+          if (free(x, y)) { bx = x; by = y; break outer; }
+        }
+      }
+      placed.push([bx, by]);
+      if (bx !== ax || by !== ay) {
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(ax, ay, 4, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(bx, by, R, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+      ctx.fillStyle = col; ctx.font = `bold ${code.length > 2 ? 14 : 17}px sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText(code, bx, by + 6); ctx.textAlign = 'left';
+      legend.push({ code, name: parts[0], detail: parts.slice(1).join(' · '), color: col });
     });
     // Mention des sources
     ctx.font = '16px sans-serif';
@@ -3345,7 +3388,7 @@ if (mapEl && typeof L !== 'undefined') {
     const sw = ctx.measureText(src).width;
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(W - sw - 16, H - 26, sw + 16, 26);
     ctx.fillStyle = '#333'; ctx.fillText(src, W - sw - 8, H - 8);
-    return canvas.toDataURL('image/jpeg', 0.88);
+    return { img: canvas.toDataURL('image/jpeg', 0.88), legend, W, H };
   };
 
   window._renderLegend = function() {
@@ -3711,7 +3754,7 @@ function prepareEstimationResult() {
   const tel    = document.getElementById('c-tel')?.value?.trim();
   const rgpd   = document.getElementById('c-rgpd')?.checked;
 
-  if (!prenom || !nom || !email || !tel) {
+  if (!nom || !email || !tel) {   // le prénom est facultatif
     showToast('Merci de remplir tous les champs obligatoires.', 'error');
     return;
   }
