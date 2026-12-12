@@ -1088,8 +1088,11 @@
     .fosse-row input { width: 5.5rem; padding: .4rem .5rem; border: 1.5px solid #7dd3fc; border-radius: 8px; font: inherit; }
     .fosse-res { font-size: .85rem; color: #0c4a6e; margin-left: .4rem; }
     /* Écran final : fourchette globale, travaux pris en compte, récapitulatif PDF */
-    .p6-works { display: flex; flex-wrap: wrap; gap: .35rem; margin: .9rem 0 1rem; }
-    .p6-works span { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 999px; padding: .2rem .65rem; font-size: .8rem; font-weight: 600; }
+    .p6-works { margin: .9rem 0 1rem; border-top: 1px solid rgba(255,255,255,.15); }
+    .p6-work { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .p6-work-name { font-weight: 700; font-size: .9rem; color: #fff; }
+    .p6-work-name small { display: block; font-weight: 400; font-size: .78rem; color: rgba(255,255,255,.65); margin-top: .1rem; }
+    .p6-work-val { font-weight: 700; font-size: .9rem; white-space: nowrap; color: #fff; }
     .p6-pdf { width: 100%; justify-content: center; }
     .p6-pdf-hint { text-align: center; font-size: .74rem; color: rgba(255,255,255,.6); margin-top: .4rem; }
     .optional { font-weight: 400; color: var(--gray-500); font-size: .85em; }
@@ -1990,10 +1993,10 @@
 
             <div class="p6-result-box">
               <h3>📊 Estimation indicative</h3>
+              <div class="p6-works" id="p6-result-lines"></div>
               <div style="font-size:.76rem; color:rgba(255,255,255,.65);">Fourchette globale pour l'ensemble de vos travaux</div>
               <div class="p6-total-amount" id="p6-total-amount">– €</div>
-              <div class="p6-total-note" id="p6-total-note">Indicatif · Devis définitif sur visite technique gratuite</div>
-              <div class="p6-works" id="p6-result-lines"></div>
+              <div class="p6-total-note" id="p6-total-note" style="margin-bottom:1rem">Indicatif · Devis définitif sur visite technique gratuite</div>
               <button type="button" class="btn btn-white p6-pdf" onclick="downloadEstimationPdf(this)">📄 Voir le récapitulatif (PDF)</button>
               <div class="p6-pdf-hint">S’ouvre dans un nouvel onglet : à enregistrer, imprimer ou partager.</div>
             </div>
@@ -2180,8 +2183,8 @@
 </div>
 <script src="js/main.js"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=110"></script>
-<script src="js/estimation-pdf.js?v=8"></script>
+<script src="js/estimation.js?v=111"></script>
+<script src="js/estimation-pdf.js?v=9"></script>
 <script src="js/stats.js?v=4" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
 </body>

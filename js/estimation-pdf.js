@@ -366,11 +366,24 @@
     const works = worksList();
     if (works.length) {
       title('Travaux envisagés');
+      // Fourchette de chaque travail (mobilisation et postes annexes compris), comme à l'écran
+      const subs = typeof workSubtotals === 'function' ? workSubtotals() : [];
+      const htW = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+      const subFor = wk => {
+        const k = /aspiration/.test(wk) && !/mécanique/.test(wk) ? 'hydro' : /Curage/.test(wk) ? 'curage' : /Faucardage/.test(wk) ? 'faucardage'
+          : /berges/.test(wk) ? 'berges' : /roseaux/.test(wk) ? 'roseaux' : /forestier/.test(wk) ? 'forestier' : /Diagnostic/.test(wk) ? 'diagnostic' : '';
+        const sb = subs.find(x => x.group === k);
+        if (!sb) return '';
+        return sb.min === 0 && sb.max === 0 ? 'Gratuit' : `${nf(sb.min)} € – ${nf(sb.max)} € ${htW ? 'HT' : 'TTC'}`;
+      };
       works.forEach(([wk, d]) => {
         doc.setFontSize(10);
-        const dl = d ? doc.splitTextToSize(clean(d.charAt(0).toUpperCase() + d.slice(1)), CW - 6) : [];
+        const dl = d ? doc.splitTextToSize(clean(d.charAt(0).toUpperCase() + d.slice(1)), CW - 50) : [];
         ensure(6 + dl.length * 4.6);
-        doc.setFont('helvetica', 'bold'); doc.setTextColor(...DARK); doc.text('• ' + clean(wk), M, y); y += 5;
+        const price = subFor(wk);
+        doc.setFont('helvetica', 'bold'); doc.setTextColor(...DARK); doc.text('• ' + clean(wk), M, y);
+        if (price) { doc.setTextColor(...GREEN); doc.text(clean(price), M + CW, y, { align: 'right' }); doc.setTextColor(...DARK); }
+        y += 5;
         if (dl.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(55, 65, 81); doc.text(dl, M + 4, y); y += dl.length * 4.6; }
         y += 2;
       });

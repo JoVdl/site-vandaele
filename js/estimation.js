@@ -1000,6 +1000,43 @@ function faucEtangsCount() {
   if (z) return z;
   return state.zoneType === 'etangs-multiples' && state.ponds?.length ? state.ponds.length : 1;
 }
+// Sous-totaux par travail pour le client : quantité utile et fourchette, sans le détail des postes
+// (mobilisation, déplacement, mise en tas… sont fondus dans le sous-total du travail)
+function workSubtotals() {
+  const nb = v => Math.round(v).toLocaleString('fr-FR');
+  const rangeOf = v => {
+    if (/Gratuit|Incluse/i.test(v)) return [0, 0];
+    const n = (String(v).replace(/[\s\u00a0\u202f]/g, '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => Number(x.replace(',', '.')));
+    return n.length >= 2 ? [n[0], n[1]] : n.length ? [n[0], n[0]] : [0, 0];
+  };
+  const sums = {};
+  (lastEstLines || []).forEach(l => { const [a, b] = rangeOf(l.val); const g = l.group || 'autre'; sums[g] = sums[g] || { min: 0, max: 0 }; sums[g].min += a; sums[g].max += b; });
+  const surf = state.surface > 0 ? state.surface : 0;
+  const both = bothCurage();
+  const out = [];
+  const push = (g, label, detail) => { if (sums[g]) out.push({ group: g, label, detail, min: sums[g].min, max: sums[g].max }); };
+  if (state.travaux.has('curage') || both) {
+    const vol = Math.round(surf * 10000 * ((state.pctCurage ?? 100) / 100) * ((state.profVase ?? 0) / 100));
+    push('curage', curageLabel().replace(/^\S+\s/, ''), vol ? `≈ ${nb(vol)} m³ de vase à extraire` : '');
+  }
+  if (state.travaux.has('hydrocurage') && !both) {
+    const vol = Math.round(surf * 10000 * (state.epaisseurHydro || 0) / 100);
+    push('hydro', 'Curage par aspiration', vol ? `≈ ${nb(vol)} m³ de vase à extraire` : '');
+  }
+  if (state.travaux.has('faucardage')) {
+    const ha = state.surfFaucMesure ?? (surf * (state.pctFauc / 100));
+    push('faucardage', 'Faucardage', ha ? (ha >= 1 ? `${ha.toFixed(2).replace('.', ',')} ha` : `${nb(ha * 10000)} m²`) : '');
+  }
+  if (state.travaux.has('berges')) {
+    const ty = { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage de berge à la pelle', conseil: 'solution à définir' }[state.typeBerge] || '';
+    push('berges', 'Défenses de berges', [state.lgBerges ? `${nb(state.lgBerges)} ml` : '', ty].filter(Boolean).join(' · '));
+  }
+  if (state.travaux.has('broyage-roseaux')) push('roseaux', 'Broyage / fauche des roseaux', state.surfBroyageRoseaux ? `${String(state.surfBroyageRoseaux).replace('.', ',')} ha` : '');
+  if (state.travaux.has('broyage-forestier')) push('forestier', 'Broyage forestier', state.surfBroyageForestier ? `${String(state.surfBroyageForestier).replace('.', ',')} ha` : '');
+  if (state.travaux.has('diagnostic')) push('diagnostic', 'Diagnostic et visite technique', '');
+  return out;
+}
+
 function bothCurage() {
   return state.travaux.has('hydrocurage') && state.travaux.has('curage');
 }
@@ -3865,10 +3902,13 @@ function prepareEstimationResult() {
   const p6Total = document.getElementById('p6-total-amount');
   // Le client voit la fourchette globale et les travaux pris en compte, pas le détail du chiffrage
   if (p6Lines) {
-    const names = { hydrocurage: '💧 Curage par aspiration', curage: curageLabel(), faucardage: '🌿 Faucardage', berges: '🪨 Défenses de berges',
-      'broyage-forestier': '🌲 Broyage forestier', 'broyage-roseaux': '🌾 Broyage / fauche des roseaux', diagnostic: '🔍 Diagnostic gratuit' };
-    const list = [...state.travaux].filter(t => !(t === 'hydrocurage' && bothCurage())).map(t => names[t]).filter(Boolean);
-    p6Lines.innerHTML = list.map(n => `<span>${n}</span>`).join('');
+    // Un sous-total par travail (quantité + fourchette), la fourchette globale reste au-dessus
+    const subs = workSubtotals();
+    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+    p6Lines.innerHTML = subs.length > 0 ? subs.map(w => `<div class="p6-work">
+        <div class="p6-work-name">${w.label}${w.detail ? `<small>${w.detail}</small>` : ''}</div>
+        <div class="p6-work-val">${fmtRange(w.min, w.max)}${w.min || w.max ? (ht ? ' HT' : ' TTC') : ''}</div>
+      </div>`).join('') : '';
   }
   if (p6Total) {
     const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
