@@ -1341,6 +1341,7 @@ function applyMapModeForTravaux() {
   }
   const btnBerges = document.getElementById('btn-draw-berges');
   if (btnBerges) btnBerges.style.display = state.travaux.has('berges') ? '' : 'none';
+  window._syncBergesHint?.();
   // Surface / périmètre du contour ne concernent que le plan d'eau
   const surfRow = document.getElementById('surface')?.closest('.form-row');
   if (surfRow) surfRow.hidden = kind !== 'pond';
@@ -2404,7 +2405,8 @@ if (mapEl && typeof L !== 'undefined') {
       if (tabsRow) tabsRow.style.display = 'none';
       // Exception : 📏 reste disponible quand les berges sont cochées (son affichage suit le choix des travaux)
       if (btnBerges) {
-        btnBerges.textContent = '📏';
+        btnBerges.textContent = '📏 Berges';
+        btnBerges.classList.add('berges-tab');
         btnBerges.title = 'Berges : mesurer le périmètre des plans d\'eau, ou tracer le linéaire';
         btnBerges.setAttribute('aria-label', btnBerges.title);
         div.appendChild(btnBerges);
@@ -2474,6 +2476,7 @@ if (mapEl && typeof L !== 'undefined') {
     if (bergesLines.length && !state.lat) { const c = bergesLines[0].layer.getBounds().getCenter(); state.lat = c.lat; state.lng = c.lng; }
     computeEstimation();
     syncCutButton();
+    syncBergesHint();
     if (infoBar) infoBar.innerHTML = bergesLines.length
       ? `✅ Linéaire de berges : <strong>${total.toLocaleString('fr-FR')} ml</strong>. Une partie seulement ? Utilisez ✂️ puis cliquez sur le début et la fin. Zoomez pour ajuster les points.`
       : "📏 Cliquez sur un plan d'eau pour mesurer ses berges (son périmètre).";
@@ -2608,6 +2611,35 @@ if (mapEl && typeof L !== 'undefined') {
       applyBergesTotal();
     }
   });
+  // Berges : pulsation du bouton tant que rien n'est mesuré, encadré « mesurez sur la carte » à jour
+  function syncBergesHint() {
+    const want = state.travaux.has('berges');
+    const has = bergesLines.length > 0 || bergesManualLen > 0;
+    btnBerges?.classList.toggle('pulse-berges', want && !has && !bergesPick && mapKind() !== 'linear');
+    const cta = document.getElementById('berges-cta');
+    if (!cta) return;
+    cta.classList.toggle('is-done', has);
+    const txt = cta.querySelector('.berges-cta-txt'), btn = cta.querySelector('.berges-cta-btn');
+    if (has) {
+      if (txt) txt.innerHTML = `<strong>✅ Berges mesurées : ${bergesTotal().toLocaleString('fr-FR')} ml.</strong> Une partie seulement à protéger ? Sur la carte, ✂️ puis cliquez sur le début et la fin. Pour un autre étang, cliquez dessus en mode 📏 Berges.`;
+      if (btn) btn.textContent = '📏 Mesurer un autre étang';
+    } else {
+      if (txt) txt.innerHTML = "<strong>Mesurez vos berges sur la carte</strong> : cliquez sur le bouton, puis sur l'étang concerné. Tout le tour de l'étang est mesuré ; s'il n'y a qu'une partie à protéger, utilisez ensuite ✂️ (cliquez sur le début puis sur la fin).";
+      if (btn) btn.textContent = '📏 Mesurer mes berges sur la carte';
+    }
+  }
+  window._syncBergesHint = () => { try { syncBergesHint(); } catch (e) {} };
+  // Bouton de l'encadré : remonte à la carte et passe en mode berges
+  window._startBergesPick = () => {
+    document.getElementById('leaflet-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    waterUserOff = false;
+    if (mapKind() === 'linear') setWaterOn(true);
+    else if (!(bergesPick && waterOn)) toggleBergesPick();
+    syncWaterSelection();
+    syncBergesHint();
+    if (infoBar) infoBar.innerHTML = "📏 Cliquez sur l'étang dont vous voulez protéger les berges : son contour est mesuré.";
+  };
+
   function syncCutButton() {
     btnCut.style.display = state.travaux.has('berges') && bergesLines.some(b => b.full) ? '' : 'none';
     if (btnCut.style.display === 'none' && bergeCut) endCut();
@@ -2619,6 +2651,7 @@ if (mapEl && typeof L !== 'undefined') {
     bergesPick = !(bergesPick && waterOn);
     if (bergesPick) { waterUserOff = false; setWaterOn(true); }
     btnBerges?.classList.toggle('active-berges', bergesPick);
+    syncBergesHint();
     syncWaterSelection();
     if (infoBar) infoBar.innerHTML = bergesPick
       ? "📏 Mode berges : cliquez sur un plan d'eau pour mesurer ses berges. Cliquez à nouveau sur 📏 pour revenir aux étangs."
@@ -3230,6 +3263,7 @@ if (mapEl && typeof L !== 'undefined') {
       }
       bergesManualLen = dist;
       if (state.travaux.has('berges')) setBergesMeasure(bergesTotal());
+      syncBergesHint();
       const mid = Math.floor(lls.length / 2);
       state.lat = lls[mid].lat;
       state.lng = lls[mid].lng;
