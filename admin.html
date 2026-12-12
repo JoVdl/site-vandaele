@@ -1194,6 +1194,14 @@
 .pw-reach strong { color: #9d174d; }
 .sm-rrow-dim { opacity: .62; }
 .sm-rrow-dim:hover, .sm-rrow-dim:focus-within { opacity: 1; }
+/* Étiquette sortie à côté d'un petit étang */
+.leaflet-tooltip.pond-label.label-out { font-size: .62rem; padding: 1px 5px; }
+.leaflet-tooltip.pond-label.label-out .pond-area { font-size: .58rem; }
+.leaflet-tooltip.pond-label.label-out::before { display: block; border-width: 5px; }
+.leaflet-tooltip-right.pond-label.label-out::before { border-right-color: currentColor; }
+.leaflet-tooltip-left.pond-label.label-out::before { border-left-color: currentColor; }
+.leaflet-tooltip-top.pond-label.label-out::before { border-top-color: currentColor; }
+.leaflet-tooltip-bottom.pond-label.label-out::before { border-bottom-color: currentColor; }
 </style>
 </head>
 <body style="visibility:hidden">
@@ -1541,7 +1549,7 @@
 </div>
 
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/admin.js?v=12"></script>
+<script src="js/admin.js?v=16"></script>
 <script src="js/simulateur.js?v=7"></script>
 <script src="js/signalements.js?v=1"></script>
 </body>

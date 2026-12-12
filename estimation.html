@@ -1094,6 +1094,14 @@
     .p6-pdf-hint { text-align: center; font-size: .74rem; color: rgba(255,255,255,.6); margin-top: .4rem; }
     .optional { font-weight: 400; color: var(--gray-500); font-size: .85em; }
     .berge-credit { display: block; font-size: .68rem; color: var(--gray-500); margin-top: .15rem; }
+    /* Étiquette sortie à côté d'un petit étang : plus petite, flèche vers l'étang */
+    .leaflet-tooltip.pond-label.label-out { font-size: .62rem; padding: 1px 5px; opacity: .95; }
+    .leaflet-tooltip.pond-label.label-out .pond-area { font-size: .58rem; }
+    .leaflet-tooltip.pond-label.label-out::before { display: block; border-width: 5px; }
+    .leaflet-tooltip-right.pond-label.label-out::before { border-right-color: currentColor; }
+    .leaflet-tooltip-left.pond-label.label-out::before { border-left-color: currentColor; }
+    .leaflet-tooltip-top.pond-label.label-out::before { border-top-color: currentColor; }
+    .leaflet-tooltip-bottom.pond-label.label-out::before { border-bottom-color: currentColor; }
   </style>
 </head>
 <body>
@@ -2159,7 +2167,7 @@
 </div>
 <script src="js/main.js"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=105"></script>
+<script src="js/estimation.js?v=109"></script>
 <script src="js/estimation-pdf.js?v=8"></script>
 <script src="js/stats.js?v=4" defer></script>
 <script src="js/signaler.js?v=3" defer></script>

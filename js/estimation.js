@@ -2206,6 +2206,7 @@ if (mapEl && typeof L !== 'undefined') {
       const paint = () => { const el = l.getTooltip()?.getElement(); if (el) { el.style.borderColor = '#D97706'; el.style.color = '#B45309'; } };
       paint(); l.off('tooltipopen', paint); l.on('tooltipopen', paint);
     });
+    window._placeSmartLabels?.();
   }
   const exportLinkLayer = new L.FeatureGroup().addTo(map);
   // Pointillé entre la zone de travail et la zone d'export la plus proche, avec la distance
@@ -2286,6 +2287,7 @@ if (mapEl && typeof L !== 'undefined') {
         if (!z._paintBound) { z.layer.on('tooltipopen', paint); z._paintBound = true; }
       });
     });
+    scheduleSmartLabels();
   }
 
   // Poignées de retouche d'une zone (mêmes règles de zoom que les étangs) : déplacer un point recalcule la surface
@@ -2468,6 +2470,7 @@ if (mapEl && typeof L !== 'undefined') {
       if (b.layer.getTooltip()) b.layer.setTooltipContent(txt);
       else b.layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label berge-label' });
     });
+    scheduleSmartLabels();
     if (bergesLines.length && !state.lat) { const c = bergesLines[0].layer.getBounds().getCenter(); state.lat = c.lat; state.lng = c.lng; }
     computeEstimation();
     syncCutButton();
@@ -2668,7 +2671,7 @@ if (mapEl && typeof L !== 'undefined') {
       const txt = `Étang ${i + 1}<span class="pond-area">${(p.surfM2 || 0).toLocaleString('fr-FR')} m²</span>`;
       if (p.layer.getTooltip()) p.layer.setTooltipContent(txt);
       else p.layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'pond-label' });
-    });
+    });    scheduleSmartLabels();
   }
 
   // Poignées de retouche : seulement quand on est assez près ; plus loin, elles recouvriraient les petits étangs
@@ -3397,6 +3400,59 @@ if (mapEl && typeof L !== 'undefined') {
     ctx.fillStyle = '#333'; ctx.fillText(src, W - sw - 8, H - 8);
     return { img: canvas.toDataURL('image/jpeg', 0.88), legend, W, H };
   };
+
+  // ── ÉTIQUETTES QUI NE MASQUENT PAS LES PETITS ÉTANGS ──
+  // Étiquette au centre quand l'étang (ou la zone, la berge) est assez grand à l'écran ;
+  // sinon elle passe à côté, en plus petit, avec une flèche vers lui. Recalculé à chaque zoom.
+  function placeSmartLabels() {
+    const size = map.getSize();
+    const placed = [];
+    const over = (r, p, m) => r.x < p.x + p.w + m && p.x < r.x + r.w + m && r.y < p.y + p.h + m && p.y < r.y + r.h + m;
+    // Une étiquette sortie évite les autres étiquettes et les autres étangs (contours)
+    const shapes = [];
+    const hit = r => r.x < 2 || r.y < 2 || r.x + r.w > size.x - 2 || r.y + r.h > size.y - 2 || placed.some(p => over(r, p, 3)) || shapes.some(p => over(r, p, 1));
+    const items = [];
+    map.eachLayer(l => {
+      const t = l.getTooltip && l.getTooltip();
+      if (!t || !t.options.permanent || !/pond-label/.test(t.options.className || '') || !l.getBounds) return;
+      const el = t.getElement();
+      if (!el || !t._latlng) return;
+      let b; try { b = l.getBounds(); } catch (e) { return; }
+      if (!b || !b.isValid()) return;
+      const nw = map.latLngToContainerPoint(b.getNorthWest()), se = map.latLngToContainerPoint(b.getSouthEast());
+      items.push({ t, el, nw, se, a: map.latLngToContainerPoint(t._latlng), area: (se.x - nw.x) * (se.y - nw.y) });
+      shapes.push({ x: nw.x, y: nw.y, w: se.x - nw.x, h: se.y - nw.y });
+    });
+    // Les grands d'abord : leurs étiquettes centrées sont posées en premier
+    items.sort((p, q) => q.area - p.area).forEach(({ t, el, nw, se, a }) => {
+      const w = se.x - nw.x, h = se.y - nw.y;
+      el.classList.remove('label-out');
+      const lw0 = el.offsetWidth, lh0 = el.offsetHeight;
+      if (w > lw0 * 1.2 && h > lh0 * 1.5) {
+        t.options.direction = 'center'; t.options.offset = L.point(0, 0); t.update();
+        placed.push({ x: a.x - lw0 / 2, y: a.y - lh0 / 2, w: lw0, h: lh0 });
+        return;
+      }
+      el.classList.add('label-out');
+      const lw = el.offsetWidth, lh = el.offsetHeight;
+      // Côtés essayés à distance croissante (la flèche reste pointée vers l'étang)
+      const opts = [];
+      [0, 22, 44, 70].forEach(d => {
+        const g = 8 + d;
+        opts.push(['right', L.point(se.x - a.x + 2 + d, 0), { x: se.x + g, y: a.y - lh / 2, w: lw, h: lh }]);
+        opts.push(['left', L.point(nw.x - a.x - 2 - d, 0), { x: nw.x - g - lw, y: a.y - lh / 2, w: lw, h: lh }]);
+        opts.push(['top', L.point(0, nw.y - a.y - 2 - d), { x: a.x - lw / 2, y: nw.y - g - lh, w: lw, h: lh }]);
+        opts.push(['bottom', L.point(0, se.y - a.y + 2 + d), { x: a.x - lw / 2, y: se.y + g, w: lw, h: lh }]);
+      });
+      const pick = opts.find(o => !hit(o[2])) || opts[0];
+      t.options.direction = pick[0]; t.options.offset = pick[1]; t.update();
+      placed.push(pick[2]);
+    });
+  }
+  let smartLabelsRaf = 0;
+  function scheduleSmartLabels() { cancelAnimationFrame(smartLabelsRaf); smartLabelsRaf = requestAnimationFrame(() => setTimeout(placeSmartLabels, 0)); }
+  map.on('zoomend moveend resize', scheduleSmartLabels);
+  window._placeSmartLabels = scheduleSmartLabels;
 
   window._renderLegend = function() {
     if (!legendEl) return;
