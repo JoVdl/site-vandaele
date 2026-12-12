@@ -1189,6 +1189,7 @@ function renderDetailPane(d) {
           ${d.lat && d.lng ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}" target="_blank" rel="noopener">Itinéraire ↗</a>` : ''}
         </div>` : ''}
         ${chantierTilesHtml(d, details)}
+        ${pondWidthsHtml(d)}
         ${travaux.length ? `<div class="work-chips ch-works">${travaux.map(t => `<span class="work-chip">${travailLabel(t)}</span>`).join('')}</div>` : ''}
         ${(d.geojson || (d.lat && d.lng) || d.lat_epandage_hydro || d.lat_epandage_curage || zonesObj.zones.length || accessPt) ? `<div id="admin-map" style="height:300px;margin-top:.8rem;border-radius:8px;overflow:hidden;background:var(--gray-200);"></div>` : ''}
         ${accessPt ? `<div class="ch-access">🚪 Point d'accès indiqué par le client · <a href="https://www.google.com/maps/dir/?api=1&destination=${accessPt.lat},${accessPt.lng}" target="_blank" rel="noopener">itinéraire jusqu'à l'accès ↗</a></div>` : ''}
@@ -1371,6 +1372,53 @@ function loadLeaflet(cb) {
   document.head.appendChild(script);
 }
 
+// Largeurs d'un plan d'eau à partir de son contour GeoJSON (Polygon / MultiPolygon, coordonnées [lng, lat]).
+// maxD = distance du point le plus éloigné des berges (portée de pelle nécessaire en travaillant des deux rives),
+// maxW = 2 × maxD (largeur à l'endroit le plus large), meanW = largeur moyenne le long de l'axe central.
+function pondWidths(g) {
+  const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+  const all = polys.flat();
+  if (!all.length || !all[0].length) return null;
+  const lat0 = all[0].reduce((a, p) => a + p[1], 0) / all[0].length, lng0 = all[0][0][0];
+  const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+  const rings = all.map(r => r.map(([x, y]) => [(x - lng0) * kx, (y - lat0) * ky]));
+  const segs = [];
+  rings.forEach(r => { for (let i = 0; i < r.length - 1; i++) segs.push([r[i], r[i + 1]]); if (r.length > 2 && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1])) segs.push([r[r.length - 1], r[0]]); });
+  const xs = rings.flat().map(p => p[0]), ys = rings.flat().map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const area = Math.abs(rings.reduce((t, r, i) => { let a = 0; for (let j = 0; j < r.length; j++) { const p = r[j], q = r[(j + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return t + (i ? -1 : 1) * Math.abs(a) / 2; }, 0));
+  const step = Math.max(0.5, Math.sqrt(area) / 90);
+  const inside = (x, y) => { let c = false; rings.forEach(r => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } }); return c; };
+  const dist = (x, y) => { let m = Infinity; for (const [a, b] of segs) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; const t = l ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l)) : 0; const ex = x - a[0] - t * dx, ey = y - a[1] - t * dy; const d = ex * ex + ey * ey; if (d < m) m = d; } return Math.sqrt(m); };
+  const nx = Math.ceil((maxX - minX) / step) + 1, ny = Math.ceil((maxY - minY) / step) + 1;
+  const D = new Float32Array(nx * ny);
+  let best = { d: 0, x: 0, y: 0 };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = minX + i * step, y = minY + j * step;
+    if (!inside(x, y)) continue;
+    const d = dist(x, y); D[j * nx + i] = d;
+    if (d > best.d) best = { d, x, y };
+  }
+  // Axe central : points plus éloignés des berges que leurs voisins (crête de la carte des distances),
+  // sans les branches qui filent vers les coins (là où la distance aux berges grimpe juste à côté)
+  let sum = 0, n = 0;
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const d = D[j * nx + i]; if (d <= step) continue;
+    let ridge = 0;
+    [[1, 0], [0, 1], [1, 1], [1, -1]].forEach(([a, b]) => { if (d >= D[(j + b) * nx + i + a] && d >= D[(j - b) * nx + i - a]) ridge++; });
+    if (ridge < 2) continue;
+    const rc = Math.ceil(d / step);
+    let near = d;
+    for (let jj = Math.max(0, j - rc); jj <= Math.min(ny - 1, j + rc); jj++) for (let ii = Math.max(0, i - rc); ii <= Math.min(nx - 1, i + rc); ii++) {
+      if ((ii - i) * (ii - i) + (jj - j) * (jj - j) > rc * rc) continue;
+      const v = D[jj * nx + ii]; if (v > near) near = v;
+    }
+    if (d >= 0.85 * near) { sum += d; n++; }
+  }
+  const meanD = n ? sum / n : best.d;
+  return { maxW: 2 * best.d, meanW: 2 * meanD, maxD: best.d, center: [best.y / ky + lat0, best.x / kx + lng0], area };
+}
+
 // Surface géodésique d'un polygone GeoJSON en m² (même calcul que Leaflet.draw), trous déduits
 function adminRingArea(ring) {
   const d2r = Math.PI / 180, R = 6378137;
@@ -1424,7 +1472,15 @@ function renderAdminMap(geojson, lat, lng, epandageOverlays = [], zonesObj = { z
             n++;
             const m2 = adminGeoArea(f.geometry);
             const name = polys.length > 1 ? `Étang ${n}` : 'Étang';
-            l.bindTooltip(`${name}<span class="pond-area">${m2.toLocaleString('fr-FR')} m²</span>`, { permanent: true, direction: 'center', className: 'pond-label' });
+            const wd = pondWidths(f.geometry);
+            const wTxt = wd ? `<span class="pond-area">↔ moy. ${Math.round(wd.meanW)} m · max ${Math.round(wd.maxW)} m</span>` : '';
+            l.bindTooltip(`${name}<span class="pond-area">${m2.toLocaleString('fr-FR')} m²</span>${wTxt}`, { permanent: true, direction: 'center', className: 'pond-label' });
+            // Endroit le plus large : cercle en pointillés (son rayon = distance à la berge la plus proche)
+            if (wd && wd.maxD > 1) {
+              L.circle(wd.center, { radius: wd.maxD, color: '#fff', weight: 1.5, dashArray: '4 4', fill: false, interactive: false }).addTo(adminMap);
+              L.circleMarker(wd.center, { radius: 3, color: '#fff', weight: 1, fillColor: '#DB2777', fillOpacity: 1 })
+                .bindTooltip(`${name} — endroit le plus large : ${Math.round(wd.maxW)} m<br>${Math.round(wd.maxD)} m jusqu'à la berge la plus proche`).addTo(adminMap);
+            }
           } else if (/LineString/.test(f.geometry.type)) {
             const len = Math.round(adminGeoLength(f.geometry));
             l.bindTooltip(`Berges · ${len.toLocaleString('fr-FR')} m`, { permanent: true, direction: 'center', className: 'pond-label berge-label' });
@@ -1717,6 +1773,25 @@ function vaseFacts(d, v, kind, hydroAlt = null) {
   if (v.sacs_nombre) h += fact('Tubes géotextiles (interne)', `${v.sacs_nombre} · ≈ ${v.sacs_volume_m3} m³`);
   if (hydroAlt?.volume_m3) h += fact('Volume si aspiration', `${Number(hydroAlt.volume_m3).toLocaleString('fr-FR')} m³`);
   return h;
+}
+
+// Largeurs des étangs tracés : pour juger si le curage se fait depuis les berges (portée de la pelle)
+function pondWidthsHtml(d) {
+  let g = null;
+  try { g = d.geojson ? (typeof d.geojson === 'string' ? JSON.parse(d.geojson) : d.geojson) : null; } catch (e) {}
+  if (!g) return '';
+  const polys = (g.type === 'FeatureCollection' ? g.features : [g]).map(f => f.geometry || f).filter(x => x && /Polygon/.test(x.type));
+  if (!polys.length) return '';
+  const rows = polys.map((p, i) => {
+    const w = pondWidths(p);
+    if (!w) return '';
+    const name = polys.length > 1 ? `Étang ${i + 1}` : 'Étang';
+    return `<div class="pw-row"><b>${name}</b>
+      <span>moyenne <strong>${Math.round(w.meanW)} m</strong></span>
+      <span>maximum <strong>${Math.round(w.maxW)} m</strong></span>
+      <span class="pw-reach">point le plus éloigné des berges : <strong>${Math.round(w.maxD)} m</strong></span></div>`;
+  }).join('');
+  return rows ? `<div class="pw-box"><div class="pw-title">↔ Largeur des étangs <small>· portée de pelle nécessaire depuis les deux rives = point le plus éloigné des berges</small></div>${rows}</div>` : '';
 }
 
 // Chiffres clés du chantier en tuiles
