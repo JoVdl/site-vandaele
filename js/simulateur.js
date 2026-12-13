@@ -386,7 +386,7 @@ function simuRatesOfGroup(time, g) {
 function simuBassinHtml(r) {
   if (!r.bassin) return '';
   const f = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
-  return `<div class="sm-note" style="background:#F3F7F5;color:#2F4A3F;">🕳️ Bassin de décantation (interne) : ≈ ${r.bassin.vB} m³ à creuser · ${f(r.bassin.hMin)} à ${f(r.bassin.hMax)} h de pelle</div>`;
+  return `<div class="sm-note" style="background:#F3F7F5;color:#2F4A3F;">🕳️ Bassin de décantation (interne) : ≈ ${r.bassin.vB} m³ à creuser · ${f(r.bassin.hMin)} à ${f(r.bassin.hMax)} h de pelle, puis autant pour la remise à plat de la parcelle</div>`;
 }
 
 // Sacs filtrants : nombre, capacité, tissu et coût, pour l'équipe (pas pour le client)

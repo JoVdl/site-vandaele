@@ -4450,6 +4450,8 @@ function auditTime(sc, T) {
     // Bassin de décantation à la pelle, quand la vase est stockée sur un terrain
     if (sc.destH === 'sur-place' && ['pature', 'champ', 'bois', 'friche', 'autre'].includes(sc.stockHydro)) {
       add(h, as('Bassin de décantation', hours(vol * (T.hydrocurage?.bassin?.volumeFacteur ?? 1), 'bassin')));
+      // Remise à plat de la parcelle de stockage : même temps que la création du bassin
+      add(h, as('Remise à plat de la parcelle', hours(vol * (T.hydrocurage?.bassin?.volumeFacteur ?? 1), 'bassin')));
     }
     if (sc.destH === 'evacuation') add(h, as('Camion', rot(vol)));
   }

@@ -1727,7 +1727,9 @@ function computeEstimation() {
         const fH = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
         lines.push({ group: curGroup, label: 'Mobilisation pelle (bassin de décantation)', val: fmtRange(bs.mob.min, bs.mob.max) });
         lines.push({ group: curGroup, label: `Création du bassin de décantation à la pelle (≈ ${bs.vB.toLocaleString('fr')} m³ · ${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bs.cost.min, bs.cost.max) });
-        totalMin += bs.mob.min + bs.cost.min; totalMax += bs.mob.max + bs.cost.max;
+        // Remise à plat de la parcelle une fois la vase sèche : même temps de pelle que la création du bassin
+        lines.push({ group: curGroup, label: `Remise à plat de la parcelle de stockage à la pelle (${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bs.cost.min, bs.cost.max) });
+        totalMin += bs.mob.min + 2 * bs.cost.min; totalMax += bs.mob.max + 2 * bs.cost.max;
       }
       if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
         const sa = sacsEstimate(vol);
