@@ -701,6 +701,82 @@ function updateStorageDistance(type) {
     if (!line) { line = document.createElement('div'); line.id = 'storage-distance'; line.style.cssText = 'margin-top:.4rem;font-weight:600;'; box.appendChild(line); }
     line.textContent = `📏 Distance entre le plan d'eau et la zone de stockage : ${metres.toLocaleString('fr')} m`;
   }
+  updateStorageElevation(type, best.p, best.q, toVertices);
+}
+
+// ── DÉNIVELÉ PLAN D'EAU → ZONE DE STOCKAGE (altimétrie IGN RGE ALTI, Géoplateforme) ──
+// Niveau de l'eau : médiane de points pris à l'intérieur de l'étang le plus proche.
+// Zone de stockage : point le plus haut et altitude moyenne. Trajet : point le plus haut du profil
+// entre le bord de l'étang et le bord de la zone (une butte limite aussi le refoulement).
+const ALTI_URL = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest';
+const altiSeq = {};
+function altiSamples(ring, n) {
+  // Centre + sommets ramenés vers le centre (on reste à l'intérieur), au plus n points
+  const pts = ring.length > 1 && ring[0].equals(ring[ring.length - 1]) ? ring.slice(0, -1) : ring;
+  const c = L.latLng(pts.reduce((a, p) => a + p.lat, 0) / pts.length, pts.reduce((a, p) => a + p.lng, 0) / pts.length);
+  const step = Math.max(1, Math.ceil(pts.length / n));
+  const out = [c];
+  pts.forEach((p, i) => { if (i % step === 0) out.push(L.latLng(c.lat + (p.lat - c.lat) * 0.6, c.lng + (p.lng - c.lng) * 0.6)); });
+  return out;
+}
+async function altiPoints(pts) {
+  const url = `${ALTI_URL}/elevation.json?resource=ign_rge_alti_wld&zonly=true&lon=${pts.map(p => p.lng.toFixed(6)).join('|')}&lat=${pts.map(p => p.lat.toFixed(6)).join('|')}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('altimétrie ' + r.status);
+  const d = await r.json();
+  return (d.elevations || []).map(e => (typeof e === 'number' ? e : e.z)).filter(z => typeof z === 'number' && z > -100);
+}
+async function altiProfile(a, b) {
+  const url = `${ALTI_URL}/elevationLine.json?resource=ign_rge_alti_wld&profile_mode=simple&sampling=40&lon=${a.lng.toFixed(6)}|${b.lng.toFixed(6)}&lat=${a.lat.toFixed(6)}|${b.lat.toFixed(6)}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('profil ' + r.status);
+  const d = await r.json();
+  return (d.elevations || []).map(e => e.z).filter(z => typeof z === 'number' && z > -100);
+}
+async function updateStorageElevation(type, p, q, toVertices) {
+  const seq = altiSeq[type] = (altiSeq[type] || 0) + 1;
+  const box = document.getElementById(`epandage-result-${type}`);
+  let line = document.getElementById(`storage-deniv-${type}`);
+  if (box && !line) { line = document.createElement('div'); line.id = `storage-deniv-${type}`; line.className = 'storage-deniv'; box.appendChild(line); }
+  if (line) line.textContent = '⛰️ Calcul du dénivelé entre le plan d\'eau et la zone de stockage…';
+  try {
+    // Étang le plus proche du point de départ, zone de stockage contenant le point d'arrivée
+    const ringsOf = g => {
+      const out = [];
+      const visit = o => { if (!o) return; if (o.type === 'FeatureCollection') o.features.forEach(visit); else if (o.type === 'Feature') visit(o.geometry);
+        else if (o.type === 'Polygon') out.push(o.coordinates[0].map(([x, y]) => L.latLng(y, x)));
+        else if (o.type === 'MultiPolygon') o.coordinates.forEach(pg => out.push(pg[0].map(([x, y]) => L.latLng(y, x))));
+        else if (o.type === 'LineString') out.push(o.coordinates.map(([x, y]) => L.latLng(y, x))); };
+      visit(g); return out;
+    };
+    const nearest = (rings, pt) => rings.reduce((best, r) => { const d = Math.min(...r.map(v => v.distanceTo(pt))); return !best || d < best.d ? { r, d } : best; }, null)?.r;
+    const pondRing = nearest(ringsOf(state.geojson), p);
+    const zone = storageZones(type).map(z => ringsOf(z.geojson)).flat();
+    const stockRing = nearest(zone, q);
+    if (!pondRing || !stockRing) throw new Error('tracés incomplets');
+    const pondPts = altiSamples(pondRing, 10);
+    const stockPts = altiSamples(stockRing, 14).concat(stockRing.slice(0, 14));
+    const [zPond, zStock, prof] = await Promise.all([altiPoints(pondPts), altiPoints(stockPts), altiProfile(p, q).catch(() => [])]);
+    if (seq !== altiSeq[type]) return;
+    if (!zPond.length || !zStock.length) throw new Error('pas de données');
+    const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const r1 = v => Math.round(v * 10) / 10;
+    const zEau = r1(med(zPond)), zMax = r1(Math.max(...zStock)), zMoy = r1(zStock.reduce((t, z) => t + z, 0) / zStock.length);
+    const zTraj = prof.length ? r1(Math.max(...prof)) : null;
+    const deniv = r1(zMax - zEau);
+    const hautMax = r1(Math.max(zMax, zTraj ?? -Infinity) - zEau);
+    state['denivele' + (type === 'hydro' ? 'Hydro' : 'Curage')] = { z_eau: zEau, z_stockage_max: zMax, z_stockage_moy: zMoy, z_trajet_max: zTraj, denivele_m: deniv, hauteur_max_m: hautMax };
+    const fm = v => (v > 0 ? '+' : '') + String(v).replace('.', ',') + ' m';
+    const fz = v => String(v).replace('.', ',') + ' m';
+    if (line) line.innerHTML = `⛰️ Dénivelé plan d'eau → zone de stockage : <strong>${fm(deniv)}</strong>`
+      + `<small>Eau ≈ ${fz(zEau)} · point haut de la zone ${fz(zMax)} (moyenne ${fz(zMoy)})`
+      + (zTraj != null && zTraj > zMax + 0.5 ? ` · point haut du trajet ${fz(zTraj)}, soit ${fm(hautMax)} au-dessus de l'eau` : '')
+      + ` · altitudes IGN</small>`;
+  } catch (e) {
+    if (seq !== altiSeq[type]) return;
+    state['denivele' + (type === 'hydro' ? 'Hydro' : 'Curage')] = null;
+    if (line) line.textContent = '⛰️ Dénivelé non disponible pour le moment (service d\'altitude IGN).';
+  }
 }
 
 // Bouton « Démarrer l'estimation » : on affiche le formulaire et on y fait défiler la page
@@ -3845,6 +3921,7 @@ function buildDetails() {
       destination_vase:      state.destinationVaseHydro,
       nature_terrain:        state.destinationVaseHydro === 'sur-place' ? (state.stockTypeHydro || null) : null,
       distance_depot_m:      state.destinationVaseHydro === 'sur-place' ? state.distanceDepotHydro : null,
+      denivele_stockage:     state.destinationVaseHydro === 'sur-place' ? (state.deniveleHydro || null) : null,
       epandage_surface_m2:   state.destinationVaseHydro === 'sur-place' ? state.epandageSurfaceHydro : null,
       sacs_nombre:           sacH ? sacH.n : null,
       sacs_volume_m3:        sacH ? sacH.volM3 : null,
@@ -3858,6 +3935,7 @@ function buildDetails() {
       pct_surface:         state.pctCurage,
       destination_vase:    state.destinationVase,
       epandage_surface_m2: state.destinationVase === 'sur-place' ? state.epandageSurfaceCurage : null,
+      denivele_stockage:   state.destinationVase === 'sur-place' ? (state.deniveleCurage || null) : null,
       sacs_nombre:         sacC ? sacC.n : null,
       sacs_volume_m3:      sacC ? sacC.volM3 : null,
     };
@@ -4036,6 +4114,7 @@ async function submitEstimation(recontact) {
         ...(state.destinationVaseHydro === 'sur-place' ? {
           'Hydrocurage – terrain de stockage disponible': dispoHydro === 'oui' ? 'Oui' : 'Non – pas de terrain disponible',
           ...(state.epandageSurfaceHydro ? { 'Hydrocurage – surface de stockage mesurée (m²)': state.epandageSurfaceHydro } : {}),
+          ...(state.deniveleHydro ? { 'Hydrocurage – dénivelé eau → stockage (m)': `${state.deniveleHydro.denivele_m} (eau ${state.deniveleHydro.z_eau} m, point haut ${state.deniveleHydro.z_stockage_max} m${state.deniveleHydro.z_trajet_max != null ? ', trajet max ' + state.deniveleHydro.z_trajet_max + ' m' : ''})` } : {}),
         } : {}),
       };
     })() : {}),

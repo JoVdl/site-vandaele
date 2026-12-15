@@ -1824,6 +1824,11 @@ function vaseFacts(d, v, kind, hydroAlt = null) {
     const ln = kind === 'hydro' ? d.lng_epandage_hydro : d.lng_epandage_curage;
     if (d.lat && d.lng && la && ln) h += fact('Étang → stockage', `${Math.round(haversineKm(d.lat, d.lng, la, ln) * 1000).toLocaleString('fr-FR')} m`);
   }
+  if (v.denivele_stockage && v.destination_vase === 'sur-place') {
+    const dn = v.denivele_stockage, f = x => String(x).replace('.', ',');
+    h += fact('Dénivelé eau → stockage', `${dn.denivele_m > 0 ? '+' : ''}${f(dn.denivele_m)} m`);
+    h += fact('Altitudes (IGN)', `eau ${f(dn.z_eau)} m · zone ${f(dn.z_stockage_max)} m max` + (dn.z_trajet_max != null && dn.z_trajet_max > dn.z_stockage_max + 0.5 ? ` · trajet ${f(dn.z_trajet_max)} m (+${f(dn.hauteur_max_m)} m)` : ''));
+  }
   if (v.sacs_nombre) h += fact('Tubes géotextiles (interne)', `${v.sacs_nombre} · ≈ ${v.sacs_volume_m3} m³`);
   if (hydroAlt?.volume_m3) h += fact('Volume si aspiration', `${Number(hydroAlt.volume_m3).toLocaleString('fr-FR')} m³`);
   return h;
