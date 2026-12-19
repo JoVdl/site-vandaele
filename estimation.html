@@ -1053,6 +1053,13 @@
     .fosse-row { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
     .fosse-row input { width: 5.5rem; padding: .4rem .5rem; border: 1.5px solid #7dd3fc; border-radius: 8px; font: inherit; }
     .fosse-res { font-size: .85rem; color: #0c4a6e; margin-left: .4rem; }
+    .fosse-hint { margin: .35rem 0 0; font-size: .78rem; color: #0369a1; }
+    /* Cours d'eau : poignées de la portion sélectionnée, longueur, nom au survol */
+    .river-handle { display: grid; place-items: center; }
+    .river-handle span { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid #0284C7; color: #0284C7; font-weight: 800; font-size: 15px; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: grab; }
+    .river-len { background: #0284C7; color: #fff; border: 0; font-weight: 800; font-size: .8rem; border-radius: 999px; padding: .15rem .55rem; }
+    .river-len::before { display: none; }
+    .river-tip { font-weight: 700; color: #0D47A1; }
     /* Écran final : fourchette globale, travaux pris en compte, récapitulatif PDF */
     .p6-works { margin: .9rem 0 1rem; border-top: 1px solid rgba(255,255,255,.15); }
     .p6-work { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.12); }
@@ -2158,7 +2165,7 @@
 </div>
 <script src="js/main.js?v=2"></script>
 <script src="js/env-zones.js?v=1"></script>
-<script src="js/estimation.js?v=116"></script>
+<script src="js/estimation.js?v=117"></script>
 <script src="js/estimation-pdf.js?v=10"></script>
 <script src="js/stats.js?v=4" defer></script>
 <script src="js/signaler.js?v=3" defer></script>
