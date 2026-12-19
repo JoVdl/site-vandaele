@@ -4501,9 +4501,12 @@ const AUDIT_CORRECTIONS = [];
     C(`hydrocurage.${p}.evacuation`, rg(a, b), 'Hydrocurage', 'supplément évacuation', '€/m³', P[p], R_EVAC);
     C(`curage.${p}.evacuation`, rg(a, b), 'Curage mécanique', 'supplément évacuation', '€/m³', P[p], R_EVAC);
   });
-  C('curage.professionnel.base', rg(10, 18), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel, 'Le pro payait le même chiffre que le particulier (HT contre TTC). ' + R_TVA);
-  C('curage.collectivite.base', rg(11, 20), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite, R_TVA);
-  C('curage.association.base', rg(12, 22), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association, R_TVA);
+  // Curage à la pelle : 300–600 m³ par jour (rendement indiqué par Jordan) → prix calé sur 200–250 €/h HT
+  const R_CU = 'À la pelle tu sors 300 à 600 m³ par jour : l’ancien prix (12–22 €/m³) faisait 770 à 860 €/h, 6 à 7 fois ton tarif pelle. Calé sur 200–250 €/h HT (pelle, chauffeur et petit matériel, comme l’aspiration) : 2,5–6 €/m³ HT.';
+  C('curage.professionnel.base', rg(2.5, 6), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel, R_CU);
+  C('curage.collectivite.base', rg(2.8, 6.6), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite, R_CU + ' ' + R_TVA);
+  C('curage.particulier.base', rg(3, 7), 'Curage mécanique', 'prix de la prestation', '€/m³', P.particulier, R_CU + ' ' + R_TVA);
+  C('curage.association.base', rg(3, 7), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association, R_CU + ' ' + R_TVA);
   // Faucardage : prix particulier gardé (500–1 000 €/ha TTC)
   C('faucardage.professionnel.base', rg(420, 830), 'Faucardage', 'prix de la prestation', '€/ha', P.professionnel, 'Le pro (700–1 200 €/ha HT) payait plus que le particulier (500–1 000 €/ha TTC). ' + R_TVA);
   C('faucardage.collectivite.base', rg(460, 920), 'Faucardage', 'prix de la prestation', '€/ha', P.collectivite, R_TVA);
