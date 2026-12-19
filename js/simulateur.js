@@ -7,7 +7,7 @@ const SIMU = { ready: null, run: null, T: null, win: null, built: false };
 // Prix modifiables depuis le simulateur (mêmes chemins que la grille tarifaire)
 const SIMU_PRIX = {
   faucardage: { label: '🌿 Faucardage', mob: true,
-    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile'], ['exportComplet', 'Export complet hors terrain']],
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
     leaves: [['base', 'Prestation', '€/m²', true]] },
   'broyage-forestier': { label: '🌲 Broyage forestier', mob: true, mods: [],
     leaves: [['legere', 'Végétation légère', '€/m²', true], ['moyenne', 'Végétation moyenne', '€/m²', true], ['dense', 'Végétation dense', '€/m²', true]] },

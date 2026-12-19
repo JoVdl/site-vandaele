@@ -1087,21 +1087,23 @@ function workSubtotals() {
   };
   const sums = {};
   (lastEstLines || []).forEach(l => { const [a, b] = rangeOf(l.val); const g = l.group || 'autre'; sums[g] = sums[g] || { min: 0, max: 0 }; sums[g].min += a; sums[g].max += b; });
-  const surf = state.surface > 0 ? state.surface : 0;
+  const measured = state.surface > 0;
+  const surf = measured ? state.surface : 0.5;   // même base que le calcul quand le plan d'eau n'est pas mesuré
+  const noSurf = measured ? '' : ' (plan d\'eau non mesuré : calcul sur 5 000 m²)';
   const both = bothCurage();
   const out = [];
   const push = (g, label, detail) => { if (sums[g]) out.push({ group: g, label, detail, min: sums[g].min, max: sums[g].max }); };
   if (state.travaux.has('curage') || both) {
     const vol = Math.round(surf * 10000 * ((state.pctCurage ?? 100) / 100) * ((state.profVase ?? 0) / 100));
-    push('curage', curageLabel().replace(/^\S+\s/, ''), vol ? `≈ ${nb(vol)} m³ de vase à extraire` : '');
+    push('curage', curageLabel().replace(/^\S+\s/, ''), vol ? `≈ ${nb(vol)} m³ de vase à extraire${noSurf}` : '');
   }
   if (state.travaux.has('hydrocurage') && !both) {
     const vol = Math.round(surf * 10000 * (state.epaisseurHydro || 0) / 100);
-    push('hydro', 'Curage par aspiration', vol ? `≈ ${nb(vol)} m³ de vase à extraire` : '');
+    push('hydro', 'Curage par aspiration', vol ? `≈ ${nb(vol)} m³ de vase à extraire${noSurf}` : '');
   }
   if (state.travaux.has('faucardage')) {
     const ha = state.surfFaucMesure ?? (surf * (state.pctFauc / 100));
-    push('faucardage', 'Faucardage', ha ? (ha >= 1 ? `${ha.toFixed(2).replace('.', ',')} ha` : `${nb(ha * 10000)} m²`) : '');
+    push('faucardage', 'Faucardage', ha ? (ha >= 1 ? `${ha.toFixed(2).replace('.', ',')} ha` : `${nb(ha * 10000)} m²`) + (state.surfFaucMesure == null ? noSurf : '') : '');
   }
   if (state.travaux.has('berges')) {
     const ty = { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage de berge à la pelle', conseil: 'solution à définir' }[state.typeBerge] || '';
@@ -1776,7 +1778,8 @@ function computeEstimation() {
     const t = TARIFS.hydrocurage;
     const tc = tc_('hydrocurage');
     if (!bothCurage()) addMobi(t);
-    const surfM2 = (state.surface > 0 ? state.surface : 0.5) * 10000;
+    // Deux méthodes proposées : même volume que le curage mécanique (part de surface à curer comprise)
+    const surfM2 = (state.surface > 0 ? state.surface : 0.5) * 10000 * (bothCurage() ? (state.pctCurage ?? 100) / 100 : 1);
     const epaisseur = bothCurage() ? state.profVase : state.epaisseurHydro;
     const vol = Math.max(1, Math.round(surfM2 * (epaisseur / 100)));
     const m = accMod(t, acces);
@@ -1807,6 +1810,7 @@ function computeEstimation() {
         lines.push({ group: curGroup, label: `Remise à plat de la parcelle de stockage à la pelle (${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bs.cost.min, bs.cost.max) });
         totalMin += bs.mob.min + 2 * bs.cost.min; totalMax += bs.mob.max + 2 * bs.cost.max;
       }
+      if (destHydro === 'none') lines.push({ group: curGroup, label: 'Devenir de la vase (pas de surface de stockage) : sacs filtrants ou évacuation, à définir ensemble', val: 'Sur devis' });
       if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
         const sa = sacsEstimate(vol);
         lastEstSacs = Object.assign(lastEstSacs || {}, { hydro: sa });
@@ -1841,6 +1845,7 @@ function computeEstimation() {
       totalMin += cMin; totalMax += cMax;
       lines.push({ group: curGroup, label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin, cMax) });
     }
+    if (state.destinationVase === 'none') lines.push({ group: curGroup, label: 'Devenir de la vase (pas de surface de stockage) : sacs filtrants ou évacuation, à définir ensemble', val: 'Sur devis' });
     if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac') {
       const sa = sacsEstimate(volM3);
       lastEstSacs = Object.assign(lastEstSacs || {}, { curage: sa });
@@ -1864,9 +1869,10 @@ function computeEstimation() {
     const nEtangs = faucEtangsCount();
     if (nEtangs > 1) {
       const tp = TARIFS.temps || {};
-      const key = state.faucExport && state.faucExport !== 'sur-place' ? 'faucRamassage' : 'faucSans';
-      const rdr = (tp.rendements || {})[key] || {};
-      const rdDef = key === 'faucRamassage' ? 0.4 : 0.5;
+      // Le temps de mise à l'eau ne dépend pas du devenir de la végétation : toujours au rythme du faucardage seul
+      // (sinon choisir le ramassage rendait l'estimation moins chère)
+      const rdr = (tp.rendements || {}).faucSans || {};
+      const rdDef = 0.5;
       let rMin = rdr.jourMin > 0 ? rdr.jourMin : (rdr.jour > 0 ? rdr.jour : rdDef);
       let rMax = rdr.jourMax > 0 ? rdr.jourMax : rMin;
       if (rdr.mode === 'moyenne') rMin = rMax = (rMin + rMax) / 2;
@@ -1904,12 +1910,19 @@ function computeEstimation() {
     if (state.typeBerge === 'retalutage' && state.travaux.has('curage')) {
       lines.push({ group: curGroup, label: 'Mobilisation : pelle déjà sur place pour le curage', val: 'Incluse' });
     } else addMobi(t);
-    const tp = tc[state.typeBerge] || tc.conseil;
+    let tp = tc[state.typeBerge] || tc.conseil;
+    // Prix non renseigné pour ce profil (0 €) : prix particulier ramené hors taxes, à défaut « Sur devis »
+    if (!(tp?.max > 0) && state.typeClient !== 'particulier') {
+      const pp = (t.particulier || {})[state.typeBerge];
+      if (pp?.max > 0) tp = { min: pp.min / 1.2, max: pp.max / 1.2 };
+    }
     const lg = state.lgBerges;
-    const cMin = lg * tp.min;
-    const cMax = lg * tp.max;
-    totalMin += cMin; totalMax += cMax;
-    lines.push({ group: curGroup, label: `Défenses berges (${lg.toLocaleString('fr')} ml)`, val: fmtRange(cMin, cMax) });
+    if (tp?.max > 0) {
+      const cMin = lg * tp.min;
+      const cMax = lg * tp.max;
+      totalMin += cMin; totalMax += cMax;
+      lines.push({ group: curGroup, label: `Défenses berges (${lg.toLocaleString('fr')} ml)`, val: fmtRange(cMin, cMax) });
+    } else lines.push({ group: curGroup, label: `Défenses berges (${lg.toLocaleString('fr')} ml)`, val: 'Sur devis' });
   }
 
   // BROYAGE FORESTIER

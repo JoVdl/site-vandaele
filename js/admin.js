@@ -579,8 +579,7 @@ async function loadTarifsPanel() {
       ${card('🌿 Faucardage',
         base('faucardage.mobilisation', '🚛 Mobilisation bateau', '€', t.faucardage.mobilisation) +
         mod('faucardage.moyen',     'Accès moyen',     t.faucardage.moyen     ?? 20) +
-        mod('faucardage.difficile', 'Accès difficile', t.faucardage.difficile ?? 40) +
-        mod('faucardage.exportComplet', 'Export complet hors du terrain', t.faucardage.exportComplet ?? 60),
+        mod('faucardage.difficile', 'Accès difficile', t.faucardage.difficile ?? 40),
         tabs('faucardage', (svc, cl) =>
           base(`${svc}.${cl}.base`, 'Prestation', '€/m²', tc(svc,cl).base, true)
         )
@@ -4449,7 +4448,15 @@ function auditTime(sc, T) {
     }
   }
   if (sc.works.includes('berges')) add(h, as('Défenses de berges', hours(sc.lg, sc.berge === 'conseil' ? 'enrochement' : sc.berge)));
-  if (sc.works.includes('hydrocurage')) {
+  const both = sc.works.includes('hydrocurage') && sc.works.includes('curage');
+  if (both) {
+    // Méthode choisie par l'équipe : temps de la plus rapide à la plus lente des deux
+    const vol = sc.pond * 10000 * ((sc.profVase ?? 50) / 100) * ((sc.pctCurage ?? 100) / 100);
+    const a = hours(vol, 'hydro'), b = hours(vol, 'curage');
+    add(h, as('Curage (aspiration ou pelle)', { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) }));
+    if (sc.destC === 'evacuation' || sc.destC === 'valorisation') add(h, as('Camion', rot(vol)));
+  }
+  if (sc.works.includes('hydrocurage') && !both) {
     const vol = sc.pond * 10000 * sc.depth / 100;
     add(h, as('Hydrocurage', hours(vol, 'hydro')));
     // Bassin de décantation à la pelle, quand la vase est stockée sur un terrain
@@ -4460,7 +4467,7 @@ function auditTime(sc, T) {
     }
     if (sc.destH === 'evacuation') add(h, as('Camion', rot(vol)));
   }
-  if (sc.works.includes('curage')) {
+  if (sc.works.includes('curage') && !both) {
     const vol = sc.pond * 10000 * ((sc.profVase ?? 50) / 100) * ((sc.pctCurage ?? 100) / 100);
     add(h, as('Curage mécanique', hours(vol, 'curage')));
     if (sc.destC === 'evacuation' || sc.destC === 'valorisation') add(h, as('Camion', rot(vol)));
