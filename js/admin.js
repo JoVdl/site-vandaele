@@ -4533,17 +4533,20 @@ const AUDIT_CORRECTIONS = [];
     C(`berges.collectivite.${k}`, rg(ca, cb), 'Défenses de berges', BW[k], '€/ml', P.collectivite, why);
     C(`berges.association.${k}`, rg(xa, xb), 'Défenses de berges', BW[k], '€/ml', P.association, R_TVA);
   });
+  C('temps.rendements.curage', { jourMin: 300, jourMax: 600, mode: 'fourchette' }, 'Curage mécanique', 'rendement à la pelle', 'm³/jour', 'Temps de travail (tous les profils)', 'Rendement indiqué par Jordan (décembre 2026) : à la pelle on sort 300 à 600 m³ par journée de 7 h, plus que par aspiration (100–300 m³/jour).');
   C('export.tauxHoraire', rg(100, 125), 'Export des matières', 'pelle et chauffeur', '€/h', 'Tous les profils (HT)', 'Deux tarifs pour la même pelle : 100–125 €/h pour le bassin, 75–95 €/h pour la mise en tas. On aligne sur 100–125 €/h.');
   C('deplacement.tarifKm', rg(3.5, 5), 'Déplacement', 'par km facturé', '€/km', 'Tous les profils (HT)', 'L’outil compte déjà l’aller ET le retour : 7–10 €/km faisait 14–20 € par km de distance, et pour chaque travail (156 km de route = 1 480–2 120 € par machine). 3,5–5 €/km = 7–10 € par km de distance.');
 })();
 // Propositions : corrections dont la valeur diffère de la grille enregistrée
 function auditProposals(T) {
   const get = path => path.split('.').reduce((o, k) => o?.[k], T);
-  const txt = v => (v && typeof v === 'object') ? `${String(v.min).replace('.', ',')} – ${String(v.max).replace('.', ',')}` : String(v ?? 0).replace('.', ',');
-  const same = (a, b) => (a && typeof a === 'object' && b && typeof b === 'object') ? Math.abs(a.min - b.min) < 1e-6 && Math.abs(a.max - b.max) < 1e-6 : a === b;
+  // Fourchette de prix {min,max} ou de rendement {jourMin,jourMax}
+  const lo = v => v.min ?? v.jourMin, hi = v => v.max ?? v.jourMax;
+  const txt = v => (v && typeof v === 'object') ? `${String(lo(v)).replace('.', ',')} – ${String(hi(v)).replace('.', ',')}` : String(v ?? 0).replace('.', ',');
+  const same = (a, b) => (a && typeof a === 'object' && b && typeof b === 'object') ? Math.abs(lo(a) - lo(b)) < 1e-6 && Math.abs(hi(a) - hi(b)) < 1e-6 : a === b;
   return AUDIT_CORRECTIONS.filter(c => !same(get(c.path), c.value)).map(c => {
     const cur = get(c.path);
-    const mid = v => (v && typeof v === 'object') ? (v.min + v.max) / 2 : (v || 0);
+    const mid = v => (v && typeof v === 'object') ? (lo(v) + hi(v)) / 2 : (v || 0);
     const pct = mid(cur) > 0 ? Math.round(mid(c.value) / mid(cur) * 100 - 100) : null;
     return { path: c.path, current: cur, proposed: c.value, curTxt: cur === undefined ? 'non réglé' : txt(cur), newTxt: txt(c.value),
       work: c.work, what: c.what, unit: c.unit, who: c.who, pct, reason: c.reason };
