@@ -1873,7 +1873,8 @@ function chantierTilesHtml(d, details) {
   // Cours d'eau ou fossé : la longueur tracée et la largeur remplacent le périmètre
   const lin = details.riviere || details.fosse;
   if (lin?.longueur_ml) tiles.push([details.riviere ? "Portion de cours d'eau" : 'Fossé', `${Number(lin.longueur_ml).toLocaleString('fr-FR')} m × ${String(lin.largeur_m).replace('.', ',')} m`,
-    details.riviere ? [details.riviere.nom, details.riviere.classe_largeur_ign ? 'IGN : ' + details.riviere.classe_largeur_ign.toLowerCase() : ''].filter(Boolean).join(' · ') : '']);
+    [(lin.troncons || []).length > 1 ? `${lin.troncons.length} tronçons (${lin.troncons.map(t => t.longueur_m + ' m').join(', ')})` : '',
+      details.riviere?.nom || '', details.riviere?.classe_largeur_ign ? 'IGN : ' + details.riviere.classe_largeur_ign.toLowerCase() : ''].filter(Boolean).join(' · ')]);
   else if (d.perimetre_ml) tiles.push(['Périmètre', `${Number(d.perimetre_ml).toLocaleString('fr-FR')} ml`, '']);
   if (vol > 0) tiles.push(['Vase à extraire', `≈ ${vol.toLocaleString('fr-FR')} m³`, '']);
   else if (details.berges?.longueur_ml && !d.perimetre_ml) tiles.push(['Berges', `${details.berges.longueur_ml} ml`, '']);

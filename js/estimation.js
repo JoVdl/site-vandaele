@@ -449,6 +449,7 @@ function wzValue(el) {
       const ha = (state.ponds.reduce((t, p) => t + p.surfM2, 0) / 10000).toFixed(2).replace('.', ',');
       return `${state.ponds.length} étang${state.ponds.length > 1 ? 's' : ''} · ${ha} ha`;
     }
+    if (linearKind() && state.fosseLongueurM) { const n = (state.lineaires || []).length; return `${n > 1 ? n + ' tronçons · ' : ''}${state.fosseLongueurM.toLocaleString('fr-FR')} m`; }
     if (state.geojson?.geometry?.type === 'LineString') return 'Linéaire tracé';
     if (mapKind() === 'zones') { const n = state.zones.filter(z => zoneWorkSelected(z.type)).length; return n ? `${n} zone${n > 1 ? 's' : ''} tracée${n > 1 ? 's' : ''}` : 'À tracer'; }
     return state.geojson ? 'Contour tracé' : 'À tracer';
@@ -1404,8 +1405,9 @@ function renderZoneButtons() {
 // Résumé affiché dans la barre réduite de la carte
 function mapSummaryText() {
   const kind = mapKind();
-  if (kind === 'ditch') return state.fosseLongueurM ? `🗺️ Fossé tracé : ${state.fosseLongueurM.toLocaleString('fr-FR')} m · Modifier` : '🗺️ Fossé à tracer · Tracer';
-  if (kind === 'river') return state.fosseLongueurM ? `🗺️ Portion de cours d'eau : ${state.fosseLongueurM.toLocaleString('fr-FR')} m · Modifier` : "🗺️ Portion de cours d'eau à sélectionner · Sélectionner";
+  const nT = (state.lineaires || []).length, tT = nT > 1 ? `${nT} tronçons · ` : '';
+  if (kind === 'ditch') return state.fosseLongueurM ? `🗺️ Fossé : ${tT}${state.fosseLongueurM.toLocaleString('fr-FR')} m · Modifier` : '🗺️ Fossé à sélectionner · Sélectionner';
+  if (kind === 'river') return state.fosseLongueurM ? `🗺️ Cours d'eau : ${tT}${state.fosseLongueurM.toLocaleString('fr-FR')} m · Modifier` : "🗺️ Portion de cours d'eau à sélectionner · Sélectionner";
   if (kind === 'linear') return `🗺️ Linéaire de berges${state.lgMesure ? ' : ' + state.lgMesure + ' ml' : ''} · Modifier`;
   if (kind === 'zones') {
     const list = state.zones.filter(z => zoneWorkSelected(z.type));
@@ -1484,7 +1486,7 @@ function renderFosseBox(show) {
     box = document.createElement('div');
     box.id = 'fosse-box';
     box.className = 'fosse-box';
-    box.innerHTML = `<label for="fosse-largeur" id="fosse-largeur-lbl">Largeur moyenne du fossé (au niveau de l'eau)</label>
+    box.innerHTML = `<div class="lin-list" id="lin-list" hidden></div><label for="fosse-largeur" id="fosse-largeur-lbl">Largeur moyenne du fossé (au niveau de l'eau)</label>
       <div class="fosse-row"><input type="number" id="fosse-largeur" min="0.5" max="200" step="0.5" value="${state.fosseLargeurM || 2}"><span>m</span>
       <span class="fosse-res" id="fosse-res"></span></div><p class="fosse-hint" id="fosse-hint" hidden></p>`;
     mapBox.after(box);
@@ -1494,20 +1496,24 @@ function renderFosseBox(show) {
     box.hidden = !show;
     const river = mapKind() === 'river';
     const lbl = box.querySelector('#fosse-largeur-lbl');
-    if (lbl) lbl.textContent = river ? "Largeur moyenne du cours d'eau (au niveau de l'eau)" : "Largeur moyenne du fossé (au niveau de l'eau)";
+    if (lbl) lbl.textContent = river ? "Largeur moyenne du cours d'eau (au niveau de l'eau, pour tous les tronçons)" : "Largeur moyenne du fossé (au niveau de l'eau, pour tous les tronçons)";
   }
   if (show) applyFosseSurface();
 }
 function applyFosseSurface() {
   const L_ = state.fosseLongueurM || 0, l = state.fosseLargeurM || 2;
   const res = document.getElementById('fosse-res');
-  if (!L_) { if (res) res.textContent = mapKind() === 'river' ? "Cliquez sur le cours d'eau pour calculer la surface." : 'Tracez le fossé sur la carte pour calculer la surface.'; return; }
+  if (!L_) {
+    if (res) res.textContent = mapKind() === 'river' ? "Cliquez sur le cours d'eau pour calculer la surface." : 'Sélectionnez ou tracez le fossé sur la carte pour calculer la surface.';
+    if (linearKind() && state.surface) { state.surface = 0; computeEstimation(); }
+    return;
+  }
   const m2 = Math.round(L_ * l);
   state.surface = m2 / 10000;
   state.perimetre = Math.round(L_);
   const surfEl = document.getElementById('surface');
   if (surfEl) surfEl.value = m2;
-  if (res) res.innerHTML = `${L_.toLocaleString('fr-FR')} m × ${String(l).replace('.', ',')} m = <strong>${m2.toLocaleString('fr-FR')} m²</strong> à curer`;
+  if (res) res.innerHTML = `${L_.toLocaleString('fr-FR')} m × ${String(l).replace('.', ',')} m = <strong>${m2.toLocaleString('fr-FR')} m²</strong>`;
   computeEstimation();
 }
 
@@ -2317,11 +2323,10 @@ if (mapEl && typeof L !== 'undefined') {
   });
 
   const drawFosse = new L.Draw.Polyline(map, {
-    shapeOptions: { color: '#0284C7', weight: 5 },
+    shapeOptions: { color: '#DB2777', weight: 5 },
     metric: true, feet: false,
   });
   const fosseLayer = new L.FeatureGroup().addTo(map);
-  let fosseEditor = null;
   const drawPolyline = new L.Draw.Polyline(map, {
     shapeOptions: { color: '#EAB308', weight: 4 },
     metric: true, feet: false,
@@ -2502,29 +2507,36 @@ if (mapEl && typeof L !== 'undefined') {
   }
 
   // Fossé tracé : longueur, position, ligne modifiable (déplacer un point recalcule tout)
-  function fosseMeasure(layer) {
-    const ll = layer.getLatLngs();
-    let d = 0;
-    for (let i = 0; i < ll.length - 1; i++) d += ll[i].distanceTo(ll[i + 1]);
-    state.fosseLongueurM = Math.round(d);
-    state.geojson = layer.toGeoJSON();
-    const c = layer.getBounds().getCenter();
-    state.lat = c.lat; state.lng = c.lng;
-    applyFosseSurface();
+  // Longueur d'une ligne (m) et point situé à mi-longueur
+  function polyLen(ll) { let d = 0; for (let i = 0; i < ll.length - 1; i++) d += ll[i].distanceTo(ll[i + 1]); return d; }
+  function lineMid(ll) {
+    let half = polyLen(ll) / 2;
+    for (let i = 0; i < ll.length - 1; i++) {
+      const seg = ll[i].distanceTo(ll[i + 1]);
+      if (half <= seg) { const t = seg ? half / seg : 0; return L.latLng(ll[i].lat + (ll[i + 1].lat - ll[i].lat) * t, ll[i].lng + (ll[i + 1].lng - ll[i].lng) * t); }
+      half -= seg;
+    }
+    return ll[ll.length - 1];
   }
+  // Étiquette de longueur posée au milieu du tronçon
+  function setLenLabel(layer, txt, at) {
+    if (layer.getTooltip()) layer.setTooltipContent(txt);
+    else layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'river-len' });
+    layer.openTooltip(at);
+  }
+  // Tronçon tracé à la main : ajouté à la liste, points faciles à attraper (tirer le premier ou le dernier allonge)
   function handleFosseCreated(layer) {
-    if (typeof clearRiverSel === 'function') clearRiverSel();
-    fosseLayer.clearLayers();
     fosseLayer.addLayer(layer);
-    // Points du tracé bien visibles et faciles à attraper (tirer le premier ou le dernier point allonge le tracé)
     const vIcon = L.divIcon({ className: 'fosse-vertex', iconSize: [18, 18] });
     layer.options.poly = Object.assign({}, layer.options.poly, { icon: vIcon, touchIcon: L.divIcon({ className: 'fosse-vertex', iconSize: [24, 24] }) });
-    fosseEditor = new L.Edit.Poly(layer);
-    fosseEditor.enable();
-    layer.on('edit', () => { fosseMeasure(layer); });
-    fosseMeasure(layer);
-    currentDrawMode = 'none';
-    if (infoBar) infoBar.innerHTML = `✅ Tracé : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Faites glisser les points (le premier ou le dernier pour l'allonger), ou « Effacer » pour recommencer. Indiquez la largeur sous la carte.`;
+    const it = { type: 'manual', layer, editor: new L.Edit.Poly(layer) };
+    it.editor.enable();
+    lins.push(it);
+    layer.on('edit', () => linSync());
+    layer.on('editdrag', () => linSync());
+    linSync();
+    setMode('river');   // on peut aussitôt ajouter un autre tronçon
+    linMsg(`✅ Tronçon ${lins.length} tracé : <strong>${Math.round(linLen(it)).toLocaleString('fr-FR')} m</strong>. Tirez ses points pour l'ajuster.`);
     checkEnvironmentalZones(state.lat, state.lng, null);
   }
 
@@ -3129,7 +3141,7 @@ if (mapEl && typeof L !== 'undefined') {
   // que l'on allonge ou raccourcit en faisant glisser ses deux poignées le long du cours d'eau.
   const riverLayer = L.featureGroup().addTo(map);
   const riverSelLayer = L.featureGroup().addTo(map);
-  let riverFeats = [], riverReq = 0, riverTimer = null, riverSel = null;
+  let riverFeats = [], riverReq = 0, riverTimer = null;
   const RIVER_WIDTH = { 'Entre 0 et 5 m': 3, 'Entre 5 et 15 m': 10, 'Entre 15 et 50 m': 25, 'Plus de 50 m': 60 };
   function renderRivers() {
     const pick = currentDrawMode === 'river';
@@ -3231,69 +3243,113 @@ if (mapEl && typeof L !== 'undefined') {
     out.push(pathPoint(P, s1));
     return out;
   }
+  // Tronçons retenus (fossé ou cours d'eau) : portions du tracé IGN ou tracés à la main, dans l'ordre d'ajout
+  const lins = [];
+  const linLen = it => it.type === 'pick' ? it.s1 - it.s0 : polyLen(it.layer.getLatLngs());
+  const linPts = it => it.type === 'pick' ? pathSlice(it.P, it.s0, it.s1) : it.layer.getLatLngs();
   function pickRiver(f, ll) {
     const P = riverPath(f);
     const sc = pathProject(P, ll);
     let s0 = Math.max(0, sc - 50), s1 = Math.min(P.total, sc + 50);
     if (s1 - s0 < 100) { if (s0 === 0) s1 = Math.min(P.total, 100); else s0 = Math.max(0, s1 - 100); }
-    riverSel = { P, s0, s1, name: f.name, classe: f.p.classe_de_largeur || null };
-    state.riviereNom = f.name || null;
-    state.riviereClasse = riverSel.classe;
-    // Largeur pré-remplie d'après la classe de largeur IGN, tant que le client ne l'a pas saisie lui-même
-    if (!state.fosseLargeurSaisie) {
-      state.fosseLargeurM = mapKind() === 'ditch' ? Math.min(RIVER_WIDTH[riverSel.classe] || 2, 2) : (RIVER_WIDTH[riverSel.classe] || 3);
+    const R = { type: 'pick', P, s0, s1, name: f.name, classe: f.p.classe_de_largeur || null };
+    lins.push(R);
+    state.riviereNom = f.name || state.riviereNom || null;
+    state.riviereClasse = R.classe || state.riviereClasse || null;
+    // Largeur pré-remplie d'après la classe de largeur IGN du premier tronçon, tant que le client ne l'a pas saisie
+    if (!state.fosseLargeurSaisie && lins.filter(x => x.type === 'pick').length === 1) {
+      state.fosseLargeurM = mapKind() === 'ditch' ? Math.min(RIVER_WIDTH[R.classe] || 2, 2) : (RIVER_WIDTH[R.classe] || 3);
       const inp = document.getElementById('fosse-largeur');
       if (inp) inp.value = state.fosseLargeurM;
+      const hint = document.getElementById('fosse-hint');
+      if (hint) {
+        hint.hidden = !R.classe;
+        hint.textContent = R.classe ? `Largeur indiquée par l'IGN pour ${f.name || (mapKind() === 'ditch' ? 'ce tracé' : 'ce cours d\'eau')} : ${R.classe.toLowerCase()}. Corrigez-la si besoin.` : '';
+      }
     }
-    const hint = document.getElementById('fosse-hint');
-    if (hint) {
-      hint.hidden = !riverSel.classe;
-      hint.textContent = riverSel.classe ? `Largeur indiquée par l'IGN pour ${f.name || 'ce cours d\'eau'} : ${riverSel.classe.toLowerCase()}. Corrigez-la si besoin.` : '';
-    }
-    drawRiverSel(true);
-    checkEnvironmentalZones(state.lat, state.lng, null);   // position connue après drawRiverSel
+    drawRiverSel(R, lins.length === 1);
+    linSync();
+    linMsg(`✅ Tronçon ${lins.length}${R.name ? ' (' + R.name + ')' : ''} : <strong>${Math.round(linLen(R)).toLocaleString('fr-FR')} m</strong>. Faites glisser les poignées ⇔ pour l'ajuster. Cliquez ailleurs pour ajouter un autre tronçon.`);
+    checkEnvironmentalZones(state.lat, state.lng, null);
   }
-  function riverApply() {
-    const R = riverSel;
-    const pts = pathSlice(R.P, R.s0, R.s1);
-    state.fosseLongueurM = Math.round(R.s1 - R.s0);
-    state.geojson = { type: 'Feature', properties: { cours_d_eau: R.name || null }, geometry: { type: 'LineString', coordinates: pts.map(p => [p.lng, p.lat]) } };
-    const c = pathPoint(R.P, (R.s0 + R.s1) / 2);
-    state.lat = c.lat; state.lng = c.lng;
-    applyFosseSurface();
-    return pts;
-  }
-  function drawRiverSel(first) {
-    const R = riverSel;
-    riverSelLayer.clearLayers();
-    if (fosseEditor && fosseEditor.enabled()) fosseEditor.disable();   // un tracé à la main est remplacé
-    fosseEditor = null;
-    fosseLayer.clearLayers();
-    const pts = riverApply();
-    const line = L.polyline(pts, { color: '#0284C7', weight: 9, opacity: 0.9, lineCap: 'round' }).addTo(riverSelLayer);
-    const lenTxt = () => `${Math.round(R.s1 - R.s0).toLocaleString('fr-FR')} m`;
-    line.bindTooltip(lenTxt(), { permanent: true, direction: 'top', className: 'river-len' });
+  function drawRiverSel(R, first) {
+    R.group = L.featureGroup().addTo(riverSelLayer);
+    R.line = L.polyline(linPts(R), { color: '#DB2777', weight: 9, opacity: 0.9, lineCap: 'round' }).addTo(R.group);
     const icon = L.divIcon({ className: 'river-handle', html: '<span>⇔</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
     const handle = which => {
-      const m = L.marker(pathPoint(R.P, which ? R.s1 : R.s0), { draggable: true, icon, zIndexOffset: 1000, title: 'Faites glisser le long du cours d\'eau' }).addTo(riverSelLayer);
+      const m = L.marker(pathPoint(R.P, which ? R.s1 : R.s0), { draggable: true, icon, zIndexOffset: 1000, title: 'Faites glisser le long du tracé' }).addTo(R.group);
       m.on('drag', () => {
         const s = pathProject(R.P, m.getLatLng());
         if (which) R.s1 = Math.max(R.s0 + 5, s); else R.s0 = Math.min(R.s1 - 5, s);
-        line.setLatLngs(riverApply());
-        line.setTooltipContent(lenTxt());
+        R.line.setLatLngs(linPts(R));
+        linSync();
       });
-      m.on('dragend', () => { m.setLatLng(pathPoint(R.P, which ? R.s1 : R.s0)); riverMsg(); });
+      m.on('dragend', () => { m.setLatLng(pathPoint(R.P, which ? R.s1 : R.s0)); });
     };
     handle(false); handle(true);
-    if (first) map.fitBounds(line.getBounds().pad(0.8), { maxZoom: 17 });
-    riverMsg();
+    if (first) map.fitBounds(R.line.getBounds().pad(0.8), { maxZoom: 17 });
   }
-  function riverMsg() {
-    if (!infoBar || !riverSel) return;
-    infoBar.innerHTML = `✅ ${mapKind() === 'ditch' ? 'Fossé' : 'Portion'}${riverSel.name ? ' de <strong>' + riverSel.name + '</strong>' : ''} : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Faites glisser les poignées ⇔ pour l'ajuster. Vérifiez la largeur sous la carte.`;
+  // Recalcule le total, la surface, les étiquettes (longueur au milieu de chaque tronçon) et la liste sous la carte
+  function linSync() {
+    const many = lins.length > 1;
+    const feats = [];
+    let tot = 0;
+    lins.forEach((it, i) => {
+      const len = linLen(it), pts = linPts(it);
+      tot += len;
+      const layer = it.type === 'pick' ? it.line : it.layer;
+      const at = it.type === 'pick' ? pathPoint(it.P, (it.s0 + it.s1) / 2) : lineMid(pts);
+      setLenLabel(layer, `${many ? (i + 1) + ' · ' : ''}${Math.round(len).toLocaleString('fr-FR')} m`, at);
+      feats.push({ type: 'Feature', properties: { troncon: i + 1, longueur_m: Math.round(len), cours_d_eau: it.name || null },
+        geometry: { type: 'LineString', coordinates: pts.map(p => [p.lng, p.lat]) } });
+    });
+    state.fosseLongueurM = lins.length ? Math.round(tot) : null;
+    state.lineaires = lins.map((it, i) => ({ troncon: i + 1, longueur_m: Math.round(linLen(it)), nom: it.name || null, trace: it.type === 'pick' ? 'IGN' : 'main' }));
+    state.geojson = feats.length ? { type: 'FeatureCollection', features: feats } : null;
+    if (lins.length) {
+      const f0 = lins[0], c = f0.type === 'pick' ? pathPoint(f0.P, (f0.s0 + f0.s1) / 2) : lineMid(linPts(f0));
+      state.lat = c.lat; state.lng = c.lng;
+    }
+    if (!lins.length) state.surface = 0;
+    applyFosseSurface();
+    renderLinList();
+    window._renderLegend?.();
   }
-  function clearRiverSel() { riverSel = null; riverSelLayer.clearLayers(); }
-  window._riverSel = () => riverSel && { s0: riverSel.s0, s1: riverSel.s1, total: riverSel.P.total, pts: riverSel.P.pts.map(p => [p.lat, p.lng]), cum: riverSel.P.cum };   // tests
+  function removeLin(it) {
+    const i = lins.indexOf(it);
+    if (i < 0) return;
+    if (it.type === 'pick') riverSelLayer.removeLayer(it.group);
+    else { if (it.editor?.enabled()) it.editor.disable(); fosseLayer.removeLayer(it.layer); }
+    lins.splice(i, 1);
+    linSync();
+  }
+  function clearRiverSel() { [...lins].forEach(removeLin); }
+  // Liste des tronçons sous la carte : longueur, ✕ pour retirer, total, « Ajouter un tronçon »
+  function renderLinList() {
+    const box = document.getElementById('lin-list');
+    if (!box) return;
+    const ditch = mapKind() === 'ditch';
+    if (!lins.length) { box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    const tot = lins.reduce((t, it) => t + linLen(it), 0);
+    box.innerHTML = `<div class="lin-rows">${lins.map((it, i) => `<div class="pond-row lin-row"><span>Tronçon ${i + 1} · ${Math.round(linLen(it)).toLocaleString('fr-FR')} m${it.name ? ' · ' + it.name : ''}</span>`
+      + `<button type="button" data-i="${i}" aria-label="Retirer le tronçon ${i + 1}" title="Retirer le tronçon ${i + 1}">✕</button></div>`).join('')}
+      <button type="button" class="lin-add" id="lin-add">➕ Ajouter un tronçon</button></div>
+      <div class="lin-total">${lins.length > 1 ? `Total : <strong>${lins.length} tronçons · ${Math.round(tot).toLocaleString('fr-FR')} m</strong>` : `Longueur : <strong>${Math.round(tot).toLocaleString('fr-FR')} m</strong>`}${ditch ? '' : ''}</div>`;
+    box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => removeLin(lins[+b.dataset.i]));
+    box.querySelector('#lin-add').onclick = () => {
+      setMode('river');
+      linMsg(`➕ Cliquez sur ${ditch ? 'un fossé' : 'un cours d\'eau'} (trait bleu) pour ajouter un tronçon, ou <a href="#" id="river-manual">tracez-le à la main</a>.`);
+      document.getElementById('leaflet-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  }
+  function linMsg(html) {
+    if (!infoBar) return;
+    infoBar.innerHTML = html;
+    document.getElementById('river-manual')?.addEventListener('click', e => { e.preventDefault(); setMode('fosse'); });
+  }
+  window._riverSel = () => { const R = [...lins].reverse().find(x => x.type === 'pick'); return R && { s0: R.s0, s1: R.s1, total: R.P.total, pts: R.P.pts.map(p => [p.lat, p.lng]), cum: R.P.cum }; };   // tests
+  window._lins = () => lins.map(it => Math.round(linLen(it)));   // tests
 
   function setMode(mode) {
     // Tout autre outil de la carte masque les plans d'eau cliquables
@@ -3327,14 +3383,10 @@ if (mapEl && typeof L !== 'undefined') {
       if (btnFinish) btnFinish.style.display = '';
       if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'fosse') {
-      if (fosseLayer.getLayers().length) {
-        // Déjà tracé : pas de nouveau tracé, on ajuste les points ou on efface
-        if (infoBar) infoBar.innerHTML = `✅ Fossé tracé : <strong>${(state.fosseLongueurM || 0).toLocaleString('fr-FR')} m</strong>. Zoomez pour déplacer les points, ou « Effacer » pour recommencer.`;
-      } else {
-        drawFosse.enable();
-        if (btnFinish) btnFinish.style.display = '';
-        if (infoBar) infoBar.innerHTML = "✏️ Cliquez le long du fossé, d'un bout à l'autre, puis « ✅ Terminer le tracé ».";
-      }
+      // Tracé à la main d'un nouveau tronçon (les tronçons déjà retenus sont gardés)
+      drawFosse.enable();
+      if (btnFinish) btnFinish.style.display = '';
+      if (infoBar) infoBar.innerHTML = "✏️ Cliquez le long du tronçon, d'un bout à l'autre, puis « ✅ Terminer le tracé ».";
     } else if (mode === 'epandage-hydro') {
       drawEpandageHydro.enable();
       if (btnFinish) btnFinish.style.display = '';
@@ -3345,10 +3397,10 @@ if (mapEl && typeof L !== 'undefined') {
       if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'river') {
       const quoi = mapKind() === 'ditch' ? 'le fossé' : "le cours d'eau";
-      if (infoBar && !riverSel && !fosseLayer.getLayers().length) infoBar.innerHTML = map.getZoom() < 13
+      if (infoBar && !lins.length) infoBar.innerHTML = map.getZoom() < 13
         ? `🔎 Zoomez sur votre terrain, puis cliquez sur ${quoi} (trait bleu) à l'endroit des travaux, ou <a href="#" id="river-manual">tracez-le à la main</a>.`
         : `💧 Cliquez sur ${quoi} (trait bleu) à l'endroit des travaux. Pas de trait bleu à cet endroit ? <a href="#" id="river-manual">Tracez-le à la main</a>.`;
-      document.getElementById('river-manual')?.addEventListener('click', e => { e.preventDefault(); clearRiverSel(); setMode('fosse'); });
+      document.getElementById('river-manual')?.addEventListener('click', e => { e.preventDefault(); setMode('fosse'); });
     } else if (mode === 'access') {
       if (infoBar) infoBar.innerHTML = "📍 Cliquez sur la carte à l'entrée de votre terrain";
     } else if (mode.startsWith('zone-')) {
@@ -3369,8 +3421,7 @@ if (mapEl && typeof L !== 'undefined') {
         state.ponds.forEach(p => { if (p.editor?.enabled()) p.editor.disable(); pondsLayer.removeLayer(p.layer); });
         state.ponds = [];
         syncPondTotals(); renderPonds(); syncWaterSelection();
-        if (riverSel) riverApply();
-        else { const fl = fosseLayer.getLayers()[0]; if (fl) fosseMeasure(fl); else { state.fosseLongueurM = null; state.surface = 0; applyFosseSurface(); } }
+        linSync();
       }
       setMode('river');
       refreshWaterView();
@@ -3460,7 +3511,7 @@ if (mapEl && typeof L !== 'undefined') {
     const pts = (this._markers || []).map(m => m.getLatLng());
     if (pts.length < 2) return;
     this.disable();
-    const layer = L.polyline(pts, { color: '#0284C7', weight: 5 });
+    const layer = L.polyline(pts, { color: '#DB2777', weight: 5 });
     map.fire(L.Draw.Event.CREATED, { layer, layerType: 'polyline' });
   };
 
@@ -3491,12 +3542,8 @@ if (mapEl && typeof L !== 'undefined') {
   if (btnSurface) btnSurface.addEventListener('click', () => setMode('surface'));
   if (btnBerges)  btnBerges.addEventListener('click', toggleBergesPick);
   if (btnReset)   btnReset.addEventListener('click', () => {
-    if (fosseEditor && fosseEditor.enabled()) fosseEditor.disable();
-    fosseEditor = null;
-    fosseLayer.clearLayers();
-    if (state.fosseLongueurM) { state.fosseLongueurM = null; state.surface = 0; applyFosseSurface(); }
     if (mapKind() === 'river' || mapKind() === 'ditch') {
-      clearRiverSel();
+      clearRiverSel();   // retire tous les tronçons
       drawnItems.clearLayers();
       state.geojson = null;
       setMode('river');
@@ -3876,8 +3923,8 @@ if (mapEl && typeof L !== 'undefined') {
       rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777;"></span> ${fromWater ? 'Étang retenu (compté)' : 'Étang'}</div>`);
       if (fromWater) rows.push(`<div class="legend-item"><span class="legend-swatch legend-hatch"></span> Reste du plan d'eau (non compté)</div>`);
     }
-    if (mapKind() === 'ditch') rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#0284C7; height:4px;"></span> Fossé à curer</div>`);
-    if (mapKind() === 'river') rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#0284C7; height:6px;"></span> Portion de cours d'eau retenue</div>`);
+    if (mapKind() === 'ditch') rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777; height:4px;"></span> Fossé à curer</div>`);
+    if (mapKind() === 'river') rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#DB2777; height:6px;"></span> Portion de cours d'eau retenue</div>`);
     rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#1E88E5; height:3px;"></span> Cours d'eau (repère)</div>`);
     if (state.travaux.has('berges')) rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:#EAB308; height:4px;"></span> Berges (linéaire)</div>`);
     zoneTypesSelected().forEach(t => rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${ZONE_STYLE[t].color};"></span> ${ZONE_STYLE[t].label}</div>`));
@@ -4178,8 +4225,8 @@ async function checkEnvironmentalZones(lat, lng, geometry) {
 // ── BUILD DETAILS (pour Supabase) ─────────────────────────────
 function buildDetails() {
   const d = { typeClient: state.typeClient };
-  if (state.zoneType === 'fosse' && state.fosseLongueurM) d.fosse = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2 };
-  if (state.zoneType === 'riviere' && state.fosseLongueurM) d.riviere = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2, nom: state.riviereNom || null, classe_largeur_ign: state.riviereClasse || null };
+  if (state.zoneType === 'fosse' && state.fosseLongueurM) d.fosse = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2, troncons: state.lineaires || [] };
+  if (state.zoneType === 'riviere' && state.fosseLongueurM) d.riviere = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2, nom: state.riviereNom || null, classe_largeur_ign: state.riviereClasse || null, troncons: state.lineaires || [] };
   if (state.travaux.has('hydrocurage')) {
     const vol = Math.max(1, Math.round(surfOrDefault() * 10000 * state.epaisseurHydro / 100));
     const sacH = state.destinationVaseHydro === 'sur-place' && state.stockTypeHydro === 'sac' ? sacsEstimate(vol) : null;
