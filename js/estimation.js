@@ -1755,16 +1755,19 @@ function computeEstimation() {
   let totalMin = 0, totalMax = 0;
   let hasTravaux = false;
   let curGroup = null; // travail en cours de calcul : sert à regrouper les lignes
+  // Frais communs (mobilisation, déplacement, bassin, sacs, export, mise à l'eau) : montants HT de la grille.
+  // Particuliers et associations voient des prix TTC : on y ajoute la TVA (les prix des prestations, eux, sont saisis par profil).
+  const kTva = (state.typeClient === 'particulier' || state.typeClient === 'association') ? 1.2 : 1;
 
   function addMobi(t) {
     if (!t?.mobilisation) return;
-    totalMin += t.mobilisation.min;
-    totalMax += t.mobilisation.max;
-    lines.push({ group: curGroup, label: 'Mobilisation du matériel', val: fmtRange(t.mobilisation.min, t.mobilisation.max) });
+    totalMin += t.mobilisation.min * kTva;
+    totalMax += t.mobilisation.max * kTva;
+    lines.push({ group: curGroup, label: 'Mobilisation du matériel', val: fmtRange(t.mobilisation.min * kTva, t.mobilisation.max * kTva) });
     const dep = deplacementCost();
     if (dep.billKm > 0) {
-      totalMin += dep.min; totalMax += dep.max;
-      lines.push({ group: curGroup, label: `Déplacement depuis Tortefontaine (≈ ${dep.km.toLocaleString('fr-FR')} km de route, aller-retour)`, val: fmtRange(dep.min, dep.max) });
+      totalMin += dep.min * kTva; totalMax += dep.max * kTva;
+      lines.push({ group: curGroup, label: `Déplacement depuis Tortefontaine (≈ ${dep.km.toLocaleString('fr-FR')} km de route, aller-retour)`, val: fmtRange(dep.min * kTva, dep.max * kTva) });
     }
   }
 
@@ -1804,18 +1807,19 @@ function computeEstimation() {
         const bs = bassinEstimate(vol);
         lastEstBassin = bs;
         const fH = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
-        lines.push({ group: curGroup, label: 'Mobilisation pelle (bassin de décantation)', val: fmtRange(bs.mob.min, bs.mob.max) });
-        lines.push({ group: curGroup, label: `Création du bassin de décantation à la pelle (≈ ${bs.vB.toLocaleString('fr')} m³ · ${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bs.cost.min, bs.cost.max) });
+        const bm = { min: bs.mob.min * kTva, max: bs.mob.max * kTva }, bc = { min: bs.cost.min * kTva, max: bs.cost.max * kTva };
+        lines.push({ group: curGroup, label: 'Mobilisation pelle (bassin de décantation)', val: fmtRange(bm.min, bm.max) });
+        lines.push({ group: curGroup, label: `Création du bassin de décantation à la pelle (≈ ${bs.vB.toLocaleString('fr')} m³ · ${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bc.min, bc.max) });
         // Remise à plat de la parcelle une fois la vase sèche : même temps de pelle que la création du bassin
-        lines.push({ group: curGroup, label: `Remise à plat de la parcelle de stockage à la pelle (${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bs.cost.min, bs.cost.max) });
-        totalMin += bs.mob.min + 2 * bs.cost.min; totalMax += bs.mob.max + 2 * bs.cost.max;
+        lines.push({ group: curGroup, label: `Remise à plat de la parcelle de stockage à la pelle (${fH(bs.hMin)} à ${fH(bs.hMax)} h de pelle)`, val: fmtRange(bc.min, bc.max) });
+        totalMin += bm.min + 2 * bc.min; totalMax += bm.max + 2 * bc.max;
       }
       if (destHydro === 'none') lines.push({ group: curGroup, label: 'Devenir de la vase (pas de surface de stockage) : sacs filtrants ou évacuation, à définir ensemble', val: 'Sur devis' });
       if (destHydro === 'sur-place' && state.stockTypeHydro === 'sac') {
         const sa = sacsEstimate(vol);
         lastEstSacs = Object.assign(lastEstSacs || {}, { hydro: sa });
-        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? (sa.cout.min === sa.cout.max ? Math.round(sa.cout.min).toLocaleString('fr') + ' €' : fmtRange(sa.cout.min, sa.cout.max)) : 'Sur devis' });
-        if (sa.cout) { totalMin += sa.cout.min; totalMax += sa.cout.max; }
+        lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? (sa.cout.min === sa.cout.max ? Math.round(sa.cout.min * kTva).toLocaleString('fr') + ' €' : fmtRange(sa.cout.min * kTva, sa.cout.max * kTva)) : 'Sur devis' });
+        if (sa.cout) { totalMin += sa.cout.min * kTva; totalMax += sa.cout.max * kTva; }
       }
     }
   }
@@ -1849,8 +1853,8 @@ function computeEstimation() {
     if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac') {
       const sa = sacsEstimate(volM3);
       lastEstSacs = Object.assign(lastEstSacs || {}, { curage: sa });
-      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? (sa.cout.min === sa.cout.max ? Math.round(sa.cout.min).toLocaleString('fr') + ' €' : fmtRange(sa.cout.min, sa.cout.max)) : 'Sur devis' });
-      if (sa.cout) { totalMin += sa.cout.min; totalMax += sa.cout.max; }
+      lines.push({ group: curGroup, label: 'Sac filtrant (surcoût, en cas de manque de place)', val: sa.cout ? (sa.cout.min === sa.cout.max ? Math.round(sa.cout.min * kTva).toLocaleString('fr') + ' €' : fmtRange(sa.cout.min * kTva, sa.cout.max * kTva)) : 'Sur devis' });
+      if (sa.cout) { totalMin += sa.cout.min * kTva; totalMax += sa.cout.max * kTva; }
     }
   }
 
@@ -1862,41 +1866,39 @@ function computeEstimation() {
     addMobi(t);
     const surf = state.surfFaucMesure ?? ((state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100));
     const m = accMod(t, acces);
-    let bMin = surf * tc.base.min * m;
-    let bMax = surf * tc.base.max * m;
-    // Plusieurs étangs : une mise à l'eau de la faucardeuse par étang en plus du premier.
-    // Le temps est valorisé au prix d'une heure de faucardage et fondu dans la ligne (pas de ligne à part).
+    // Avec ramassage de la végétation : la faucardeuse avance environ trois fois moins vite → majoration (%)
+    const ramF = !!state.faucExport && state.faucExport !== 'sur-place';
+    const kRam = ramF ? 1 + (t.ramassage || 0) / 100 : 1;
+    const bMin = surf * tc.base.min * m * kRam;
+    const bMax = surf * tc.base.max * m * kRam;
+    totalMin += bMin; totalMax += bMax;
+    lines.push({ group: curGroup, label: `Faucardage${ramF ? ' avec ramassage' : ''} (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
+    // Plusieurs étangs : une mise à l'eau de la faucardeuse par étang en plus du premier, au taux horaire
     const nEtangs = faucEtangsCount();
     if (nEtangs > 1) {
       const tp = TARIFS.temps || {};
-      // Le temps de mise à l'eau ne dépend pas du devenir de la végétation : toujours au rythme du faucardage seul
-      // (sinon choisir le ramassage rendait l'estimation moins chère)
-      const rdr = (tp.rendements || {}).faucSans || {};
-      const rdDef = 0.5;
-      let rMin = rdr.jourMin > 0 ? rdr.jourMin : (rdr.jour > 0 ? rdr.jour : rdDef);
-      let rMax = rdr.jourMax > 0 ? rdr.jourMax : rMin;
-      if (rdr.mode === 'moyenne') rMin = rMax = (rMin + rMax) / 2;
-      const hJour = tp.heuresJour || 7;
+      const th = { min: 100, max: 125, ...(tp.tauxHoraire || {}) };
       const hEau = (nEtangs - 1) * (tp.miseEauH ?? 1);
-      bMin += hEau * Math.min(rMin, rMax) * tc.base.min * m / hJour;
-      bMax += hEau * Math.max(rMin, rMax) * tc.base.max * m / hJour;
+      const eMin = hEau * th.min * kTva, eMax = hEau * th.max * kTva;
+      totalMin += eMin; totalMax += eMax;
+      const fH = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
+      lines.push({ group: curGroup, label: `Mise à l'eau de la faucardeuse sur ${nEtangs - 1} étang${nEtangs > 2 ? 's' : ''} de plus (≈ ${fH(hEau)} h)`, val: fmtRange(eMin, eMax) });
     }
-    totalMin += bMin; totalMax += bMax;
-    lines.push({ group: curGroup, label: `Faucardage (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
     if (state.faucExport === 'export-terrain' || state.faucExport === 'reprise-terrain' || state.faucExport === 'export-complet') {
       const vol = surf * exportParams().volumeParHa.faucardage;
       const ec = exportCost(vol, state.faucExport === 'export-complet' ? 'total' : 'tas');
       if (state.faucExport === 'export-terrain' || state.faucExport === 'reprise-terrain') {
         // Reprise : deux manipulations (depuis les berges, puis mise en tas ailleurs sur le terrain)
         const k = state.faucExport === 'reprise-terrain' ? 2 : 1;
-        totalMin += ec.hand.min * k; totalMax += ec.hand.max * k;
+        const kk = k * kTva;
+        totalMin += ec.hand.min * kk; totalMax += ec.hand.max * kk;
         const lbl = k === 2 ? 'Reprise depuis les berges et mise en tas sur un autre point du terrain' : 'Mise en tas sur un point du terrain';
-        lines.push({ group: curGroup, label: `${lbl} (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min * k, ec.hand.max * k) });
+        lines.push({ group: curGroup, label: `${lbl} (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min * kk, ec.hand.max * kk) });
       } else {
-        totalMin += ec.hand.min + ec.trans.min + ec.dep.min; totalMax += ec.hand.max + ec.trans.max + ec.dep.max;
-        lines.push({ group: curGroup, label: `Chargement et mise en tas (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
-        lines.push({ group: curGroup, label: `Transport : ${ec.rot} camion${ec.rot > 1 ? 's' : ''} de ${exportParams().camionM3} m³`, val: fmtRange(ec.trans.min, ec.trans.max) });
-        lines.push({ group: curGroup, label: `Dépôt en filière (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.dep.min, ec.dep.max) });
+        totalMin += (ec.hand.min + ec.trans.min + ec.dep.min) * kTva; totalMax += (ec.hand.max + ec.trans.max + ec.dep.max) * kTva;
+        lines.push({ group: curGroup, label: `Chargement et mise en tas (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min * kTva, ec.hand.max * kTva) });
+        lines.push({ group: curGroup, label: `Transport : ${ec.rot} camion${ec.rot > 1 ? 's' : ''} de ${exportParams().camionM3} m³`, val: fmtRange(ec.trans.min * kTva, ec.trans.max * kTva) });
+        lines.push({ group: curGroup, label: `Dépôt en filière (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.dep.min * kTva, ec.dep.max * kTva) });
       }
     }
   }
@@ -1906,8 +1908,8 @@ function computeEstimation() {
     hasTravaux = true; curGroup = 'berges';
     const t = TARIFS.berges;
     const tc = tc_('berges');
-    // Reprofilage à la pelle avec un curage mécanique : même pelle, déjà sur place → pas de 2e mobilisation
-    if (state.typeBerge === 'retalutage' && state.travaux.has('curage')) {
+    // Reprofilage, enrochement ou gabions avec un curage mécanique : même pelle, déjà sur place → pas de 2e mobilisation
+    if (['retalutage', 'enrochement', 'gabion'].includes(state.typeBerge) && state.travaux.has('curage')) {
       lines.push({ group: curGroup, label: 'Mobilisation : pelle déjà sur place pour le curage', val: 'Incluse' });
     } else addMobi(t);
     let tp = tc[state.typeBerge] || tc.conseil;
@@ -1948,19 +1950,21 @@ function computeEstimation() {
     const surf = state.surfBroyageRoseaux;
     const sortie = state.sortieRoseaux;
     const m = accMod(t, acces);
-    const bMin = surf * tc.base.min * m;
-    const bMax = surf * tc.base.max * m;
+    // Fauche avec ramassage : la machine avance bien moins vite qu'en broyage simple → majoration (%)
+    const kRam = sortie !== 'broyage' ? 1 + (t.ramassage || 0) / 100 : 1;
+    const bMin = surf * tc.base.min * m * kRam;
+    const bMax = surf * tc.base.max * m * kRam;
     totalMin += bMin; totalMax += bMax;
-    lines.push({ group: curGroup, label: sortie === 'broyage' ? `Broyage des roseaux (${surf.toLocaleString('fr')} ha)` : `Fauche des roseaux (${surf.toLocaleString('fr')} ha)`, val: fmtRange(bMin, bMax) });
+    lines.push({ group: curGroup, label: sortie === 'broyage' ? `Broyage des roseaux (${surf.toLocaleString('fr')} ha)` : `Fauche et ramassage des roseaux (${surf.toLocaleString('fr')} ha)`, val: fmtRange(bMin, bMax) });
     if (sortie === 'tas' || sortie === 'export') {
       const vol = surf * exportParams().volumeParHa.roseaux;
       const ec = exportCost(vol, sortie === 'export' ? 'total' : 'tas');
-      totalMin += ec.hand.min; totalMax += ec.hand.max;
-      lines.push({ group: curGroup, label: `${sortie === 'export' ? 'Ramassage et mise en tas' : 'Ramassage et mise en tas à proximité'} (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min, ec.hand.max) });
+      totalMin += ec.hand.min * kTva; totalMax += ec.hand.max * kTva;
+      lines.push({ group: curGroup, label: `${sortie === 'export' ? 'Mise en tas pour le chargement' : 'Mise en tas à proximité'} (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.hand.min * kTva, ec.hand.max * kTva) });
       if (sortie === 'export') {
-        totalMin += ec.trans.min + ec.dep.min; totalMax += ec.trans.max + ec.dep.max;
-        lines.push({ group: curGroup, label: `Transport : ${ec.rot} camion${ec.rot > 1 ? 's' : ''} de ${exportParams().camionM3} m³`, val: fmtRange(ec.trans.min, ec.trans.max) });
-        lines.push({ group: curGroup, label: `Dépôt en filière (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.dep.min, ec.dep.max) });
+        totalMin += (ec.trans.min + ec.dep.min) * kTva; totalMax += (ec.trans.max + ec.dep.max) * kTva;
+        lines.push({ group: curGroup, label: `Transport : ${ec.rot} camion${ec.rot > 1 ? 's' : ''} de ${exportParams().camionM3} m³`, val: fmtRange(ec.trans.min * kTva, ec.trans.max * kTva) });
+        lines.push({ group: curGroup, label: `Dépôt en filière (≈ ${Math.round(vol).toLocaleString('fr')} m³)`, val: fmtRange(ec.dep.min * kTva, ec.dep.max * kTva) });
       }
     }
   }

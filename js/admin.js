@@ -289,13 +289,14 @@ const TARIFS_DEFAULTS = {
     heuresJour: JOUR_HEURES,
     rotationH: 1.5,
     miseEauH: 1,
+    tauxHoraire: { min: 100, max: 125 },
     rendements: Object.fromEntries(RENDEMENT_LIST.map(r => [r.key, { jourMin: r.jour, jourMax: r.jour, mode: 'fourchette' }])),
   },
   export: {
     volumeParHa: { roseaux: 80, faucardage: 60 },
     camionM3: 20,
     tauxManutentionM3H: 30,
-    tauxHoraire: { min: 75, max: 95 },
+    tauxHoraire: { min: 100, max: 125 },
     coutRotation: { min: 150, max: 220 },
     depotM3: { min: 12, max: 20 },
   },
@@ -323,6 +324,7 @@ const TARIFS_DEFAULTS = {
     mobilisation:  { min: 600,  max: 1500 },
     moyen:         20,
     difficile:     40,
+    ramassage:     100,
     particulier:   { base: { min: 700, max: 1200 } },
     professionnel: { base: { min: 700, max: 1200 } },
     collectivite:  { base: { min: 770, max: 1320 } },
@@ -346,7 +348,7 @@ const TARIFS_DEFAULTS = {
     mobilisation:  { min: 500,  max: 1200 },
     moyen:         30,
     difficile:     60,
-    ramassage:     60,
+    ramassage:     200,
     particulier:   { base: { min: 500, max: 800 } },
     professionnel: { base: { min: 500, max: 800 } },
     collectivite:  { base: { min: 550, max: 880 } },
@@ -579,7 +581,9 @@ async function loadTarifsPanel() {
       ${card('🌿 Faucardage',
         base('faucardage.mobilisation', '🚛 Mobilisation bateau', '€', t.faucardage.mobilisation) +
         mod('faucardage.moyen',     'Accès moyen',     t.faucardage.moyen     ?? 20) +
-        mod('faucardage.difficile', 'Accès difficile', t.faucardage.difficile ?? 40),
+        mod('faucardage.difficile', 'Accès difficile', t.faucardage.difficile ?? 40) +
+        mod('faucardage.ramassage', 'Avec ramassage de la végétation', t.faucardage.ramassage ?? 100) +
+        base('temps.tauxHoraire', '🛶 Mise à l\'eau sur un étang de plus (taux horaire)', '€/h', t.temps?.tauxHoraire),
         tabs('faucardage', (svc, cl) =>
           base(`${svc}.${cl}.base`, 'Prestation', '€/m²', tc(svc,cl).base, true)
         )
@@ -606,7 +610,8 @@ async function loadTarifsPanel() {
       ${card('🌾 Broyage roseaux',
         base('broyage-roseaux.mobilisation', '🚛 Mobilisation bateau', '€', t['broyage-roseaux'].mobilisation) +
         mod('broyage-roseaux.moyen',     'Accès moyen',     t['broyage-roseaux'].moyen     ?? 30) +
-        mod('broyage-roseaux.difficile', 'Accès difficile', t['broyage-roseaux'].difficile ?? 60),
+        mod('broyage-roseaux.difficile', 'Accès difficile', t['broyage-roseaux'].difficile ?? 60) +
+        mod('broyage-roseaux.ramassage', 'Fauche avec ramassage (mise en tas ou export)', t['broyage-roseaux'].ramassage ?? 200),
         tabs('broyage-roseaux', (svc, cl) =>
           base(`${svc}.${cl}.base`, 'Prestation', '€/m²', tc(svc,cl).base, true)
         )
@@ -4395,7 +4400,6 @@ function auditLeaves(obj, prefix, out) {
   }
   return out;
 }
-// Propositions : prix professionnels HT = prix particulier ÷ 1,2, là où les deux sont identiques
 // Temps de travail d'un cas : heures sur le chantier, puis jours selon la journée de travail
 function auditTime(sc, T) {
   const tp = T.temps || {};
@@ -4478,28 +4482,72 @@ function auditTime(sc, T) {
 const AUDIT_SVC_LABEL = { faucardage: 'Faucardage', 'broyage-forestier': 'Broyage forestier', 'broyage-roseaux': 'Broyage de roseaux', berges: 'Défenses de berges', hydrocurage: 'Hydrocurage', curage: 'Curage mécanique' };
 const AUDIT_UNIT = { faucardage: '€/ha', 'broyage-forestier': '€/ha', 'broyage-roseaux': '€/ha', berges: '€/ml', hydrocurage: '€/m³', curage: '€/m³' };
 const AUDIT_LEAF_LABEL = { base: 'prix de la prestation', evacuation: 'supplément évacuation', enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' };
-function auditProposals(T) {
-  const props = [];
-  Object.keys(T).forEach(svc => {
-    const part = T[svc]?.particulier, pro = T[svc]?.professionnel;
-    if (!part || !pro || typeof part !== 'object') return;
-    auditLeaves(part, '', []).forEach(leaf => {
-      const cur = leaf.path.split('.').reduce((o, k) => o?.[k], pro);
-      if (!cur || cur.min !== leaf.min || cur.max !== leaf.max) return;
-      const r = v => (v < 100 ? Math.round(v / 1.2 * 10) / 10 : Math.round(v / 1.2));
-      const proposed = { min: r(leaf.min), max: r(leaf.max) };
-      props.push({
-        path: `${svc}.professionnel${leaf.path ? '.' + leaf.path : ''}`,
-        current: { min: cur.min, max: cur.max }, proposed,
-        work: AUDIT_SVC_LABEL[svc] || svc,
-        what: AUDIT_LEAF_LABEL[leaf.path.split('.').pop()] || leaf.path,
-        unit: AUDIT_UNIT[svc] || '€',
-        pct: Math.round((proposed.min + proposed.max) / (cur.min + cur.max) * 100 - 100),
-        reason: 'Aujourd’hui le professionnel paie le même prix que le particulier. Or ces prix doivent être HT pour un professionnel (TVA 20 % en plus) : on divise par 1,2.',
-      });
-    });
+// ── CORRECTIONS DE LA GRILLE (audit complet, décembre 2026) ──
+// Règles : le prix pro HT est la référence ; particulier et association (prix affichés TTC) = pro + TVA 20 % ;
+// collectivité = pro + 10 %. Chaque prix est confronté aux rendements (temps de travail) et au taux pelle 100–125 €/h.
+const R_TVA = 'Particulier et association voient des prix TTC, le pro et la collectivité des prix HT : particulier / association = prix pro + TVA 20 %, collectivité = prix pro + 10 %.';
+const R_EVAC = 'Avec tes propres tarifs d’export, sortir la vase coûte : camion 150–220 € pour 20 m³ (7,5–11 €/m³) + dépôt 12–20 €/m³ + chargement ≈ 21–33 €/m³ HT. L’ancien supplément ne couvrait même pas le transport.';
+const AUDIT_CORRECTIONS = [];
+(() => {
+  const C = (path, value, work, what, unit, who, reason) => AUDIT_CORRECTIONS.push({ path, value, work, what, unit, who, reason });
+  const rg = (a, b) => ({ min: a, max: b });
+  const P = { professionnel: 'Professionnel (HT)', collectivite: 'Collectivité (HT)', particulier: 'Particulier (TTC)', association: 'Association (TTC)' };
+  // Hydrocurage : on garde ton prix particulier (7–12 €/m³ TTC), cohérent avec 100–300 m³/jour ; le pro était resté à 15–30 (≈ 430–640 €/h)
+  const R_HY = 'Ton prix particulier (7–12 €/m³ TTC) donne 140–250 €/h HT avec 100–300 m³/jour : c’est la référence. Le pro était resté à l’ancien 15–30 €/m³, soit 430 à 640 €/h et plus du double du particulier.';
+  C('hydrocurage.professionnel.base', rg(6, 10), 'Hydrocurage', 'prix de la prestation', '€/m³', P.professionnel, R_HY);
+  C('hydrocurage.collectivite.base', rg(6.5, 11), 'Hydrocurage', 'prix de la prestation', '€/m³', P.collectivite, R_HY);
+  C('hydrocurage.association.base', rg(7, 12), 'Hydrocurage', 'prix de la prestation', '€/m³', P.association, R_TVA);
+  [['professionnel', 21, 33], ['collectivite', 23, 36], ['particulier', 25, 40], ['association', 25, 40]].forEach(([p, a, b]) => {
+    C(`hydrocurage.${p}.evacuation`, rg(a, b), 'Hydrocurage', 'supplément évacuation', '€/m³', P[p], R_EVAC);
+    C(`curage.${p}.evacuation`, rg(a, b), 'Curage mécanique', 'supplément évacuation', '€/m³', P[p], R_EVAC);
   });
-  return props;
+  C('curage.professionnel.base', rg(10, 18), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel, 'Le pro payait le même chiffre que le particulier (HT contre TTC). ' + R_TVA);
+  C('curage.collectivite.base', rg(11, 20), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite, R_TVA);
+  C('curage.association.base', rg(12, 22), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association, R_TVA);
+  // Faucardage : prix particulier gardé (500–1 000 €/ha TTC)
+  C('faucardage.professionnel.base', rg(420, 830), 'Faucardage', 'prix de la prestation', '€/ha', P.professionnel, 'Le pro (700–1 200 €/ha HT) payait plus que le particulier (500–1 000 €/ha TTC). ' + R_TVA);
+  C('faucardage.collectivite.base', rg(460, 920), 'Faucardage', 'prix de la prestation', '€/ha', P.collectivite, R_TVA);
+  C('faucardage.association.base', rg(500, 1000), 'Faucardage', 'prix de la prestation', '€/ha', P.association, R_TVA);
+  C('faucardage.ramassage', 100, 'Faucardage', 'majoration avec ramassage', '%', 'Tous les profils', 'Avec ramassage tu fais 1 ha/jour contre 3 ha/jour sans : au même prix, ça revenait à 60–110 €/h. +100 % ramène le faucardage avec ramassage autour de 115–210 €/h.');
+  C('temps.tauxHoraire', rg(100, 125), 'Faucardage', 'mise à l’eau sur un étang de plus (taux horaire)', '€/h', 'Tous les profils (HT)', 'Chaque mise à l’eau était facturée au rythme du faucardage (214–428 € l’heure) : elle coûtait plus cher que le faucardage d’un petit étang. On la facture au taux machine + chauffeur.');
+  // Roseaux : prix pro gardé (500–800 €/ha HT)
+  C('broyage-roseaux.particulier.base', rg(600, 960), 'Broyage de roseaux', 'prix de la prestation', '€/ha', P.particulier, 'Le particulier payait le même chiffre que le pro (TTC contre HT). ' + R_TVA);
+  C('broyage-roseaux.association.base', rg(600, 960), 'Broyage de roseaux', 'prix de la prestation', '€/ha', P.association, R_TVA);
+  C('broyage-roseaux.ramassage', 200, 'Broyage de roseaux', 'majoration fauche avec ramassage', '%', 'Tous les profils', 'Avec ramassage tu fais 0,2–0,6 ha/jour contre 1–1,5 ha/jour en broyage simple, au même prix : 15 à 50 €/h. +200 % (prix × 3) suit l’écart de rendement.');
+  // Broyage forestier : 14 à 35 h par hectare (0,2–0,5 ha/jour) quelle que soit la densité
+  const R_FO = 'Avec 0,2–0,5 ha/jour (14 à 35 h par hectare), l’ancien prix pro donnait 26 à 64 €/h en végétation légère. Et en particulier, « dense » coûtait moins cher que « moyenne ». Les densités vont maintenant en croissant.';
+  [['legere', 1600, 4000, 1750, 4400, 1900, 4800], ['moyenne', 2500, 4200, 2750, 4600, 3000, 5000], ['dense', 2900, 5000, 3200, 5500, 3500, 6000]].forEach(([d, pa, pb, ca, cb, xa, xb]) => {
+    const w = { legere: 'végétation légère', moyenne: 'végétation moyenne', dense: 'végétation dense' }[d];
+    C(`broyage-forestier.professionnel.${d}`, rg(pa, pb), 'Broyage forestier', w, '€/ha', P.professionnel, R_FO);
+    C(`broyage-forestier.collectivite.${d}`, rg(ca, cb), 'Broyage forestier', w, '€/ha', P.collectivite, R_FO);
+    C(`broyage-forestier.particulier.${d}`, rg(xa, xb), 'Broyage forestier', w, '€/ha', P.particulier, R_FO);
+    C(`broyage-forestier.association.${d}`, rg(xa, xb), 'Broyage forestier', w, '€/ha', P.association, R_TVA);
+  });
+  // Berges : prix particulier gardé (TTC)
+  const BG = { enrochement: [125, 235, 140, 260, 150, 280], palplanche: [165, 335, 180, 370, 200, 400], gabion: [100, 185, 110, 205, 120, 220],
+    vegetal: [42, 83, 46, 92, 50, 100], retalutage: [3.3, 6.7, 3.7, 7.3, 4, 8], conseil: [125, 235, 140, 260, 150, 280] };
+  const BW = { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' };
+  Object.entries(BG).forEach(([k, [pa, pb, ca, cb, xa, xb]]) => {
+    const why = k === 'retalutage' ? 'Le reprofilage était à 0 €/ml (affiché « Gratuit »). ' + R_TVA : 'Le pro payait le même chiffre que le particulier (HT contre TTC). ' + R_TVA;
+    C(`berges.professionnel.${k}`, rg(pa, pb), 'Défenses de berges', BW[k], '€/ml', P.professionnel, why);
+    C(`berges.collectivite.${k}`, rg(ca, cb), 'Défenses de berges', BW[k], '€/ml', P.collectivite, why);
+    C(`berges.association.${k}`, rg(xa, xb), 'Défenses de berges', BW[k], '€/ml', P.association, R_TVA);
+  });
+  C('export.tauxHoraire', rg(100, 125), 'Export des matières', 'pelle et chauffeur', '€/h', 'Tous les profils (HT)', 'Deux tarifs pour la même pelle : 100–125 €/h pour le bassin, 75–95 €/h pour la mise en tas. On aligne sur 100–125 €/h.');
+  C('deplacement.tarifKm', rg(3.5, 5), 'Déplacement', 'par km facturé', '€/km', 'Tous les profils (HT)', 'L’outil compte déjà l’aller ET le retour : 7–10 €/km faisait 14–20 € par km de distance, et pour chaque travail (156 km de route = 1 480–2 120 € par machine). 3,5–5 €/km = 7–10 € par km de distance.');
+})();
+// Propositions : corrections dont la valeur diffère de la grille enregistrée
+function auditProposals(T) {
+  const get = path => path.split('.').reduce((o, k) => o?.[k], T);
+  const txt = v => (v && typeof v === 'object') ? `${String(v.min).replace('.', ',')} – ${String(v.max).replace('.', ',')}` : String(v ?? 0).replace('.', ',');
+  const same = (a, b) => (a && typeof a === 'object' && b && typeof b === 'object') ? Math.abs(a.min - b.min) < 1e-6 && Math.abs(a.max - b.max) < 1e-6 : a === b;
+  return AUDIT_CORRECTIONS.filter(c => !same(get(c.path), c.value)).map(c => {
+    const cur = get(c.path);
+    const mid = v => (v && typeof v === 'object') ? (v.min + v.max) / 2 : (v || 0);
+    const pct = mid(cur) > 0 ? Math.round(mid(c.value) / mid(cur) * 100 - 100) : null;
+    return { path: c.path, current: cur, proposed: c.value, curTxt: cur === undefined ? 'non réglé' : txt(cur), newTxt: txt(c.value),
+      work: c.work, what: c.what, unit: c.unit, who: c.who, pct, reason: c.reason };
+  });
 }
 async function runAudit() {
   const status = document.getElementById('audit-status');
@@ -4622,12 +4670,12 @@ function renderAuditView(results, props, alerts) {
       <label class="au-prop"><input type="checkbox" class="audit-prop" data-i="${i}" checked>
         <div class="au-pbody">
           <div class="au-ptitle">${esc(p.work)} · ${esc(p.what)}</div>
-          <div class="au-pwho">👤 Prix <b>professionnel</b> uniquement (le prix particulier ne change pas)</div>
+          <div class="au-pwho">👤 ${esc(p.who || 'Professionnel')}</div>
           <div class="au-ba">
-            <span class="au-before">${p.current.min} – ${p.current.max} ${esc(p.unit)}</span>
+            <span class="au-before">${esc(p.curTxt)} ${esc(p.unit)}</span>
             <span class="au-arrow">→</span>
-            <span class="au-after">${p.proposed.min} – ${p.proposed.max} ${esc(p.unit)}</span>
-            <span class="au-pct">${p.pct} %</span>
+            <span class="au-after">${esc(p.newTxt)} ${esc(p.unit)}</span>
+            ${p.pct == null ? '' : `<span class="au-pct">${p.pct > 0 ? '+' : ''}${p.pct} %</span>`}
           </div>
           <div class="au-why">${esc(p.reason)}</div>
           <div class="au-path">Enregistré dans : ${esc(p.path)}</div>

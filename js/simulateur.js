@@ -7,12 +7,12 @@ const SIMU = { ready: null, run: null, T: null, win: null, built: false };
 // Prix modifiables depuis le simulateur (mêmes chemins que la grille tarifaire)
 const SIMU_PRIX = {
   faucardage: { label: '🌿 Faucardage', mob: true,
-    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile'], ['ramassage', 'Avec ramassage']],
     leaves: [['base', 'Prestation', '€/m²', true]] },
   'broyage-forestier': { label: '🌲 Broyage forestier', mob: true, mods: [],
     leaves: [['legere', 'Végétation légère', '€/m²', true], ['moyenne', 'Végétation moyenne', '€/m²', true], ['dense', 'Végétation dense', '€/m²', true]] },
   'broyage-roseaux': { label: '🌾 Broyage roseaux', mob: true,
-    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile']],
+    mods: [['moyen', 'Accès moyen'], ['difficile', 'Accès difficile'], ['ramassage', 'Avec ramassage']],
     leaves: [['base', 'Prestation', '€/m²', true]] },
   berges: { label: '🪨 Défenses de berges', mob: true, mods: [],
     leaves: [['enrochement', 'Enrochement', '€/ml'], ['palplanche', 'Palplanches', '€/ml'], ['gabion', 'Gabions', '€/ml'], ['vegetal', 'Génie végétal', '€/ml'], ['retalutage', 'Reprofilage à la pelle', '€/ml']] },
@@ -134,7 +134,7 @@ function simuPriceStatus(msg, err) {
 }
 // Valeurs de la grille quand le pourcentage n'est pas enregistré (mêmes défauts que la grille tarifaire)
 function simuModDefaut(w, k) {
-  if (k === 'exportComplet') return 60;
+  if (k === 'ramassage') return w.startsWith('broyage') ? 200 : 100;
   const broyage = w.startsWith('broyage');
   if (k === 'difficile') return broyage ? 60 : 40;
   return broyage ? 30 : 20;
