@@ -1088,8 +1088,8 @@ function workSubtotals() {
   const sums = {};
   (lastEstLines || []).forEach(l => { const [a, b] = rangeOf(l.val); const g = l.group || 'autre'; sums[g] = sums[g] || { min: 0, max: 0 }; sums[g].min += a; sums[g].max += b; });
   const measured = state.surface > 0;
-  const surf = measured ? state.surface : 0.5;   // même base que le calcul quand le plan d'eau n'est pas mesuré
-  const noSurf = measured ? '' : ' (plan d\'eau non mesuré : calcul sur 5 000 m²)';
+  const surf = surfOrDefault();   // même base que le calcul quand rien n'est mesuré
+  const noSurf = measured ? '' : linearKind() ? ' (linéaire non mesuré : calcul sur 100 m)' : ' (plan d\'eau non mesuré : calcul sur 5 000 m²)';
   const both = bothCurage();
   const out = [];
   const push = (g, label, detail) => { if (sums[g]) out.push({ group: g, label, detail, min: sums[g].min, max: sums[g].max }); };
@@ -1284,7 +1284,7 @@ function zoneTypesSelected() { return Object.keys(ZONE_STYLE).filter(zoneWorkSel
 function mapKind() {
   if (bergesOnly()) return 'linear';
   // Fossé à curer : on trace sa longueur (une ligne), sa largeur est demandée sous la carte
-  if (state.zoneType === 'fosse' && (state.travaux.has('curage') || state.travaux.has('hydrocurage'))) return 'ditch';
+  if (state.zoneType === 'fosse' && ['curage', 'hydrocurage', 'faucardage'].some(t => state.travaux.has(t))) return 'ditch';
   // Cours d'eau : on sélectionne une portion de rivière sur la carte (longueur), la largeur est pré-remplie
   if (state.zoneType === 'riviere' && ['curage', 'hydrocurage', 'faucardage'].some(t => state.travaux.has(t))) return 'river';
   if (state.travaux.has('hydrocurage') || state.travaux.has('curage') || state.zoneType === 'etangs-multiples') return 'pond';
@@ -1441,7 +1441,7 @@ function applyMapModeForTravaux() {
     linear: '🗺️ Tracez le linéaire de vos berges',
     pond: zoneTypesSelected().length ? "🗺️ Sélectionnez votre plan d'eau et tracez vos zones de travail" : "🗺️ Sélectionnez ou tracez votre plan d'eau",
     zones: '🗺️ Tracez vos zones de travail',
-    ditch: '🗺️ Tracez votre fossé',
+    ditch: '🗺️ Sélectionnez ou tracez votre fossé',
     river: "🗺️ Sélectionnez la portion de cours d'eau",
   };
   if (grp) {
@@ -1453,7 +1453,7 @@ function applyMapModeForTravaux() {
     if (ins) {
       if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML;
       ins.innerHTML = kind === 'ditch'
-        ? "<strong>Tracez votre fossé</strong> : cliquez le long du fossé, d'un bout à l'autre, puis « ✅ Terminer le tracé » (ou cliquez une seconde fois sur le dernier point). Indiquez ensuite sa largeur : la surface à curer se calcule toute seule."
+        ? "<strong>Cliquez sur votre fossé</strong> s'il apparaît en trait bleu : une portion de 100 m se sélectionne, <strong>faites glisser les deux poignées</strong> pour l'ajuster. Fossé non affiché ? <strong>Tracez-le à la main</strong> (lien au-dessus de la carte), puis déplacez ses points pour l'allonger. Indiquez ensuite sa largeur : la surface se calcule toute seule."
         : kind === 'river'
         ? "<strong>Cliquez sur le cours d'eau</strong> (trait bleu) à l'endroit des travaux : une portion de 100 m se sélectionne. <strong>Faites glisser les deux poignées</strong> le long de la rivière pour l'agrandir ou la réduire. La longueur et la surface se calculent toutes seules."
         : ins.dataset.orig;
@@ -1471,8 +1471,7 @@ function applyMapModeForTravaux() {
   updateExportGuide();
   window._renderLegend?.();
   if (kind === 'linear') window._setMapMode?.('berges');
-  else if (kind === 'ditch') window._setMapMode?.('fosse');
-  else if (kind === 'river') window._setMapMode?.('river');
+  else if (kind === 'ditch' || kind === 'river') window._setMapMode?.('river');
   else if (kind === 'pond') window._setMapMode?.('surface');
   else window._setMapMode?.('none');
 }
@@ -1513,6 +1512,14 @@ function applyFosseSurface() {
 }
 
 // Défenses de berges seules : on trace un linéaire (longueur), pas une surface
+// Fossé ou cours d'eau : un linéaire (longueur × largeur), pas un plan d'eau
+function linearKind() { const k = mapKind(); return k === 'ditch' || k === 'river'; }
+// Surface servant au calcul : mesurée, sinon une base par défaut (100 m de linéaire, ou un plan d'eau de 5 000 m²)
+function surfOrDefault() {
+  if (state.surface > 0) return state.surface;
+  return linearKind() ? 100 * (state.fosseLargeurM || 2) / 10000 : 0.5;
+}
+
 function bergesOnly() {
   return state.travaux.has('berges') && [...state.travaux].every(t => t === 'berges');
 }
@@ -1795,7 +1802,7 @@ function computeEstimation() {
     const tc = tc_('hydrocurage');
     if (!bothCurage()) addMobi(t);
     // Deux méthodes proposées : même volume que le curage mécanique (part de surface à curer comprise)
-    const surfM2 = (state.surface > 0 ? state.surface : 0.5) * 10000 * (bothCurage() ? (state.pctCurage ?? 100) / 100 : 1);
+    const surfM2 = surfOrDefault() * 10000 * (bothCurage() ? (state.pctCurage ?? 100) / 100 : 1);
     const epaisseur = bothCurage() ? state.profVase : state.epaisseurHydro;
     const vol = Math.max(1, Math.round(surfM2 * (epaisseur / 100)));
     const m = accMod(t, acces);
@@ -1843,7 +1850,7 @@ function computeEstimation() {
     const t = TARIFS.curage;
     const tc = tc_('curage');
     addMobi(t);
-    const surf = state.surface > 0 ? state.surface : 0.5;
+    const surf = surfOrDefault();
     const surfM2 = surf * 10000 * (state.pctCurage / 100);
     const profM = state.profVase / 100;
     const volM3 = surfM2 * profM;
@@ -1877,7 +1884,7 @@ function computeEstimation() {
     const t = TARIFS.faucardage;
     const tc = tc_('faucardage');
     addMobi(t);
-    const surf = state.surfFaucMesure ?? ((state.surface > 0 ? state.surface : 0.5) * (state.pctFauc / 100));
+    const surf = state.surfFaucMesure ?? (surfOrDefault() * (state.pctFauc / 100));
     const m = accMod(t, acces);
     // Avec ramassage de la végétation : la faucardeuse avance environ trois fois moins vite → majoration (%)
     const ramF = !!state.faucExport && state.faucExport !== 'sur-place';
@@ -2506,14 +2513,18 @@ if (mapEl && typeof L !== 'undefined') {
     applyFosseSurface();
   }
   function handleFosseCreated(layer) {
+    if (typeof clearRiverSel === 'function') clearRiverSel();
     fosseLayer.clearLayers();
     fosseLayer.addLayer(layer);
+    // Points du tracé bien visibles et faciles à attraper (tirer le premier ou le dernier point allonge le tracé)
+    const vIcon = L.divIcon({ className: 'fosse-vertex', iconSize: [18, 18] });
+    layer.options.poly = Object.assign({}, layer.options.poly, { icon: vIcon, touchIcon: L.divIcon({ className: 'fosse-vertex', iconSize: [24, 24] }) });
     fosseEditor = new L.Edit.Poly(layer);
     fosseEditor.enable();
     layer.on('edit', () => { fosseMeasure(layer); });
     fosseMeasure(layer);
     currentDrawMode = 'none';
-    if (infoBar) infoBar.innerHTML = `✅ Fossé tracé : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Déplacez les points pour ajuster, ou « Effacer » pour recommencer. Indiquez la largeur sous la carte.`;
+    if (infoBar) infoBar.innerHTML = `✅ Tracé : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Faites glisser les points (le premier ou le dernier pour l'allonger), ou « Effacer » pour recommencer. Indiquez la largeur sous la carte.`;
     checkEnvironmentalZones(state.lat, state.lng, null);
   }
 
@@ -3025,7 +3036,8 @@ if (mapEl && typeof L !== 'undefined') {
 
   async function refreshWaterView() {
     const req = ++waterReq;
-    if (!waterOn) return;
+    const ref = linearKind() && !waterOn;   // fossé / cours d'eau : étangs visibles, non cliquables
+    if (!waterOn && !ref) return;
     if (map.getZoom() < 11) {
       waterLayer.clearLayers();
       waterCandidates = [];
@@ -3042,7 +3054,7 @@ if (mapEl && typeof L !== 'undefined') {
       const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
       if (!res.ok || req !== waterReq) return;
       const data = await res.json();
-      if (req !== waterReq || !waterOn) return;
+      if (req !== waterReq || (!waterOn && !(linearKind() && !waterOn))) return;
       waterLayer.clearLayers();
       waterCandidates = [];
       (data.features || []).forEach(f => {
@@ -3053,6 +3065,10 @@ if (mapEl && typeof L !== 'undefined') {
         const parts = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
         parts.forEach((rings, idx) => {
           const latlngs = rings.map(ring => ring.map(([x, y]) => [y, x]));
+          if (ref) {   // simple repère : pas de clic, pas de sélection
+            waterLayer.addLayer(L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.2, interactive: false }));
+            return;
+          }
           const layer = L.polygon(latlngs, { color: '#1E88E5', weight: 1, fillColor: '#42A5F5', fillOpacity: 0.25 });
           const cand = { key: (props.cleabs || f.id) + '#' + idx, layer, pond: null, zone: null, berge: null };
           // Ce plan d'eau est-il déjà retenu ?
@@ -3064,6 +3080,7 @@ if (mapEl && typeof L !== 'undefined') {
           waterCandidates.push(cand);
         });
       });
+      if (ref) return;
       syncWaterSelection();
       if (waterMsgWanted && infoBar) {
         waterMsgWanted = false;
@@ -3224,7 +3241,7 @@ if (mapEl && typeof L !== 'undefined') {
     state.riviereClasse = riverSel.classe;
     // Largeur pré-remplie d'après la classe de largeur IGN, tant que le client ne l'a pas saisie lui-même
     if (!state.fosseLargeurSaisie) {
-      state.fosseLargeurM = RIVER_WIDTH[riverSel.classe] || 3;
+      state.fosseLargeurM = mapKind() === 'ditch' ? Math.min(RIVER_WIDTH[riverSel.classe] || 2, 2) : (RIVER_WIDTH[riverSel.classe] || 3);
       const inp = document.getElementById('fosse-largeur');
       if (inp) inp.value = state.fosseLargeurM;
     }
@@ -3249,6 +3266,8 @@ if (mapEl && typeof L !== 'undefined') {
   function drawRiverSel(first) {
     const R = riverSel;
     riverSelLayer.clearLayers();
+    if (fosseEditor && fosseEditor.enabled()) fosseEditor.disable();   // un tracé à la main est remplacé
+    fosseEditor = null;
     fosseLayer.clearLayers();
     const pts = riverApply();
     const line = L.polyline(pts, { color: '#0284C7', weight: 9, opacity: 0.9, lineCap: 'round' }).addTo(riverSelLayer);
@@ -3271,7 +3290,7 @@ if (mapEl && typeof L !== 'undefined') {
   }
   function riverMsg() {
     if (!infoBar || !riverSel) return;
-    infoBar.innerHTML = `✅ Portion${riverSel.name ? ' de <strong>' + riverSel.name + '</strong>' : ''} : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Faites glisser les poignées ⇔ pour l'ajuster. Vérifiez la largeur sous la carte.`;
+    infoBar.innerHTML = `✅ ${mapKind() === 'ditch' ? 'Fossé' : 'Portion'}${riverSel.name ? ' de <strong>' + riverSel.name + '</strong>' : ''} : <strong>${state.fosseLongueurM.toLocaleString('fr-FR')} m</strong>. Faites glisser les poignées ⇔ pour l'ajuster. Vérifiez la largeur sous la carte.`;
   }
   function clearRiverSel() { riverSel = null; riverSelLayer.clearLayers(); }
   window._riverSel = () => riverSel && { s0: riverSel.s0, s1: riverSel.s1, total: riverSel.P.total, pts: riverSel.P.pts.map(p => [p.lat, p.lng]), cum: riverSel.P.cum };   // tests
@@ -3325,9 +3344,10 @@ if (mapEl && typeof L !== 'undefined') {
       if (btnFinish) btnFinish.style.display = '';
       if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'river') {
-      if (infoBar && !riverSel) infoBar.innerHTML = map.getZoom() < 13
-        ? "🔎 Zoomez sur votre terrain pour afficher les cours d'eau, puis cliquez sur le trait bleu à l'endroit des travaux."
-        : "💧 Cliquez sur le cours d'eau (trait bleu) à l'endroit des travaux. Pas de trait bleu ? <a href=\"#\" id=\"river-manual\">Tracez-le à la main</a>.";
+      const quoi = mapKind() === 'ditch' ? 'le fossé' : "le cours d'eau";
+      if (infoBar && !riverSel && !fosseLayer.getLayers().length) infoBar.innerHTML = map.getZoom() < 13
+        ? `🔎 Zoomez sur votre terrain, puis cliquez sur ${quoi} (trait bleu) à l'endroit des travaux, ou <a href="#" id="river-manual">tracez-le à la main</a>.`
+        : `💧 Cliquez sur ${quoi} (trait bleu) à l'endroit des travaux. Pas de trait bleu à cet endroit ? <a href="#" id="river-manual">Tracez-le à la main</a>.`;
       document.getElementById('river-manual')?.addEventListener('click', e => { e.preventDefault(); clearRiverSel(); setMode('fosse'); });
     } else if (mode === 'access') {
       if (infoBar) infoBar.innerHTML = "📍 Cliquez sur la carte à l'entrée de votre terrain";
@@ -3342,7 +3362,22 @@ if (mapEl && typeof L !== 'undefined') {
   // En mode étang, les plans d'eau cliquables sont affichés d'office (sauf si l'utilisateur les a masqués)
   window._setMapMode = mode => {
     if (mode === 'fosse') { setMode('fosse'); return; }   // fossé : pas de plans d'eau affichés
-    if (mode === 'river') { setMode('river'); return; }   // cours d'eau : sélection d'une portion
+    if (mode === 'river') {   // fossé ou cours d'eau : sélection d'une portion (ou tracé à la main)
+      if (waterOn) setWaterOn(false);
+      btnWater.style.display = 'none';
+      if (state.ponds.length) {   // un étang retenu avant ne compte pas dans un devis de fossé ou de rivière
+        state.ponds.forEach(p => { if (p.editor?.enabled()) p.editor.disable(); pondsLayer.removeLayer(p.layer); });
+        state.ponds = [];
+        syncPondTotals(); renderPonds(); syncWaterSelection();
+        if (riverSel) riverApply();
+        else { const fl = fosseLayer.getLayers()[0]; if (fl) fosseMeasure(fl); else { state.fosseLongueurM = null; state.surface = 0; applyFosseSurface(); } }
+      }
+      setMode('river');
+      refreshWaterView();
+      return;
+    }
+    btnWater.style.display = '';
+    if (!waterOn) { waterLayer.clearLayers(); waterCandidates = []; }
     if (mode === 'surface' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     if (mode === 'none' && waterAsZone() && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
     if (mode === 'berges' && !waterUserOff) { setWaterOn(true, { auto: true }); return; }
@@ -3460,7 +3495,7 @@ if (mapEl && typeof L !== 'undefined') {
     fosseEditor = null;
     fosseLayer.clearLayers();
     if (state.fosseLongueurM) { state.fosseLongueurM = null; state.surface = 0; applyFosseSurface(); }
-    if (mapKind() === 'river') {
+    if (mapKind() === 'river' || mapKind() === 'ditch') {
       clearRiverSel();
       drawnItems.clearLayers();
       state.geojson = null;
@@ -4146,7 +4181,7 @@ function buildDetails() {
   if (state.zoneType === 'fosse' && state.fosseLongueurM) d.fosse = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2 };
   if (state.zoneType === 'riviere' && state.fosseLongueurM) d.riviere = { longueur_ml: state.fosseLongueurM, largeur_m: state.fosseLargeurM || 2, nom: state.riviereNom || null, classe_largeur_ign: state.riviereClasse || null };
   if (state.travaux.has('hydrocurage')) {
-    const vol = Math.max(1, Math.round((state.surface > 0 ? state.surface : 0.5) * 10000 * state.epaisseurHydro / 100));
+    const vol = Math.max(1, Math.round(surfOrDefault() * 10000 * state.epaisseurHydro / 100));
     const sacH = state.destinationVaseHydro === 'sur-place' && state.stockTypeHydro === 'sac' ? sacsEstimate(vol) : null;
     d.hydrocurage = {
       epaisseur_cm:          state.epaisseurHydro,
@@ -4161,7 +4196,7 @@ function buildDetails() {
     };
   }
   const sacC = state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac'
-    ? sacsEstimate((state.surface > 0 ? state.surface : 0.5) * 10000 * (state.pctCurage / 100) * (state.profVase / 100)) : null;
+    ? sacsEstimate(surfOrDefault() * 10000 * (state.pctCurage / 100) * (state.profVase / 100)) : null;
   if (state.travaux.has('curage'))
     d.curage = {
       prof_vase_cm:        state.profVase,
@@ -4339,7 +4374,7 @@ async function submitEstimation(recontact) {
     'Estimation indicative':  estimation,
     ...(state.travaux.has('hydrocurage') ? (() => {
       const dispoHydro = document.querySelector('input[name="epandage-dispo-hydro"]:checked')?.value || 'oui';
-      const vol = Math.max(1, Math.round((state.surface > 0 ? state.surface : 0.5) * 10000 * state.epaisseurHydro / 100));
+      const vol = Math.max(1, Math.round(surfOrDefault() * 10000 * state.epaisseurHydro / 100));
       return {
         'Hydrocurage – épaisseur vase estimée (cm)': state.epaisseurHydro,
         'Hydrocurage – volume estimé (m³)': vol,
