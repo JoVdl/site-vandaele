@@ -349,7 +349,7 @@
     }
 
     // Estimation globale
-    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+    const ht = state.typeClient !== 'particulier';
     const range = (lastEstMin || lastEstMax) ? (lastEstMin === 0 && lastEstMax === 0 ? 'Gratuit' : `${nf(lastEstMin)} € – ${nf(lastEstMax)} €`) : 'À établir lors de la visite';
     ensure(34);
     doc.setFillColor(...GREEN_L); doc.setDrawColor(...GREEN); doc.setLineWidth(0.5);
@@ -368,7 +368,7 @@
       title('Travaux envisagés');
       // Fourchette de chaque travail (mobilisation et postes annexes compris), comme à l'écran
       const subs = typeof workSubtotals === 'function' ? workSubtotals() : [];
-      const htW = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+      const htW = state.typeClient !== 'particulier';
       const subFor = wk => {
         const k = /aspiration/.test(wk) && !/mécanique/.test(wk) ? 'hydro' : /Curage/.test(wk) ? 'curage' : /Faucardage/.test(wk) ? 'faucardage'
           : /berges/.test(wk) ? 'berges' : /roseaux/.test(wk) ? 'roseaux' : /forestier/.test(wk) ? 'forestier' : /Diagnostic/.test(wk) ? 'diagnostic' : '';

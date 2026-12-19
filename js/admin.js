@@ -608,7 +608,7 @@ async function loadTarifsPanel() {
         )
       )}
       ${card('🎯 Affichage pour les particuliers',
-        mod('affichage.particulierPct', 'Part de la fourchette affichée aux particuliers et associations (100 = complète)', t.affichage?.particulierPct ?? 100)
+        mod('affichage.particulierPct', 'Part de la fourchette affichée aux particuliers (100 = complète)', t.affichage?.particulierPct ?? 100)
       )}
       ${card('🌾 Broyage roseaux',
         base('broyage-roseaux.mobilisation', '🚛 Mobilisation bateau', '€', t['broyage-roseaux'].mobilisation) +
@@ -4492,7 +4492,7 @@ const AUDIT_LEAF_LABEL = { base: 'prix de la prestation', evacuation: 'suppléme
 // ── CORRECTIONS DE LA GRILLE (audit, décembre 2026) ──
 // Politique de prix voulue par Jordan : le particulier est la référence « attractive » (prix TTC) ;
 // le pro paie davantage, pas seulement la TVA : prix pro HT ≥ prix particulier TTC + 12 % (≈ +35 % hors taxes).
-// On ne baisse jamais un prix pro déjà au-dessus de ce plancher. Collectivité = pro + 10 %. Association = particulier.
+// On ne baisse jamais un prix pro déjà au-dessus de ce plancher. Collectivité = pro + 10 %. Association = pro (prix HT).
 const PRO_SUR_PART_TTC = 1.12;
 const COLL_SUR_PRO = 1.10;
 const arrondiPrix = v => v < 20 ? Math.round(v * 2) / 2 : v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 5) * 5 : Math.round(v / 100) * 100;
@@ -4501,7 +4501,7 @@ function buildCorrections(T) {
   const C = (group, path, value, work, what, unit, who) => out.push({ group, path, value, work, what, unit, who });
   const rg = (a, b) => ({ min: a, max: b });
   const get = path => path.split('.').reduce((o, k) => o?.[k], T);
-  const P = { professionnel: 'Professionnel (HT)', collectivite: 'Collectivité (HT)', particulier: 'Particulier (TTC)', association: 'Association (TTC)' };
+  const P = { professionnel: 'Professionnel (HT)', collectivite: 'Collectivité (HT)', particulier: 'Particulier (TTC)', association: 'Association (HT, comme un pro)' };
   // Règle pro / collectivité / association à partir d'un prix particulier TTC
   const regle = (group, svc, leaf, part, work, what, unit) => {
     const cur = get(`${svc}.professionnel.${leaf}`) || {};
@@ -4510,7 +4510,7 @@ function buildCorrections(T) {
     const coll = rg(arrondiPrix(Math.max(curC.max > 0 ? curC.min : 0, pro.min * COLL_SUR_PRO)), arrondiPrix(Math.max(curC.max > 0 ? curC.max : 0, pro.max * COLL_SUR_PRO)));
     C(group, `${svc}.professionnel.${leaf}`, pro, work, what, unit, P.professionnel);
     C(group, `${svc}.collectivite.${leaf}`, coll, work, what, unit, P.collectivite);
-    C(group, `${svc}.association.${leaf}`, rg(part.min, part.max), work, what, unit, P.association);
+    C(group, `${svc}.association.${leaf}`, pro, work, what, unit, P.association);
   };
   const partOf = (svc, leaf) => get(`${svc}.particulier.${leaf}`);
   // 1. Prix pros (prix particuliers gardés, sauf le broyage forestier « dense » qui était sous « moyenne »)
@@ -4529,18 +4529,18 @@ function buildCorrections(T) {
   C('pelle', 'temps.rendements.curage', { jourMin: 300, jourMax: 600, mode: 'fourchette' }, 'Curage mécanique', 'rendement à la pelle', 'm³/jour', 'Temps de travail');
   const cuPart = rg(6, 12);
   C('pelle', 'curage.particulier.base', cuPart, 'Curage mécanique', 'prix de la prestation', '€/m³', P.particulier);
-  C('pelle', 'curage.association.base', cuPart, 'Curage mécanique', 'prix de la prestation', '€/m³', P.association);
   C('pelle', 'curage.professionnel.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel);
+  C('pelle', 'curage.association.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association);
   C('pelle', 'curage.collectivite.base', rg(9, 16.5), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite);
   // 3. Fourchette affichée aux particuliers
-  C('fourchette', 'affichage.particulierPct', 60, 'Affichage', 'part de la fourchette affichée aux particuliers et associations', '%', 'Particulier et association');
+  C('fourchette', 'affichage.particulierPct', 60, 'Affichage', 'part de la fourchette affichée aux particuliers', '%', 'Particulier');
   // 4. Coûts annexes : évacuation, tarif pelle, déplacement
   const ev = rg(25, 40);
   ['hydrocurage', 'curage'].forEach(svc => {
     const w = svc === 'curage' ? 'Curage mécanique' : 'Hydrocurage';
     C('annexes', `${svc}.particulier.evacuation`, ev, w, 'supplément évacuation', '€/m³', P.particulier);
-    C('annexes', `${svc}.association.evacuation`, ev, w, 'supplément évacuation', '€/m³', P.association);
     C('annexes', `${svc}.professionnel.evacuation`, rg(28, 45), w, 'supplément évacuation', '€/m³', P.professionnel);
+    C('annexes', `${svc}.association.evacuation`, rg(28, 45), w, 'supplément évacuation', '€/m³', P.association);
     C('annexes', `${svc}.collectivite.evacuation`, rg(31, 49.5), w, 'supplément évacuation', '€/m³', P.collectivite);
   });
   C('annexes', 'export.tauxHoraire', rg(100, 125), 'Export des matières', 'pelle et chauffeur', '€/h', 'Tous les profils (HT)');
@@ -4549,9 +4549,9 @@ function buildCorrections(T) {
   return out;
 }
 const AUDIT_GROUPS = [
-  { key: 'pros', title: '💼 Prix pros plus élevés (pas seulement la TVA)', why: 'Tes prix particuliers ne bougent pas. Un pro paie au moins le prix particulier TTC + 12 %, soit environ 35 % de plus hors taxes. Aucun prix pro n’est baissé. Collectivité = pro + 10 %, association = particulier. Le broyage forestier « dense » repasse au-dessus de « moyenne ».' },
+  { key: 'pros', title: '💼 Prix pros plus élevés (pas seulement la TVA)', why: 'Tes prix particuliers ne bougent pas. Un pro paie au moins le prix particulier TTC + 12 %, soit environ 35 % de plus hors taxes. Aucun prix pro n’est baissé. Collectivité = pro + 10 %, association = même prix que le pro (affiché hors taxes). Le broyage forestier « dense » repasse au-dessus de « moyenne ».' },
   { key: 'pelle', title: '🏗️ Curage à la pelle', why: 'Avec ton rendement réel (300 à 600 m³/jour), 12–22 €/m³ rendait la pelle plus chère que l’aspiration pour un particulier (7 200 – 14 160 € pour un étang de 1 000 m²). Nouveau : 6–12 €/m³ TTC pour un particulier, 8–15 €/m³ HT pour un pro.' },
-  { key: 'fourchette', title: '🎯 Fourchette resserrée pour les particuliers', why: 'Le particulier voit le prix bas et seulement 60 % de l’écart vers le haut. Exemple : « 2 700 – 6 000 € » devient « 2 700 – 4 700 € ». Le prix bas ne change pas, le devis final reste fait après visite. Réglable dans la grille (100 % = fourchette complète).' },
+  { key: 'fourchette', title: '🎯 Fourchette resserrée pour les particuliers', why: 'Le particulier voit le prix bas et seulement 60 % de l’écart vers le haut (pas les pros ni les associations). Exemple : « 2 700 – 6 000 € » devient « 2 700 – 4 700 € ». Le prix bas ne change pas, le devis final reste fait après visite. Réglable dans la grille (100 % = fourchette complète).' },
   { key: 'annexes', title: '🚚 Coûts annexes', why: 'Évacuation de la vase : 25–40 €/m³ TTC, pour couvrir camions et dépôt. Un seul tarif pelle : 100–125 €/h. Déplacement : 3,5–5 €/km (l’aller et le retour sont déjà comptés).' },
 ];
 function auditProposals(T) {

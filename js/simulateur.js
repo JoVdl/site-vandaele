@@ -344,7 +344,7 @@ function simuEngine() {
 
 // HT ou TTC selon le profil : mêmes règles que l'outil client (mention « hors taxes » pour pro et collectivité)
 function simuTva(profile) {
-  return profile === 'professionnel' || profile === 'collectivite' ? 'HT' : 'TTC';
+  return profile === 'particulier' ? 'TTC' : 'HT';   // associations alignées sur les pros (HT)
 }
 // Affichage en TTC pour tous les profils, HT en complément. Taux de TVA : 20 % (à confirmer).
 const SIMU_TVA = 0.20;

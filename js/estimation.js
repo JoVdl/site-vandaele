@@ -1768,8 +1768,9 @@ function computeEstimation() {
   let hasTravaux = false;
   let curGroup = null; // travail en cours de calcul : sert à regrouper les lignes
   // Frais communs (mobilisation, déplacement, bassin, sacs, export, mise à l'eau) : montants HT de la grille.
-  // Particuliers et associations voient des prix TTC : on y ajoute la TVA (les prix des prestations, eux, sont saisis par profil).
-  const kTva = (state.typeClient === 'particulier' || state.typeClient === 'association') ? 1.2 : 1;
+  // Seuls les particuliers voient des prix TTC : on y ajoute la TVA (associations alignées sur les pros, en HT).
+  // Les prix des prestations, eux, sont saisis par profil.
+  const kTva = state.typeClient === 'particulier' ? 1.2 : 1;
 
   function addMobi(t) {
     if (!t?.mobilisation) return;
@@ -1987,9 +1988,9 @@ function computeEstimation() {
     lines.push({ group: curGroup, label: 'Diagnostic & visite technique', val: 'Gratuit' });
   }
 
-  // Particuliers et associations : fourchette resserrée vers le bas (réglage admin « affichage.particulierPct »).
+  // Particuliers : fourchette resserrée vers le bas (réglage admin « affichage.particulierPct »).
   // Le prix bas ne change pas ; on ne montre qu'une part de l'écart vers le haut, ligne par ligne.
-  const kAff = (state.typeClient === 'particulier' || state.typeClient === 'association')
+  const kAff = state.typeClient === 'particulier'
     ? Math.min(100, Math.max(10, Number(TARIFS.affichage?.particulierPct ?? 100) || 100)) / 100 : 1;
   if (kAff < 1) {
     totalMin = 0; totalMax = 0;
@@ -2004,7 +2005,7 @@ function computeEstimation() {
     });
   }
 
-  const isTtcNote = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+  const isTtcNote = state.typeClient !== 'particulier';
 
   // Render
   const linesEl = document.getElementById('result-lines');
@@ -4216,14 +4217,14 @@ function prepareEstimationResult() {
   if (p6Lines) {
     // Un sous-total par travail (quantité + fourchette), la fourchette globale reste au-dessus
     const subs = workSubtotals();
-    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+    const ht = state.typeClient !== 'particulier';
     p6Lines.innerHTML = subs.length > 0 ? subs.map(w => `<div class="p6-work">
         <div class="p6-work-name">${w.label}${w.detail ? `<small>${w.detail}</small>` : ''}</div>
         <div class="p6-work-val">${fmtRange(w.min, w.max)}${w.min || w.max ? (ht ? ' HT' : ' TTC') : ''}</div>
       </div>`).join('') : '';
   }
   if (p6Total) {
-    const ht = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
+    const ht = state.typeClient !== 'particulier';
     const txt = document.getElementById('result-total-amount')?.textContent || '– €';
     p6Total.textContent = txt + (/€/.test(txt) ? (ht ? ' HT' : ' TTC') : '');
   }
