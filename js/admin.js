@@ -607,6 +607,9 @@ async function loadTarifsPanel() {
           base(`${svc}.${cl}.dense`,   'Végétation dense',  '€/m²', tc(svc,cl).dense,   true)
         )
       )}
+      ${card('🎯 Affichage pour les particuliers',
+        mod('affichage.particulierPct', 'Part de la fourchette affichée aux particuliers et associations (100 = complète)', t.affichage?.particulierPct ?? 100)
+      )}
       ${card('🌾 Broyage roseaux',
         base('broyage-roseaux.mobilisation', '🚛 Mobilisation bateau', '€', t['broyage-roseaux'].mobilisation) +
         mod('broyage-roseaux.moyen',     'Accès moyen',     t['broyage-roseaux'].moyen     ?? 30) +
@@ -4486,94 +4489,84 @@ function auditTime(sc, T) {
 const AUDIT_SVC_LABEL = { faucardage: 'Faucardage', 'broyage-forestier': 'Broyage forestier', 'broyage-roseaux': 'Broyage de roseaux', berges: 'Défenses de berges', hydrocurage: 'Hydrocurage', curage: 'Curage mécanique' };
 const AUDIT_UNIT = { faucardage: '€/ha', 'broyage-forestier': '€/ha', 'broyage-roseaux': '€/ha', berges: '€/ml', hydrocurage: '€/m³', curage: '€/m³' };
 const AUDIT_LEAF_LABEL = { base: 'prix de la prestation', evacuation: 'supplément évacuation', enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' };
-// ── CORRECTIONS DE LA GRILLE (audit complet, décembre 2026) ──
-// Règles : le prix pro HT est la référence ; particulier et association (prix affichés TTC) = pro + TVA 20 % ;
-// collectivité = pro + 10 %. Chaque prix est confronté aux rendements (temps de travail) et au taux pelle 100–125 €/h.
-const R_TVA = 'Particulier et association voient des prix TTC, le pro et la collectivité des prix HT : particulier / association = prix pro + TVA 20 %, collectivité = prix pro + 10 %.';
-const R_EVAC = 'Avec tes propres tarifs d’export, sortir la vase coûte : camion 150–220 € pour 20 m³ (7,5–11 €/m³) + dépôt 12–20 €/m³ + chargement ≈ 21–33 €/m³ HT. L’ancien supplément ne couvrait même pas le transport.';
-const AUDIT_CORRECTIONS = [];
-(() => {
-  const C = (path, value, work, what, unit, who, reason) => AUDIT_CORRECTIONS.push({ path, value, work, what, unit, who, reason });
+// ── CORRECTIONS DE LA GRILLE (audit, décembre 2026) ──
+// Politique de prix voulue par Jordan : le particulier est la référence « attractive » (prix TTC) ;
+// le pro paie davantage, pas seulement la TVA : prix pro HT ≥ prix particulier TTC + 12 % (≈ +35 % hors taxes).
+// On ne baisse jamais un prix pro déjà au-dessus de ce plancher. Collectivité = pro + 10 %. Association = particulier.
+const PRO_SUR_PART_TTC = 1.12;
+const COLL_SUR_PRO = 1.10;
+const arrondiPrix = v => v < 20 ? Math.round(v * 2) / 2 : v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 5) * 5 : Math.round(v / 100) * 100;
+function buildCorrections(T) {
+  const out = [];
+  const C = (group, path, value, work, what, unit, who) => out.push({ group, path, value, work, what, unit, who });
   const rg = (a, b) => ({ min: a, max: b });
+  const get = path => path.split('.').reduce((o, k) => o?.[k], T);
   const P = { professionnel: 'Professionnel (HT)', collectivite: 'Collectivité (HT)', particulier: 'Particulier (TTC)', association: 'Association (TTC)' };
-  // Hydrocurage : on garde ton prix particulier (7–12 €/m³ TTC), cohérent avec 100–300 m³/jour ; le pro était resté à 15–30 (≈ 430–640 €/h)
-  const R_HY = 'Ton prix particulier (7–12 €/m³ TTC) donne 140–250 €/h HT avec 100–300 m³/jour : c’est la référence. Le pro était resté à l’ancien 15–30 €/m³, soit 430 à 640 €/h et plus du double du particulier.';
-  C('hydrocurage.professionnel.base', rg(6, 10), 'Hydrocurage', 'prix de la prestation', '€/m³', P.professionnel, R_HY);
-  C('hydrocurage.collectivite.base', rg(6.5, 11), 'Hydrocurage', 'prix de la prestation', '€/m³', P.collectivite, R_HY);
-  C('hydrocurage.association.base', rg(7, 12), 'Hydrocurage', 'prix de la prestation', '€/m³', P.association, R_TVA);
-  [['professionnel', 21, 33], ['collectivite', 23, 36], ['particulier', 25, 40], ['association', 25, 40]].forEach(([p, a, b]) => {
-    C(`hydrocurage.${p}.evacuation`, rg(a, b), 'Hydrocurage', 'supplément évacuation', '€/m³', P[p], R_EVAC);
-    C(`curage.${p}.evacuation`, rg(a, b), 'Curage mécanique', 'supplément évacuation', '€/m³', P[p], R_EVAC);
+  // Règle pro / collectivité / association à partir d'un prix particulier TTC
+  const regle = (group, svc, leaf, part, work, what, unit) => {
+    const cur = get(`${svc}.professionnel.${leaf}`) || {};
+    const pro = rg(arrondiPrix(Math.max(cur.max > 0 ? cur.min : 0, part.min * PRO_SUR_PART_TTC)), arrondiPrix(Math.max(cur.max > 0 ? cur.max : 0, part.max * PRO_SUR_PART_TTC)));
+    const curC = get(`${svc}.collectivite.${leaf}`) || {};
+    const coll = rg(arrondiPrix(Math.max(curC.max > 0 ? curC.min : 0, pro.min * COLL_SUR_PRO)), arrondiPrix(Math.max(curC.max > 0 ? curC.max : 0, pro.max * COLL_SUR_PRO)));
+    C(group, `${svc}.professionnel.${leaf}`, pro, work, what, unit, P.professionnel);
+    C(group, `${svc}.collectivite.${leaf}`, coll, work, what, unit, P.collectivite);
+    C(group, `${svc}.association.${leaf}`, rg(part.min, part.max), work, what, unit, P.association);
+  };
+  const partOf = (svc, leaf) => get(`${svc}.particulier.${leaf}`);
+  // 1. Prix pros (prix particuliers gardés, sauf le broyage forestier « dense » qui était sous « moyenne »)
+  [['hydrocurage', 'base', 'Hydrocurage', 'prix de la prestation', '€/m³'], ['faucardage', 'base', 'Faucardage', 'prix de la prestation', '€/ha'],
+   ['broyage-roseaux', 'base', 'Broyage de roseaux', 'prix de la prestation', '€/ha']].forEach(([svc, leaf, w, what, u]) => { const pa = partOf(svc, leaf); if (pa?.max > 0) regle('pros', svc, leaf, pa, w, what, u); });
+  ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage', 'conseil'].forEach(k => {
+    const pa = partOf('berges', k); if (pa?.max > 0) regle('pros', 'berges', k, pa, 'Défenses de berges', { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' }[k], '€/ml');
   });
-  // Curage à la pelle : 300–600 m³ par jour (rendement indiqué par Jordan) → prix calé sur 200–250 €/h HT
-  const R_CU = 'À la pelle tu sors 300 à 600 m³ par jour : l’ancien prix (12–22 €/m³) faisait 770 à 860 €/h, 6 à 7 fois ton tarif pelle. Calé sur 200–250 €/h HT (pelle, chauffeur et petit matériel, comme l’aspiration) : 2,5–6 €/m³ HT.';
-  C('curage.professionnel.base', rg(2.5, 6), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel, R_CU);
-  C('curage.collectivite.base', rg(2.8, 6.6), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite, R_CU + ' ' + R_TVA);
-  C('curage.particulier.base', rg(3, 7), 'Curage mécanique', 'prix de la prestation', '€/m³', P.particulier, R_CU + ' ' + R_TVA);
-  C('curage.association.base', rg(3, 7), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association, R_CU + ' ' + R_TVA);
-  // Faucardage : prix particulier gardé (500–1 000 €/ha TTC)
-  C('faucardage.professionnel.base', rg(420, 830), 'Faucardage', 'prix de la prestation', '€/ha', P.professionnel, 'Le pro (700–1 200 €/ha HT) payait plus que le particulier (500–1 000 €/ha TTC). ' + R_TVA);
-  C('faucardage.collectivite.base', rg(460, 920), 'Faucardage', 'prix de la prestation', '€/ha', P.collectivite, R_TVA);
-  C('faucardage.association.base', rg(500, 1000), 'Faucardage', 'prix de la prestation', '€/ha', P.association, R_TVA);
-  C('faucardage.ramassage', 100, 'Faucardage', 'majoration avec ramassage', '%', 'Tous les profils', 'Avec ramassage tu fais 1 ha/jour contre 3 ha/jour sans : au même prix, ça revenait à 60–110 €/h. +100 % ramène le faucardage avec ramassage autour de 115–210 €/h.');
-  C('temps.tauxHoraire', rg(100, 125), 'Faucardage', 'mise à l’eau sur un étang de plus (taux horaire)', '€/h', 'Tous les profils (HT)', 'Chaque mise à l’eau était facturée au rythme du faucardage (214–428 € l’heure) : elle coûtait plus cher que le faucardage d’un petit étang. On la facture au taux machine + chauffeur.');
-  // Roseaux : prix pro gardé (500–800 €/ha HT)
-  C('broyage-roseaux.particulier.base', rg(600, 960), 'Broyage de roseaux', 'prix de la prestation', '€/ha', P.particulier, 'Le particulier payait le même chiffre que le pro (TTC contre HT). ' + R_TVA);
-  C('broyage-roseaux.association.base', rg(600, 960), 'Broyage de roseaux', 'prix de la prestation', '€/ha', P.association, R_TVA);
-  C('broyage-roseaux.ramassage', 200, 'Broyage de roseaux', 'majoration fauche avec ramassage', '%', 'Tous les profils', 'Avec ramassage tu fais 0,2–0,6 ha/jour contre 1–1,5 ha/jour en broyage simple, au même prix : 15 à 50 €/h. +200 % (prix × 3) suit l’écart de rendement.');
-  // Broyage forestier : 14 à 35 h par hectare (0,2–0,5 ha/jour) quelle que soit la densité
-  const R_FO = 'Avec 0,2–0,5 ha/jour (14 à 35 h par hectare), l’ancien prix pro donnait 26 à 64 €/h en végétation légère. Et en particulier, « dense » coûtait moins cher que « moyenne ». Les densités vont maintenant en croissant.';
-  [['legere', 1600, 4000, 1750, 4400, 1900, 4800], ['moyenne', 2500, 4200, 2750, 4600, 3000, 5000], ['dense', 2900, 5000, 3200, 5500, 3500, 6000]].forEach(([d, pa, pb, ca, cb, xa, xb]) => {
-    const w = { legere: 'végétation légère', moyenne: 'végétation moyenne', dense: 'végétation dense' }[d];
-    C(`broyage-forestier.professionnel.${d}`, rg(pa, pb), 'Broyage forestier', w, '€/ha', P.professionnel, R_FO);
-    C(`broyage-forestier.collectivite.${d}`, rg(ca, cb), 'Broyage forestier', w, '€/ha', P.collectivite, R_FO);
-    C(`broyage-forestier.particulier.${d}`, rg(xa, xb), 'Broyage forestier', w, '€/ha', P.particulier, R_FO);
-    C(`broyage-forestier.association.${d}`, rg(xa, xb), 'Broyage forestier', w, '€/ha', P.association, R_TVA);
+  const fo = { legere: partOf('broyage-forestier', 'legere'), moyenne: partOf('broyage-forestier', 'moyenne'), dense: partOf('broyage-forestier', 'dense') };
+  if (fo.dense && fo.moyenne && (fo.dense.min <= fo.moyenne.min || fo.dense.max <= fo.moyenne.max)) {
+    fo.dense = rg(Math.max(fo.dense.min, arrondiPrix(fo.moyenne.min * 1.15)), Math.max(fo.dense.max, arrondiPrix(fo.moyenne.max * 1.2)));
+    C('pros', 'broyage-forestier.particulier.dense', fo.dense, 'Broyage forestier', 'végétation dense', '€/ha', P.particulier);
+  }
+  ['legere', 'moyenne', 'dense'].forEach(d => { if (fo[d]?.max > 0) regle('pros', 'broyage-forestier', d, fo[d], 'Broyage forestier', { legere: 'végétation légère', moyenne: 'végétation moyenne', dense: 'végétation dense' }[d], '€/ha'); });
+  // 2. Curage à la pelle : rendement réel 300–600 m³/jour, prix particulier attractif, pro au-dessus
+  C('pelle', 'temps.rendements.curage', { jourMin: 300, jourMax: 600, mode: 'fourchette' }, 'Curage mécanique', 'rendement à la pelle', 'm³/jour', 'Temps de travail');
+  const cuPart = rg(6, 12);
+  C('pelle', 'curage.particulier.base', cuPart, 'Curage mécanique', 'prix de la prestation', '€/m³', P.particulier);
+  C('pelle', 'curage.association.base', cuPart, 'Curage mécanique', 'prix de la prestation', '€/m³', P.association);
+  C('pelle', 'curage.professionnel.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel);
+  C('pelle', 'curage.collectivite.base', rg(9, 16.5), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite);
+  // 3. Fourchette affichée aux particuliers
+  C('fourchette', 'affichage.particulierPct', 60, 'Affichage', 'part de la fourchette affichée aux particuliers et associations', '%', 'Particulier et association');
+  // 4. Coûts annexes : évacuation, tarif pelle, déplacement
+  const ev = rg(25, 40);
+  ['hydrocurage', 'curage'].forEach(svc => {
+    const w = svc === 'curage' ? 'Curage mécanique' : 'Hydrocurage';
+    C('annexes', `${svc}.particulier.evacuation`, ev, w, 'supplément évacuation', '€/m³', P.particulier);
+    C('annexes', `${svc}.association.evacuation`, ev, w, 'supplément évacuation', '€/m³', P.association);
+    C('annexes', `${svc}.professionnel.evacuation`, rg(28, 45), w, 'supplément évacuation', '€/m³', P.professionnel);
+    C('annexes', `${svc}.collectivite.evacuation`, rg(31, 49.5), w, 'supplément évacuation', '€/m³', P.collectivite);
   });
-  // Berges : prix particulier gardé (TTC)
-  const BG = { enrochement: [125, 235, 140, 260, 150, 280], palplanche: [165, 335, 180, 370, 200, 400], gabion: [100, 185, 110, 205, 120, 220],
-    vegetal: [42, 83, 46, 92, 50, 100], retalutage: [3.3, 6.7, 3.7, 7.3, 4, 8], conseil: [125, 235, 140, 260, 150, 280] };
-  const BW = { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' };
-  Object.entries(BG).forEach(([k, [pa, pb, ca, cb, xa, xb]]) => {
-    const why = k === 'retalutage' ? 'Le reprofilage était à 0 €/ml (affiché « Gratuit »). ' + R_TVA : 'Le pro payait le même chiffre que le particulier (HT contre TTC). ' + R_TVA;
-    C(`berges.professionnel.${k}`, rg(pa, pb), 'Défenses de berges', BW[k], '€/ml', P.professionnel, why);
-    C(`berges.collectivite.${k}`, rg(ca, cb), 'Défenses de berges', BW[k], '€/ml', P.collectivite, why);
-    C(`berges.association.${k}`, rg(xa, xb), 'Défenses de berges', BW[k], '€/ml', P.association, R_TVA);
-  });
-  C('temps.rendements.curage', { jourMin: 300, jourMax: 600, mode: 'fourchette' }, 'Curage mécanique', 'rendement à la pelle', 'm³/jour', 'Temps de travail (tous les profils)', 'Rendement indiqué par Jordan (décembre 2026) : à la pelle on sort 300 à 600 m³ par journée de 7 h, plus que par aspiration (100–300 m³/jour).');
-  C('export.tauxHoraire', rg(100, 125), 'Export des matières', 'pelle et chauffeur', '€/h', 'Tous les profils (HT)', 'Deux tarifs pour la même pelle : 100–125 €/h pour le bassin, 75–95 €/h pour la mise en tas. On aligne sur 100–125 €/h.');
-  C('deplacement.tarifKm', rg(3.5, 5), 'Déplacement', 'par km facturé', '€/km', 'Tous les profils (HT)', 'L’outil compte déjà l’aller ET le retour : 7–10 €/km faisait 14–20 € par km de distance, et pour chaque travail (156 km de route = 1 480–2 120 € par machine). 3,5–5 €/km = 7–10 € par km de distance.');
-})();
-// Les corrections sont présentées en quelques décisions simples (une case à cocher par décision)
+  C('annexes', 'export.tauxHoraire', rg(100, 125), 'Export des matières', 'pelle et chauffeur', '€/h', 'Tous les profils (HT)');
+  C('annexes', 'temps.tauxHoraire', rg(100, 125), 'Faucardage', 'mise à l’eau sur un étang de plus', '€/h', 'Tous les profils (HT)');
+  C('annexes', 'deplacement.tarifKm', rg(3.5, 5), 'Déplacement', 'par km facturé (aller et retour déjà comptés)', '€/km', 'Tous les profils (HT)');
+  return out;
+}
 const AUDIT_GROUPS = [
-  { key: 'evac', title: '🚚 Évacuation de la vase', why: 'Le supplément ne couvrait même pas les camions et le dépôt. Nouveau : 21–33 €/m³ HT (25–40 €/m³ TTC pour un particulier).',
-    test: c => /\.evacuation$/.test(c.path) },
-  { key: 'ramassage', title: '🌾 Ramassage de la végétation', why: 'Ramasser prend 3 fois plus de temps mais était au même prix. Nouveau : +100 % sur le faucardage avec ramassage, +200 % sur les roseaux avec ramassage.',
-    test: c => /\.ramassage$/.test(c.path) },
-  { key: 'pelle', title: '🏗️ Curage à la pelle', why: 'Ton rendement réel : 300 à 600 m³ par jour. Le prix est calé dessus : 2,5–6 €/m³ HT (3–7 €/m³ TTC pour un particulier).',
-    test: c => /^curage\.[a-z]+\.base$/.test(c.path) || c.path === 'temps.rendements.curage' },
-  { key: 'tva', title: '🧾 Prix pros et particuliers cohérents (TVA)', why: 'Le particulier voit du TTC, le pro du HT, mais certains prix étaient identiques ou inversés. Règle : particulier = pro + 20 % de TVA, collectivité = pro + 10 %. Tes prix particuliers ne bougent presque pas.',
-    test: c => /^(hydrocurage|faucardage|broyage-roseaux|berges)\.[a-z]+\.[a-z]+$/.test(c.path) },
-  { key: 'forestier', title: '🌲 Broyage forestier', why: '« Dense » coûtait moins cher que « moyenne », et le pro payait 2 à 3 fois moins que le particulier. Les prix vont maintenant de légère à dense.',
-    test: c => /^broyage-forestier\./.test(c.path) },
-  { key: 'taux', title: '⏱ Un seul tarif pelle : 100–125 €/h', why: 'La mise en tas était à 75–95 €/h et le bassin à 100–125 €/h. Tout passe à 100–125 €/h, y compris la mise à l’eau sur un étang de plus.',
-    test: c => c.path === 'export.tauxHoraire' || c.path === 'temps.tauxHoraire' },
-  { key: 'dep', title: '🚐 Déplacement', why: 'L’outil compte déjà l’aller et le retour : 7–10 €/km revenait à 14–20 € par km. Nouveau : 3,5–5 €/km.',
-    test: c => /^deplacement\./.test(c.path) },
+  { key: 'pros', title: '💼 Prix pros plus élevés (pas seulement la TVA)', why: 'Tes prix particuliers ne bougent pas. Un pro paie au moins le prix particulier TTC + 12 %, soit environ 35 % de plus hors taxes. Aucun prix pro n’est baissé. Collectivité = pro + 10 %, association = particulier. Le broyage forestier « dense » repasse au-dessus de « moyenne ».' },
+  { key: 'pelle', title: '🏗️ Curage à la pelle', why: 'Avec ton rendement réel (300 à 600 m³/jour), 12–22 €/m³ rendait la pelle plus chère que l’aspiration pour un particulier (7 200 – 14 160 € pour un étang de 1 000 m²). Nouveau : 6–12 €/m³ TTC pour un particulier, 8–15 €/m³ HT pour un pro.' },
+  { key: 'fourchette', title: '🎯 Fourchette resserrée pour les particuliers', why: 'Le particulier voit le prix bas et seulement 60 % de l’écart vers le haut. Exemple : « 2 700 – 6 000 € » devient « 2 700 – 4 700 € ». Le prix bas ne change pas, le devis final reste fait après visite. Réglable dans la grille (100 % = fourchette complète).' },
+  { key: 'annexes', title: '🚚 Coûts annexes', why: 'Évacuation de la vase : 25–40 €/m³ TTC, pour couvrir camions et dépôt. Un seul tarif pelle : 100–125 €/h. Déplacement : 3,5–5 €/km (l’aller et le retour sont déjà comptés).' },
 ];
 function auditProposals(T) {
   const get = path => path.split('.').reduce((o, k) => o?.[k], T);
   // Fourchette de prix {min,max} ou de rendement {jourMin,jourMax}
   const lo = v => v.min ?? v.jourMin, hi = v => v.max ?? v.jourMax;
-  const txt = v => (v && typeof v === 'object') ? `${String(lo(v)).replace('.', ',')} – ${String(hi(v)).replace('.', ',')}` : String(v ?? 0).replace('.', ',');
+  const n2 = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
+  const txt = v => (v && typeof v === 'object') ? `${n2(lo(v))} – ${n2(hi(v))}` : n2(v);
   const same = (a, b) => (a && typeof a === 'object' && b && typeof b === 'object') ? Math.abs(lo(a) - lo(b)) < 1e-6 && Math.abs(hi(a) - hi(b)) < 1e-6 : a === b;
-  const items = AUDIT_CORRECTIONS.filter(c => !same(get(c.path), c.value)).map(c => {
+  const items = buildCorrections(T).filter(c => !same(get(c.path), c.value)).map(c => {
     const cur = get(c.path);
-    return { path: c.path, proposed: c.value, curTxt: cur === undefined ? 'non réglé' : txt(cur), newTxt: txt(c.value),
+    return { group: c.group, path: c.path, proposed: c.value, curTxt: cur === undefined ? 'non réglé' : txt(cur), newTxt: txt(c.value),
       work: c.work, what: c.what, unit: c.unit, who: c.who };
   });
-  return AUDIT_GROUPS.map(g => ({ key: g.key, title: g.title, why: g.why, items: items.filter(it => (AUDIT_GROUPS.find(x => x.test(it)) || {}).key === g.key) }))
-    .filter(g => g.items.length);
+  return AUDIT_GROUPS.map(g => ({ key: g.key, title: g.title, why: g.why, items: items.filter(it => it.group === g.key) })).filter(g => g.items.length);
 }
 async function runAudit() {
   const status = document.getElementById('audit-status');

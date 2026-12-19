@@ -1987,6 +1987,23 @@ function computeEstimation() {
     lines.push({ group: curGroup, label: 'Diagnostic & visite technique', val: 'Gratuit' });
   }
 
+  // Particuliers et associations : fourchette resserrée vers le bas (réglage admin « affichage.particulierPct »).
+  // Le prix bas ne change pas ; on ne montre qu'une part de l'écart vers le haut, ligne par ligne.
+  const kAff = (state.typeClient === 'particulier' || state.typeClient === 'association')
+    ? Math.min(100, Math.max(10, Number(TARIFS.affichage?.particulierPct ?? 100) || 100)) / 100 : 1;
+  if (kAff < 1) {
+    totalMin = 0; totalMax = 0;
+    lines.forEach(l => {
+      if (/Gratuit|Incluse|devis/i.test(l.val)) return;
+      const n = (String(l.val).replace(/[\s\u00a0\u202f]/g, '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => Number(x.replace(',', '.')));
+      if (!n.length) return;
+      const a = n[0], b = n.length > 1 ? n[1] : n[0];
+      const hi = Math.round(a + (b - a) * kAff);
+      totalMin += a; totalMax += hi;
+      if (n.length > 1) l.val = fmtRange(a, hi);
+    });
+  }
+
   const isTtcNote = state.typeClient === 'professionnel' || state.typeClient === 'collectivite';
 
   // Render
