@@ -4540,20 +4540,36 @@ const AUDIT_CORRECTIONS = [];
   C('export.tauxHoraire', rg(100, 125), 'Export des matières', 'pelle et chauffeur', '€/h', 'Tous les profils (HT)', 'Deux tarifs pour la même pelle : 100–125 €/h pour le bassin, 75–95 €/h pour la mise en tas. On aligne sur 100–125 €/h.');
   C('deplacement.tarifKm', rg(3.5, 5), 'Déplacement', 'par km facturé', '€/km', 'Tous les profils (HT)', 'L’outil compte déjà l’aller ET le retour : 7–10 €/km faisait 14–20 € par km de distance, et pour chaque travail (156 km de route = 1 480–2 120 € par machine). 3,5–5 €/km = 7–10 € par km de distance.');
 })();
-// Propositions : corrections dont la valeur diffère de la grille enregistrée
+// Les corrections sont présentées en quelques décisions simples (une case à cocher par décision)
+const AUDIT_GROUPS = [
+  { key: 'evac', title: '🚚 Évacuation de la vase', why: 'Le supplément ne couvrait même pas les camions et le dépôt. Nouveau : 21–33 €/m³ HT (25–40 €/m³ TTC pour un particulier).',
+    test: c => /\.evacuation$/.test(c.path) },
+  { key: 'ramassage', title: '🌾 Ramassage de la végétation', why: 'Ramasser prend 3 fois plus de temps mais était au même prix. Nouveau : +100 % sur le faucardage avec ramassage, +200 % sur les roseaux avec ramassage.',
+    test: c => /\.ramassage$/.test(c.path) },
+  { key: 'pelle', title: '🏗️ Curage à la pelle', why: 'Ton rendement réel : 300 à 600 m³ par jour. Le prix est calé dessus : 2,5–6 €/m³ HT (3–7 €/m³ TTC pour un particulier).',
+    test: c => /^curage\.[a-z]+\.base$/.test(c.path) || c.path === 'temps.rendements.curage' },
+  { key: 'tva', title: '🧾 Prix pros et particuliers cohérents (TVA)', why: 'Le particulier voit du TTC, le pro du HT, mais certains prix étaient identiques ou inversés. Règle : particulier = pro + 20 % de TVA, collectivité = pro + 10 %. Tes prix particuliers ne bougent presque pas.',
+    test: c => /^(hydrocurage|faucardage|broyage-roseaux|berges)\.[a-z]+\.[a-z]+$/.test(c.path) },
+  { key: 'forestier', title: '🌲 Broyage forestier', why: '« Dense » coûtait moins cher que « moyenne », et le pro payait 2 à 3 fois moins que le particulier. Les prix vont maintenant de légère à dense.',
+    test: c => /^broyage-forestier\./.test(c.path) },
+  { key: 'taux', title: '⏱ Un seul tarif pelle : 100–125 €/h', why: 'La mise en tas était à 75–95 €/h et le bassin à 100–125 €/h. Tout passe à 100–125 €/h, y compris la mise à l’eau sur un étang de plus.',
+    test: c => c.path === 'export.tauxHoraire' || c.path === 'temps.tauxHoraire' },
+  { key: 'dep', title: '🚐 Déplacement', why: 'L’outil compte déjà l’aller et le retour : 7–10 €/km revenait à 14–20 € par km. Nouveau : 3,5–5 €/km.',
+    test: c => /^deplacement\./.test(c.path) },
+];
 function auditProposals(T) {
   const get = path => path.split('.').reduce((o, k) => o?.[k], T);
   // Fourchette de prix {min,max} ou de rendement {jourMin,jourMax}
   const lo = v => v.min ?? v.jourMin, hi = v => v.max ?? v.jourMax;
   const txt = v => (v && typeof v === 'object') ? `${String(lo(v)).replace('.', ',')} – ${String(hi(v)).replace('.', ',')}` : String(v ?? 0).replace('.', ',');
   const same = (a, b) => (a && typeof a === 'object' && b && typeof b === 'object') ? Math.abs(lo(a) - lo(b)) < 1e-6 && Math.abs(hi(a) - hi(b)) < 1e-6 : a === b;
-  return AUDIT_CORRECTIONS.filter(c => !same(get(c.path), c.value)).map(c => {
+  const items = AUDIT_CORRECTIONS.filter(c => !same(get(c.path), c.value)).map(c => {
     const cur = get(c.path);
-    const mid = v => (v && typeof v === 'object') ? (lo(v) + hi(v)) / 2 : (v || 0);
-    const pct = mid(cur) > 0 ? Math.round(mid(c.value) / mid(cur) * 100 - 100) : null;
-    return { path: c.path, current: cur, proposed: c.value, curTxt: cur === undefined ? 'non réglé' : txt(cur), newTxt: txt(c.value),
-      work: c.work, what: c.what, unit: c.unit, who: c.who, pct, reason: c.reason };
+    return { path: c.path, proposed: c.value, curTxt: cur === undefined ? 'non réglé' : txt(cur), newTxt: txt(c.value),
+      work: c.work, what: c.what, unit: c.unit, who: c.who };
   });
+  return AUDIT_GROUPS.map(g => ({ key: g.key, title: g.title, why: g.why, items: items.filter(it => (AUDIT_GROUPS.find(x => x.test(it)) || {}).key === g.key) }))
+    .filter(g => g.items.length);
 }
 async function runAudit() {
   const status = document.getElementById('audit-status');
@@ -4601,7 +4617,7 @@ async function applyAuditProposals() {
   const chosen = Array.from(document.querySelectorAll('.audit-prop:checked')).map(c => props[+c.dataset.i]).filter(Boolean);
   if (!chosen.length) return;
   const update = {};
-  chosen.forEach(p => { update[p.path] = p.proposed; });
+  chosen.forEach(g => g.items.forEach(it => { update[it.path] = it.proposed; }));
   const status = document.getElementById('audit-status');
   try {
     await db.collection('config').doc('tarifs').update(update);
@@ -4614,7 +4630,7 @@ async function applyAuditProposals() {
     });
     tarifsBase = deepMerge(tarifsBase || {}, nested);
     refreshTarifFields(nested, new Set(Object.keys(update)));
-    status.textContent = `✓ ${chosen.length} proposition(s) enregistrée(s) dans la base de tarifs. Les prochaines estimations les utilisent.`;
+    status.textContent = `✓ ${chosen.length} décision(s) enregistrée(s) (${Object.keys(update).length} prix mis à jour). Les prochaines estimations les utilisent.`;
     document.getElementById('audit-results').innerHTML = '';
   } catch (err) {
     status.textContent = 'Enregistrement impossible : ' + (err.message || err);
@@ -4672,19 +4688,15 @@ function renderAuditView(results, props, alerts) {
     </div>`;
   }).join('');
   const famBtns = [['all', 'Tous']].concat(AUDIT_FAM.map(f => [f.key, f.label])).map(([k, l]) => `<button type="button" class="au-fbtn${k === 'all' ? ' on' : ''}" data-fam="${k}">${l}</button>`).join('');
-  const propCards = props.length ? props.map((p, i) => `
+  const propCards = props.length ? props.map((g, i) => `
       <label class="au-prop"><input type="checkbox" class="audit-prop" data-i="${i}" checked>
         <div class="au-pbody">
-          <div class="au-ptitle">${esc(p.work)} · ${esc(p.what)}</div>
-          <div class="au-pwho">👤 ${esc(p.who || 'Professionnel')}</div>
-          <div class="au-ba">
-            <span class="au-before">${esc(p.curTxt)} ${esc(p.unit)}</span>
-            <span class="au-arrow">→</span>
-            <span class="au-after">${esc(p.newTxt)} ${esc(p.unit)}</span>
-            ${p.pct == null ? '' : `<span class="au-pct">${p.pct > 0 ? '+' : ''}${p.pct} %</span>`}
-          </div>
-          <div class="au-why">${esc(p.reason)}</div>
-          <div class="au-path">Enregistré dans : ${esc(p.path)}</div>
+          <div class="au-ptitle">${esc(g.title)}</div>
+          <div class="au-why">${esc(g.why)}</div>
+          <details class="au-det" onclick="event.stopPropagation()"><summary>Voir le détail (${g.items.length} prix)</summary>
+            ${g.items.map(it => `<div class="au-ba"><span>${esc(it.work)} · ${esc(it.what)} · <em>${esc(it.who)}</em></span>
+              <span class="au-before">${esc(it.curTxt)}</span><span class="au-arrow">→</span><span class="au-after">${esc(it.newTxt)} ${esc(it.unit)}</span></div>`).join('')}
+          </details>
         </div>
       </label>`).join('') : '<p class="au-muted">Aucune proposition chiffrée à ce stade.</p>';
   return `<div class="au-wrap">
@@ -4708,6 +4720,7 @@ function renderAuditView(results, props, alerts) {
       .au-lines li{display:flex;justify-content:space-between;gap:.5rem;padding:.12rem 0;color:var(--gray-600)} .au-lines b{color:var(--gray-800);white-space:nowrap}
       .au-zero{color:#b91c1c !important} .au-err{color:#b91c1c;font-size:.78rem}
       .au-props{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.5rem}
+      .au-det{margin-top:.35rem;font-size:.78rem} .au-det summary{cursor:pointer;color:#3A5B4D;font-weight:600} .au-det .au-ba{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.2rem 0}
       .au-prop{display:flex;gap:.55rem;background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:.55rem .65rem;cursor:pointer}
       .au-ba{margin:.3rem 0;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:700} .au-before{color:#b91c1c;font-weight:600} .au-after{color:#3A5B4D} .au-arrow{color:var(--gray-500)}
       .au-pbody{flex:1} .au-ptitle{font-weight:800;font-size:.92rem} .au-pwho{font-size:.78rem;color:var(--gray-600);margin-top:.15rem}
@@ -4722,12 +4735,12 @@ function renderAuditView(results, props, alerts) {
     <div class="au-kpis">
       <div class="au-kpi"><b>${results.length}</b><span>cas calculés</span></div>
       <div class="au-kpi"><b>${alerts.length}</b><span>alerte(s)</span></div>
-      <div class="au-kpi"><b>${props.length}</b><span>proposition(s) de prix</span></div>
+      <div class="au-kpi"><b>${props.length}</b><span>décision(s) à valider</span></div>
     </div>
     ${alerts.map(a => `<div class="au-alert">⚠ ${esc(a)}</div>`).join('')}
-    <div class="au-h">Propositions d'ajustement (coche celles à enregistrer)</div>
+    <div class="au-h">Décisions à valider : décoche celles que tu refuses, puis clique sur « Appliquer »</div>
     <div class="au-props">${propCards}</div>
-    ${props.length ? '<button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.6rem;">Enregistrer les propositions cochées</button>' : ''}
+    ${props.length ? '<button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.6rem;">Appliquer les décisions cochées</button>' : ''}
     <div class="au-h">Synthèse par travail : temps et rentabilité par jour</div>
     <table class="au-syn">
       <tr><th>Travail</th><th>Cas</th><th>Heures (médiane)</th><th>€ / jour (médiane)</th><th>€ / jour (min – max)</th></tr>

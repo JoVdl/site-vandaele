@@ -11,8 +11,8 @@
   <meta name="author" content="ETS Vandaele Marcel & Fils" />
   <meta name="geo.region" content="FR-HDF" />
   <meta name="geo.placename" content="Tortefontaine, Hauts-de-France, France" />
-  <meta name="geo.position" content="50.33;2.11" />
-  <meta name="ICBM" content="50.33, 2.11" />
+  <meta name="geo.position" content="50.3179;1.9155" />
+  <meta name="ICBM" content="50.3179, 1.9155" />
   <link rel="canonical" href="https://www.curagevandaele.fr/" />
 
   <!-- Open Graph -->
@@ -25,7 +25,7 @@
   <meta property="og:image" content="https://www.curagevandaele.fr/assets/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Curage d'étang par Vandaele – engin amphibie en action" />
+  <meta property="og:image:alt" content="Pelle de curage Vandaele sur un chantier d'étang" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
@@ -41,7 +41,7 @@
     "@id": "https://www.curagevandaele.fr/#business",
     "name": "ETS Vandaele Marcel & Fils",
     "alternateName": "Curage Vandaele",
-    "description": "Spécialiste curage d'étangs, faucardage, défenses de berges et entretien de plans d'eau depuis 1953. Intervention partout en France.",
+    "description": "Spécialiste curage d'étangs, faucardage, défenses de berges et entretien de plans d'eau depuis 1953. Intervention partout en France et en Belgique.",
     "url": "https://www.curagevandaele.fr",
     "telephone": "+33632441117",
     "email": "vandaelemarcel@orange.fr",
@@ -59,10 +59,12 @@
     },
     "geo": {
       "@type": "GeoCoordinates",
-      "latitude": 50.33,
-      "longitude": 2.11
+      "latitude": 50.317867,
+      "longitude": 1.915533
     },
     "areaServed": [
+      { "@type": "Country", "name": "France" },
+      { "@type": "Country", "name": "Belgique" },
       { "@type": "AdministrativeArea", "name": "Hauts-de-France" },
       { "@type": "AdministrativeArea", "name": "Normandie" },
       { "@type": "AdministrativeArea", "name": "Île-de-France" },
@@ -79,7 +81,7 @@
     ],
     "sameAs": [
       "https://www.instagram.com/vandaele_environnement/",
-      "https://www.facebook.com/people/Vandaele-Environnement-travaux-en-milieu-naturel/100063510247374/",
+      "https://www.facebook.com/curage.vandaele",
       "https://www.tiktok.com/@etsvandaele"
     ],
     "hasOfferCatalog": {
@@ -106,12 +108,7 @@
     "name": "Curage Vandaele",
     "description": "Spécialiste curage d'étangs et entretien de plans d'eau depuis 1953",
     "publisher": { "@id": "https://www.curagevandaele.fr/#business" },
-    "inLanguage": "fr-FR",
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": "https://www.curagevandaele.fr/conseils.html?q={search_term_string}",
-      "query-input": "required name=search_term_string"
-    }
+    "inLanguage": "fr-FR"
   }
   </script>
 
@@ -132,12 +129,12 @@
     {
       "@context": "https://schema.org",
       "@type": "Service",
-      "@id": "https://www.curagevandaele.fr/services.html#faucardage",
+      "@id": "https://www.curagevandaele.fr/faucardage-etang.html#service",
       "name": "Faucardage et gestion de la végétation aquatique",
       "description": "Coupe mécanisée et exportation des plantes aquatiques envahissantes : roseaux, nénuphars, jussie, élodée, myriophylle. Intervention conforme à la réglementation environnementale.",
       "provider": { "@id": "https://www.curagevandaele.fr/#business" },
       "areaServed": { "@type": "Country", "name": "France" },
-      "url": "https://www.curagevandaele.fr/services.html#faucardage",
+      "url": "https://www.curagevandaele.fr/faucardage-etang.html",
       "serviceType": "Faucardage"
     },
     {
@@ -154,23 +151,23 @@
     {
       "@context": "https://schema.org",
       "@type": "Service",
-      "@id": "https://www.curagevandaele.fr/services.html#hydrocurage",
-      "name": "Curage par aspiration de fossés, drains et canaux",
-      "description": "Nettoyage par injection haute pression et aspiration simultanée des fossés agricoles, réseaux de drainage et canaux colmatés. Restauration de la capacité d'écoulement sans terrassement.",
+      "@id": "https://www.curagevandaele.fr/curage-par-aspiration.html#service",
+      "name": "Curage d'étang par aspiration (hydrocurage)",
+      "description": "Curage d'étangs, de douves et de lagunes par aspiration, sans mise à sec : la vase est pompée par une drague et refoulée par conduite vers une zone de stockage ou des sacs filtrants. Idéal quand les engins ne peuvent pas approcher du plan d'eau.",
       "provider": { "@id": "https://www.curagevandaele.fr/#business" },
       "areaServed": { "@type": "Country", "name": "France" },
-      "url": "https://www.curagevandaele.fr/services.html#hydrocurage",
+      "url": "https://www.curagevandaele.fr/curage-par-aspiration.html",
       "serviceType": "Curage par aspiration"
     },
     {
       "@context": "https://schema.org",
       "@type": "Service",
-      "@id": "https://www.curagevandaele.fr/services.html#broyage",
+      "@id": "https://www.curagevandaele.fr/services.html#broyage-roseaux",
       "name": "Broyage de roseaux et milieux forestiers",
       "description": "Broyage mécanisé de roselières, taillis de berge et végétation ligneuse en zones humides inaccessibles par chenillettes à faible pression au sol. Option ramassage et exportation des résidus.",
       "provider": { "@id": "https://www.curagevandaele.fr/#business" },
       "areaServed": { "@type": "Country", "name": "France" },
-      "url": "https://www.curagevandaele.fr/services.html#broyage",
+      "url": "https://www.curagevandaele.fr/services.html#broyage-roseaux",
       "serviceType": "Broyage de roseaux"
     },
     {
@@ -223,7 +220,7 @@
         "name": "Dans quelles régions intervenez-vous ?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "ETS Vandaele Marcel & Fils intervient dans toute la France. Basés à Tortefontaine (Pas-de-Calais, 62), nous réalisons des chantiers principalement en Hauts-de-France (Nord, Pas-de-Calais, Somme, Oise, Aisne), Normandie, Île-de-France, Grand Est et Nouvelle-Aquitaine."
+          "text": "ETS Vandaele Marcel & Fils intervient dans toute la France et en Belgique. Basés à Tortefontaine (Pas-de-Calais, 62), nous réalisons des chantiers principalement en Hauts-de-France (Nord, Pas-de-Calais, Somme, Oise, Aisne), Normandie, Île-de-France, Grand Est et Nouvelle-Aquitaine, ainsi qu'en Belgique."
         }
       },
       {
@@ -241,7 +238,7 @@
   <!-- Préchargement image hero (Core Web Vitals – LCP) -->
   <link rel="preload" as="image" href="assets/img/hero-accueil-2.jpg" fetchpriority="high" />
 
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -270,11 +267,11 @@
 
 <!-- ===== HERO ===== -->
 <section class="hero">
-  <h1 class="sr-only">Curage d'étangs, faucardage et défenses de berges – Curage Vandaele, Tortefontaine (Hauts-de-France)</h1>
+  <h1 class="sr-only">Curage d'étang et entretien de plans d'eau en Hauts-de-France</h1>
   <div class="hero-reel">
     <div class="hero-reel-slide is-active" data-label="Hydrocurage">
-      <video class="slide-bg" autoplay muted playsinline loop><source src="assets/video/hydrocurage.mp4" type="video/mp4"></video>
-      <video class="slide-fg" autoplay muted playsinline loop><source src="assets/video/hydrocurage.mp4" type="video/mp4"></video>
+      <video class="slide-bg" autoplay muted playsinline loop poster="assets/img/hero-accueil-2.jpg"><source src="assets/video/hydrocurage.mp4" type="video/mp4"></video>
+      <video class="slide-fg" autoplay muted playsinline loop poster="assets/img/hero-accueil-2.jpg"><source src="assets/video/hydrocurage.mp4" type="video/mp4"></video>
     </div>
     <div class="hero-reel-slide" data-label="Faucardage">
       <video class="slide-bg" muted playsinline loop preload="none"><source src="assets/video/faucardage.mp4" type="video/mp4"></video>
@@ -337,8 +334,8 @@
     </div>
     <div class="activites-grid">
 
-      <a href="services.html#hydrocurage" class="activite-card">
-        <video autoplay muted playsinline poster="assets/img/curage-de-lagunes.jpg"
+      <a href="curage-par-aspiration.html" class="activite-card">
+        <video data-lazy-play preload="none" muted playsinline poster="assets/img/curage-de-lagunes.jpg"
           data-srcs="assets/video/hydrocurage.mp4,assets/video/curage_douves.mp4,assets/video/hydrocurage_douves.mp4">
           <source src="assets/video/hydrocurage.mp4" type="video/mp4">
         </video>
@@ -350,8 +347,8 @@
         </div>
       </a>
 
-      <a href="services.html#faucardage" class="activite-card">
-        <video autoplay muted loop playsinline poster="assets/img/faucardage-et-suppression-de-vegetation.jpg">
+      <a href="faucardage-etang.html" class="activite-card">
+        <video data-lazy-play preload="none" muted loop playsinline poster="assets/img/faucardage-et-suppression-de-vegetation.jpg">
           <source src="assets/video/faucardage.mp4" type="video/mp4">
         </video>
         <div class="activite-overlay">
@@ -363,7 +360,7 @@
       </a>
 
       <a href="services.html#broyage-roseaux" class="activite-card">
-        <video autoplay muted loop playsinline poster="assets/img/fauchage-de-roseaux-avec-exportation.jpg">
+        <video data-lazy-play preload="none" muted loop playsinline poster="assets/img/fauchage-de-roseaux-avec-exportation.jpg">
           <source src="assets/video/broyage_de_roseaux.mp4" type="video/mp4">
         </video>
         <div class="activite-overlay">
@@ -375,7 +372,7 @@
       </a>
 
       <a href="services.html#curage" class="activite-card">
-        <video autoplay muted loop playsinline poster="assets/img/curage-mecanique-5.jpg">
+        <video data-lazy-play preload="none" muted loop playsinline poster="assets/img/curage-mecanique-5.jpg">
           <source src="assets/video/curage_mecanique.mp4" type="video/mp4">
         </video>
         <div class="activite-overlay">
@@ -387,7 +384,7 @@
       </a>
 
       <a href="services.html#berges" class="activite-card">
-        <img src="assets/img/defense-de-berges-1.jpg" alt="Défenses de berges" loading="lazy" />
+        <img src="assets/img/defense-de-berges-1.jpg" alt="Défense de berge d'étang en enrochement réalisée à la pelle" loading="lazy" />
         <div class="activite-overlay">
           <span class="activite-num">05</span>
           <h3 class="activite-title">Défenses de berges</h3>
@@ -397,7 +394,7 @@
       </a>
 
       <a href="services.html#broyage-forestier" class="activite-card">
-        <video autoplay muted loop playsinline poster="assets/img/zones/zone-boisement.webp">
+        <video data-lazy-play preload="none" muted loop playsinline poster="assets/img/zones/zone-boisement.webp">
           <source src="assets/video/broyage_forestier.mp4" type="video/mp4">
         </video>
         <div class="activite-overlay">
@@ -409,7 +406,7 @@
       </a>
 
       <a href="services.html#marais" class="activite-card">
-        <img src="assets/img/travaux-en-marais.jpg" alt="Travaux en marais" loading="lazy" />
+        <img src="assets/img/travaux-en-marais.jpg" alt="Engin à chenilles basse pression pour travaux en marais et zones humides" loading="lazy" />
         <div class="activite-overlay">
           <span class="activite-num">07</span>
           <h3 class="activite-title">Travaux en marais</h3>
@@ -419,7 +416,7 @@
       </a>
 
       <a href="services.html#bathymetrie" class="activite-card">
-        <img src="assets/img/bathymetrie.jpg" alt="Bathymétrie" loading="lazy" />
+        <img src="assets/img/bathymetrie.jpg" alt="Relevé bathymétrique de la profondeur d'un étang" loading="lazy" />
         <div class="activite-overlay">
           <span class="activite-num">08</span>
           <h3 class="activite-title">Bathymétrie</h3>
@@ -429,7 +426,7 @@
       </a>
 
       <a href="estimation.html" class="activite-card activite-card--cta">
-        <img src="assets/img/diagnostic-terrain.jpg" alt="Diagnostic gratuit" loading="lazy" />
+        <img src="assets/img/diagnostic-terrain.jpg" alt="Diagnostic gratuit d'un étang sur le terrain avant curage" loading="lazy" />
         <div class="activite-overlay">
           <span class="activite-num">★</span>
           <h3 class="activite-title">Diagnostic gratuit</h3>
@@ -505,7 +502,7 @@
 
       <article class="chantier-card">
         <div class="chantier-img">
-          <video autoplay muted loop playsinline poster="assets/img/hero-accueil-2.jpg">
+          <video data-lazy-play preload="none" muted loop playsinline poster="assets/img/hero-accueil-2.jpg">
             <source src="assets/video/hydrocurage_douves.mp4" type="video/mp4">
           </video>
           <span class="chantier-badge">Curage</span>
@@ -609,18 +606,18 @@
     </div>
     <div class="problems-grid">
 
-      <a href="services.html#curage" class="problem-card">
+      <a href="etang-envase.html" class="problem-card">
         <div class="problem-icon">🌊</div>
         <h3>Mon étang s'envase</h3>
         <p>Perte de profondeur, eau trouble, sédiments accumulés au fil des années.</p>
-        <span class="problem-cta">Voir le curage <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        <span class="problem-cta">Que faire ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
       </a>
 
-      <a href="services.html#faucardage" class="problem-card">
+      <a href="etang-envahi-algues-nenuphars.html" class="problem-card">
         <div class="problem-icon">🌿</div>
         <h3>Végétation envahissante</h3>
         <p>Roseaux, nénuphars, jussies qui colonisent et étouffent votre plan d'eau.</p>
-        <span class="problem-cta">Voir le faucardage <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        <span class="problem-cta">Que faire ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
       </a>
 
       <a href="services.html#berges" class="problem-card">
@@ -655,7 +652,7 @@
 
     <!-- Boutons réseaux -->
     <div class="social-follow-btns">
-      <a href="https://www.instagram.com/etsvandaele/" target="_blank" rel="noopener" class="social-follow-btn social-follow-btn--instagram">
+      <a href="https://www.instagram.com/vandaele_environnement/" target="_blank" rel="noopener" class="social-follow-btn social-follow-btn--instagram">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
         Suivre sur Instagram
       </a>
@@ -675,27 +672,54 @@
 <!-- ===== CONTACT ===== -->
 
 <!-- ===== FOOTER ===== -->
+<section class="section faq-block" aria-labelledby="faq-title">
+  <div class="container">
+    <h2 id="faq-title">Questions fréquentes</h2>
+    <div class="faq-block-list">
+      <details>
+        <summary>Combien coûte un curage d'étang ?</summary>
+        <p>Le prix d'un curage d'étang dépend du volume de vase à extraire, de la surface du plan d'eau et des conditions d'accès au chantier. ETS Vandaele propose un diagnostic gratuit et un devis personnalisé. Utilisez notre outil d'estimation en ligne pour une première fourchette de prix.</p>
+      </details>
+      <details>
+        <summary>Faut-il une autorisation pour curer un étang ?</summary>
+        <p>Oui, le curage d'étang est encadré par la Loi sur l'eau (3 janvier 1992). Selon le volume extrait et la nature du cours d'eau, une déclaration préalable en mairie ou une autorisation préfectorale auprès de la DDTM peut être obligatoire. ETS Vandaele accompagne ses clients dans toutes les démarches administratives.</p>
+      </details>
+      <details>
+        <summary>Quelle est la meilleure période pour curer un étang ?</summary>
+        <p>Le curage est idéalement réalisé entre septembre et mars (automne-hiver), lorsque la faune aquatique est moins active et les niveaux d'eau plus bas. Cette période minimise l'impact sur l'écosystème, facilite l'accès aux engins et limite les risques de turbidité.</p>
+      </details>
+      <details>
+        <summary>Dans quelles régions intervenez-vous ?</summary>
+        <p>ETS Vandaele Marcel &amp; Fils intervient dans toute la France et en Belgique. Basés à Tortefontaine (Pas-de-Calais, 62), nous réalisons des chantiers principalement en Hauts-de-France (Nord, Pas-de-Calais, Somme, Oise, Aisne), Normandie, Île-de-France, Grand Est et Nouvelle-Aquitaine, ainsi qu'en Belgique.</p>
+      </details>
+      <details>
+        <summary>Comment savoir si mon étang a besoin d'être curé ?</summary>
+        <p>Les signes d'envasement sont : perte visible de profondeur, eau trouble même hors saison, prolifération anormale de végétaux aquatiques, odeurs nauséabondes, poissons en surface. Si vous observez un ou plusieurs de ces signes, contactez-nous pour un diagnostic gratuit.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <div class="logo">
-        <img src="assets/logo.svg" alt="Curage Vandaele" class="logo-img" />
-      </div>
-      <p>Entreprise familiale fondée en 1953, transmise sur trois générations. Spécialiste du curage d'étangs et de l'entretien des plans d'eau partout en France.</p>
+      <div class="logo"><img src="assets/logo.svg" alt="Curage Vandaele" class="logo-img" /></div>
+      <p>Entreprise familiale fondée en 1953, transmise sur trois générations. Spécialiste du curage d'étangs et de l'entretien des plans d'eau partout en France et en Belgique.</p>
       <div class="footer-social">
         <p>Suivez-nous</p>
         <div class="social-icons">
           <a href="https://www.instagram.com/vandaele_environnement/" target="_blank" rel="noopener" class="social-icon social-icon--instagram" aria-label="Instagram @vandaele_environnement">
             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
           </a>
-          <a href="https://www.facebook.com/people/Vandaele-Environnement-travaux-en-milieu-naturel/100063510247374/" target="_blank" rel="noopener" class="social-icon social-icon--facebook" aria-label="Facebook Vandaele Environnement">
+          <a href="https://www.facebook.com/curage.vandaele" target="_blank" rel="noopener" class="social-icon social-icon--facebook" aria-label="Facebook Curage Vandaele">
             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
           </a>
           <a href="https://www.tiktok.com/@etsvandaele" target="_blank" rel="noopener" class="social-icon social-icon--tiktok" aria-label="TikTok @etsvandaele">
             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.78 1.52V6.78a4.85 4.85 0 01-1.01-.09z"/></svg>
           </a>
         </div>
-      </div>    </div>
+      </div>
+    </div>
     <div class="footer-nav">
       <h4>Navigation</h4>
       <ul>
@@ -705,6 +729,8 @@
         <li><a href="conseils.html">Conseils étangs</a></li>
         <li><a href="estimation.html">Estimation travaux</a></li>
         <li><a href="prix-curage-etang.html">Prix du curage</a></li>
+        <li><a href="etang-envase.html">Étang envasé</a></li>
+        <li><a href="etang-envahi-algues-nenuphars.html">Algues et nénuphars</a></li>
         <li><a href="boues-de-curage.html">Boues de curage</a></li>
         <li><a href="etang-de-peche.html">Étang de pêche</a></li>
       </ul>
@@ -712,25 +738,28 @@
     <div class="footer-services">
       <h4>Nos services</h4>
       <ul>
-        <li><a href="services.html#curage">Curage d'étang</a></li>
-        <li><a href="services.html#faucardage">Faucardage</a></li>
+        <li><a href="curage-par-aspiration.html">Curage par aspiration</a></li>
+        <li><a href="services.html#curage">Curage mécanique</a></li>
+        <li><a href="faucardage-etang.html">Faucardage</a></li>
+        <li><a href="services.html#broyage-roseaux">Broyage de roseaux</a></li>
         <li><a href="services.html#berges">Défenses de berges</a></li>
-        <li><a href="services.html#hydrocurage">Curage par aspiration</a></li>
-        <li><a href="services.html#broyage">Broyage de roseaux</a></li>
-        <li><a href="services.html#diagnostic">Diagnostic</a></li>
+        <li><a href="services.html#broyage-forestier">Broyage forestier</a></li>
+        <li><a href="services.html#marais">Travaux en marais</a></li>
+        <li><a href="services.html#bathymetrie">Bathymétrie</a></li>
+        <li><a href="services.html#diagnostic">Diagnostic gratuit</a></li>
       </ul>
     </div>
     <div class="footer-contact">
       <h4>Contact</h4>
       <p><a href="tel:+33632441117">06 32 44 11 17</a></p>
       <p><a href="mailto:vandaelemarcel@orange.fr">vandaelemarcel@orange.fr</a></p>
-      <p>Tortefontaine (62) · Arbanats (33)</p>
+      <p>136 rue de Dommartin<br>62140 Tortefontaine</p>
+      <p>Arbanats (33)</p>
     </div>
   </div>
   <div class="footer-bottom">
     <div class="container">
-      <p>© 2026 Curage Vandaele – Tous droits réservés | <a href="mentions-legales.html">Mentions légales</a> | <a href="admin.html" style="opacity:.25; font-size:.75rem; text-decoration:none;">Admin</a></p>
-      <p>Site optimisé pour le référencement naturel (SEO)</p>
+      <p>© 2026 ETS Vandaele Marcel &amp; Fils – Tous droits réservés | <a href="mentions-legales.html">Mentions légales</a></p>
     </div>
   </div>
 </footer>
@@ -749,7 +778,7 @@
 
 <!-- RGPD Cookie Banner -->
 <div id="cookie-banner" role="dialog" aria-label="Gestion des cookies">
-  <p>Ce site utilise des cookies pour améliorer votre expérience. Aucune donnée n'est transmise à des tiers. <a href="mentions-legales.html">En savoir plus</a>.</p>
+  <p>Ce site utilise des cookies pour mesurer sa fréquentation et améliorer votre expérience. Aucune donnée n'est vendue ni utilisée à des fins publicitaires. <a href="mentions-legales.html">En savoir plus</a>.</p>
   <div class="cookie-actions">
     <button id="cookie-refuse">Refuser</button>
     <button id="cookie-accept">Accepter</button>
@@ -842,7 +871,7 @@
     appId:'1:391514836726:web:357672b95b8af8275426d7',
   });
 </script>
-<script src="js/main.js"></script>
+<script src="js/main.js?v=2"></script>
 <script src="js/stats.js?v=4" defer></script>
 </body>
 </html>

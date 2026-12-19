@@ -1,3 +1,15 @@
+// Vidéos des cartes : chargées et lancées seulement quand elles arrivent à l'écran (allège la page sur mobile)
+(() => {
+  const vids = document.querySelectorAll('video[data-lazy-play]');
+  if (!vids.length) return;
+  const start = v => { if (v.preload === 'none') v.preload = 'auto'; v.play().catch(() => {}); };
+  if (!('IntersectionObserver' in window)) { vids.forEach(start); return; }
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) start(e.target); else e.target.pause();
+  }), { rootMargin: '200px 0px' });
+  vids.forEach(v => io.observe(v));
+})();
+
 ﻿/* ============================================================
    CURAGE VANDAELE – MAIN JS
    ============================================================ */
@@ -302,7 +314,7 @@ document.querySelectorAll('.service-card, .chantier-card, .feature, .conseil-car
       className: '', html: '<div class="zone-marker-pulse"></div>',
       iconSize: [14, 14], iconAnchor: [7, 7]
     });
-    L.marker([50.4167, 1.9833], { icon })
+    L.marker([50.317867, 1.915533], { icon })
       .bindTooltip('Base · Tortefontaine (62)', {
         permanent: true, direction: 'right', className: 'zone-tip', offset: [10, 0]
       })

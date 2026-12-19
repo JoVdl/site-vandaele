@@ -3052,3 +3052,14 @@ img[src*="travaux-en-marais"] { object-fit: contain; background: #1c2e1c; }
 @media (max-width: 1024px), (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* ── Questions fréquentes (bloc visible repris des données structurées) ── */
+.faq-block h2 { text-align: center; margin-bottom: 1.4rem; }
+.faq-block-list { max-width: 820px; margin: 0 auto; }
+.faq-block details { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: .95rem 1.15rem; margin-bottom: .6rem; }
+.faq-block details[open] { border-color: #C5DDD1; box-shadow: 0 8px 22px rgba(78,125,104,.08); }
+.faq-block summary { cursor: pointer; font-weight: 700; color: #2F4A3F; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.faq-block summary::-webkit-details-marker { display: none; }
+.faq-block summary::after { content: '+'; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #E9EFEB; color: #3A5B4D; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; }
+.faq-block details[open] summary::after { content: '–'; }
+.faq-block details p { margin: .7rem 0 0; color: #4b5563; line-height: 1.7; }
