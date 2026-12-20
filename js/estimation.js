@@ -969,7 +969,9 @@ function renderProblems() {
         <span class="prob-text">${p.label}<span class="prob-desc">${p.desc}</span></span>
       </label>
     </div>
-  `).join('');
+  `).join('')
+    // Crédits des photos sous licence libre (Wikimedia Commons)
+    + (cfg.problems.some(p => p.credit) ? `<p class="prob-credits">Photos : ${cfg.problems.filter(p => p.credit).map(p => p.credit).join(' · ')}, via Wikimedia Commons</p>` : '');
 }
 
 // ── PROBLÈMES → TRAVAUX ───────────────────────────────────────
