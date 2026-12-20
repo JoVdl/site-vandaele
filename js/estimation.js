@@ -1939,10 +1939,12 @@ function computeEstimation() {
       lines.push({ group: curGroup, label: 'Mobilisation : pelle déjà sur place pour le curage', val: 'Incluse' });
     } else addMobi(t);
     let tp = tc[state.typeBerge] || tc.conseil;
-    // Prix non renseigné pour ce profil (0 €) : prix particulier ramené hors taxes, à défaut « Sur devis »
+    // Prix non renseigné pour ce profil (0 €) : règle pro = prix particulier TTC + 12 % (collectivité + 10 % en plus),
+    // à défaut « Sur devis »
     if (!(tp?.max > 0) && state.typeClient !== 'particulier') {
       const pp = (t.particulier || {})[state.typeBerge];
-      if (pp?.max > 0) tp = { min: pp.min / 1.2, max: pp.max / 1.2 };
+      const k = 1.12 * (state.typeClient === 'collectivite' ? 1.1 : 1);
+      if (pp?.max > 0) tp = { min: pp.min * k, max: pp.max * k };
     }
     const lg = state.lgBerges;
     if (tp?.max > 0) {
