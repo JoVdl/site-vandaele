@@ -282,10 +282,10 @@ function rendementsCardHtml(t) {
 const TARIFS_DEFAULTS = {
   // Prix des travaux au temps passé : jours (quantité ÷ rendement moyen) × prix de la journée
   journee: {
-    particulier:   { min: 750,  max: 1250 },
-    professionnel: { min: 1000, max: 1500 },
-    collectivite:  { min: 1100, max: 1650 },
-    association:   { min: 1000, max: 1500 },
+    particulier:   { min: 750,  max: 2000 },
+    professionnel: { min: 1000, max: 2250 },
+    collectivite:  { min: 1100, max: 2500 },
+    association:   { min: 1000, max: 2250 },
     minJours: 0.5,
     densite: { legere: 0.75, moyenne: 1, dense: 1.4 },
   },
@@ -4575,8 +4575,11 @@ function buildCorrections(T) {
   [['hydrocurage', 'Curage par aspiration'], ['curage', 'Curage mécanique'], ['faucardage', 'Faucardage'], ['broyage-roseaux', 'Broyage de roseaux'],
    ['broyage-forestier', 'Broyage forestier'], ['berges', 'Défenses de berges']].forEach(([svc, w]) => C('mobil', `${svc}.mobilisation`, rg(400, 900), w, 'mobilisation du matériel', '€', 'Tous les profils (HT)'));
   C('mobil', 'hydrocurage.bassin.mobilisation', rg(400, 900), 'Curage par aspiration', 'mobilisation de la pelle (bassin de décantation)', '€', 'Tous les profils (HT)');
-  // 3. Prix d'appel pour les particuliers : prix bas réduit, prix haut inchangé
-  C('fourchette', 'affichage.particulierBasPct', 15, 'Affichage', 'réduction du prix bas affiché aux particuliers (le prix haut ne change pas)', '%', 'Particulier');
+  // 3. Prix de journée : particulier 750–2 000 € TTC (fourchette large pour ne pas surprendre), pro au-dessus
+  C('journee', 'journee.particulier', rg(750, 2000), 'Prix de journée', 'particulier', '€/jour', 'Particulier (TTC)');
+  C('journee', 'journee.professionnel', rg(1000, 2250), 'Prix de journée', 'professionnel', '€/jour', 'Professionnel (HT)');
+  C('journee', 'journee.collectivite', rg(1100, 2500), 'Prix de journée', 'collectivité', '€/jour', 'Collectivité (HT)');
+  C('journee', 'journee.association', rg(1000, 2250), 'Prix de journée', 'association', '€/jour', 'Association (HT)');
   // 4. Coûts annexes : évacuation, tarif pelle, déplacement
   const ev = rg(25, 40);
   ['hydrocurage', 'curage'].forEach(svc => {
@@ -4595,7 +4598,7 @@ const AUDIT_GROUPS = [
   { key: 'pros', title: '💼 Défenses de berges : prix pros plus élevés', why: 'Enrochement, palplanches, gabions, génie végétal (fournitures comprises, prix au mètre) : un pro paie au moins le prix particulier TTC + 12 %. Collectivité = pro + 10 %, association = pro. Aucun prix pro n’est baissé.' },
   { key: 'pelle', title: '🏗️ Rendement du curage à la pelle', why: 'Ton rendement réel : 300 à 600 m³ par jour (au lieu de 150–500). Le prix du curage à la pelle est maintenant calculé au temps passé : ce rendement fixe le nombre de jours facturés.' },
   { key: 'mobil', title: '🚛 Mobilisation : 400 – 900 €', why: 'La mobilisation (chargement, porte-engins, installation) allait de 800 à 3 000 € : jusqu’à 80 % du prix d’un petit chantier. Nouveau : 400 – 900 € HT par machine. Sur un chantier éloigné, le déplacement s’ajoute automatiquement au-delà de 50 km de route (3,5 – 5 €/km, aller et retour).' },
-  { key: 'fourchette', title: '🎯 Prix d’appel pour les particuliers', why: 'Le prix bas de la fourchette est réduit de 15 % pour les particuliers, le prix haut reste affiché en entier. Exemple : « 4 300 – 7 900 € » devient « 3 700 – 7 900 € ». Pas pour les pros ni les associations. Le devis final reste fait après visite. Réglable dans la grille (0 % = pas de réduction).' },
+  { key: 'journee', title: '📅 Prix de journée : particulier 750 – 2 000 € TTC', why: 'Le prix bas part de 750 € la journée et le prix haut monte jusqu’à 2 000 €, pour ne pas surprendre si le chantier s’avère plus long ou plus difficile. Pro : 1 000 – 2 250 € HT (au moins le particulier TTC + 12 %), collectivité 1 100 – 2 500 € HT, association = pro.' },
   { key: 'annexes', title: '🚚 Coûts annexes', why: 'Évacuation de la vase : 25–40 €/m³ TTC, pour couvrir camions et dépôt. Un seul tarif pelle : 100–125 €/h. Déplacement : 3,5–5 €/km (l’aller et le retour sont déjà comptés).' },
 ];
 function auditProposals(T) {
