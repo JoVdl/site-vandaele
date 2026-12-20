@@ -4591,7 +4591,7 @@ async function runAudit() {
     // Temps de travail : tarifs enregistrés lus directement (pas la copie de l'iframe, qui peut ne pas être chargée)
     let Ttemps = deepMerge(TARIFS_DEFAULTS, {});
     try { const snap = await db.collection('config').doc('tarifs').get(); if (snap.exists) Ttemps = deepMerge(TARIFS_DEFAULTS, snap.data()); } catch (e) { console.error('[Audit] lecture tarifs :', e); }
-    results.forEach((r, i) => { if (!r.error) r.time = auditTime(scen[i], Ttemps); });
+    results.forEach((r, i) => { r.sc = scen[i]; if (!r.error) r.time = auditTime(scen[i], Ttemps); });
     const alerts = [];
     const zeros = results.filter(r => r.lines && r.lines.some(l => /Gratuit/.test(l.val) && !/Diagnostic/.test(l.label)));
     if (zeros.length) alerts.push(`${zeros.length} scénario(s) avec une ligne gratuite (à vérifier).`);
@@ -4600,7 +4600,7 @@ async function runAudit() {
     const samePro = Object.values(byName).filter(g => g.particulier && g.professionnel && g.particulier.min === g.professionnel.min && g.particulier.max === g.professionnel.max).length;
     if (samePro) alerts.push(`Particulier et professionnel identiques dans ${samePro} scénario(s) sur ${Object.keys(byName).length}.`);
     status.textContent = `Audit terminé : ${results.length} calculs, ${results.filter(r => r.error).length} erreur(s).`;
-    out.innerHTML = renderAuditView(results, props, alerts);
+    out.innerHTML = renderAuditView(results, props, alerts, Ttemps);
     wireAuditView(out);
     window._auditProps = props;
   } catch (err) {
@@ -4663,7 +4663,101 @@ function auditRatesTxt(rates) {
 }
 function auditEur(x) { return Math.round(x).toLocaleString('fr-FR') + ' €'; }
 function fmtAuditH(h) { return h >= 10 ? Math.round(h) + ' h' : (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; }
-function renderAuditView(results, props, alerts) {
+// ── SYNTHÈSE COMMENTÉE : rentabilité par travail et par taille de chantier ──
+// Tout est ramené hors taxes. « Travaux seuls » = prix sans mobilisation, déplacement, transport ni dépôt,
+// divisé par le temps machine : c'est ce qu'il faut comparer au tarif pelle. « Tout compris » = prix total par jour sur place.
+const SYN_FAM = [
+  { key: 'faucardage', label: '🌿 Faucardage', unit: 'ha', q: sc => sc.faucHa, cuts: [0.3, 1], surPlace: sc => sc.fexp === 'sur-place' },
+  { key: 'roseaux', label: '🌾 Broyage de roseaux', unit: 'ha', q: sc => sc.roseaux, cuts: [0.3, 1], surPlace: sc => sc.sortie === 'broyage' },
+  { key: 'forestier', label: '🌲 Broyage forestier', unit: 'ha', q: sc => sc.forest, cuts: [0.3, 1], surPlace: () => true },
+  { key: 'berges', label: '🪨 Défenses de berges', unit: 'ml', q: sc => sc.lg, cuts: [50, 200], surPlace: () => true, materiaux: true },
+  { key: 'hydro', label: '💧 Curage par aspiration', unit: 'm³', q: sc => sc.pond * 10000 * (sc.depth || 50) / 100, cuts: [400, 1500], surPlace: sc => sc.destH === 'sur-place' },
+  { key: 'curage', label: '🏗️ Curage mécanique', unit: 'm³', q: sc => sc.pond * 10000 * ((sc.profVase ?? 50) / 100) * ((sc.pctCurage ?? 100) / 100), cuts: [400, 1500], surPlace: sc => sc.destC === 'sur-place' },
+];
+function auditSynthesisHtml(ok, T) {
+  const tx = (T?.temps?.tauxHoraire) || (T?.hydrocurage?.bassin?.tauxPelleH) || { min: 100, max: 125 };
+  const R = { min: tx.min || 100, max: tx.max || 125 };
+  const eur = x => Math.round(x).toLocaleString('fr-FR') + ' €';
+  const ht = r => r.profile === 'particulier' ? 1 / 1.2 : 1;
+  const nums = v => { if (/Gratuit|Incluse|devis/i.test(v)) return [0, 0]; const n = (String(v).replace(/[\s\u00a0\u202f]/g, '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => Number(x.replace(',', '.'))); return n.length > 1 ? [n[0], n[1]] : n.length ? [n[0], n[0]] : [0, 0]; };
+  const isAnnexe = l => /^Mobilisation|^Déplacement|^Transport|^Dépôt|Sac filtrant/.test(l.label);
+  const isMob = l => /^Mobilisation|^Déplacement/.test(l.label);
+  const med = a => { const b = a.filter(x => isFinite(x)).sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; };
+  const LV = { ok: 0, warn: 1, bad: 2 };
+  const cards = [];
+  SYN_FAM.forEach(F => {
+    const xs = ok.filter(r => r.sc && r.time && famOf(r.name).key === F.key && r.sc.works.length === 1 && !r.sc.km);
+    if (!xs.length) return;
+    const core = xs.filter(r => F.surPlace(r.sc));
+    const k = F.materiaux ? 2 : 1;   // berges : fournitures comprises dans le prix
+    const healthy = { lo: 0.8 * R.min, hi: 2.5 * R.max * k };
+    // Travaux seuls (cas sans export) : €/h hors taxes, chantier rapide → chantier lent
+    const rate = prof => {
+      const fast = [], slow = [], worst = [];
+      core.filter(r => r.profile === prof).forEach(r => {
+        const w = r.lines.filter(l => !isAnnexe(l)).reduce((s, l) => { const [a, z] = nums(l.val); return [s[0] + a, s[1] + z]; }, [0, 0]).map(v => v * ht(r));
+        const h = r.time; if (!(h.heuresMin > 0)) return;
+        fast.push(w[0] / h.heuresMin); slow.push(w[1] / h.heuresMax); worst.push(w[0] / h.heuresMax);
+      });
+      const a = med(fast), b = med(slow);
+      return { lo: Math.min(a, b), hi: Math.max(a, b), worst: med(worst) };
+    };
+    const part = rate('particulier'), pro = rate('professionnel');
+    // Verdict du travail (taux horaire)
+    const fam = []; let level = 'ok';
+    const up = l => { if (LV[l] > LV[level]) level = l; };
+    if (part.worst < healthy.lo) { fam.push(`Particulier trop bas si le chantier traîne : ${eur(part.worst)}/h au pire.`); up('bad'); }
+    if (pro.worst < healthy.lo * 1.2) { fam.push(`Pro peu rentable si le chantier traîne : ${eur(pro.worst)}/h au pire.`); up('bad'); }
+    if (isFinite(pro.lo) && isFinite(part.lo) && pro.lo < part.lo) { fam.push('Le pro paie moins que le particulier à l’heure : prix pro à remonter.'); up('bad'); }
+    const top = Math.max(part.hi || 0, pro.hi || 0);
+    if (top > 4 * R.max * k) { fam.push(`Très cher par rapport au temps passé (jusqu’à ${eur(top)}/h) : rendement trop prudent ou prix élevé.`); up('warn'); }
+    else if (top > healthy.hi) { fam.push(`Au-dessus de la zone saine sur les chantiers rapides (${eur(top)}/h) : marge confortable, un dégressif sur les gros volumes resterait rentable.`); up('warn'); }
+    if (!fam.length) fam.push(`Taux horaire dans la zone saine par rapport à ton tarif pelle (${R.min}–${R.max} €/h).`);
+    if (F.materiaux) fam.push('Fournitures (pierre, bois, gabions) comprises dans le prix : un taux horaire plus élevé est normal.');
+    // Jauge : position des taux particulier et pro par rapport à la zone saine
+    const scale = Math.max(600, Math.ceil(Math.max(top, healthy.hi) * 1.12 / 100) * 100);
+    const pc = v => Math.max(0, Math.min(100, v / scale * 100));
+    const bar = (lbl, o, cls) => isFinite(o.lo) ? `<div class="sg-row"><span class="sg-lbl">${lbl}</span><div class="sg-track">
+        <i class="sg-zone" style="left:${pc(healthy.lo)}%;width:${pc(healthy.hi) - pc(healthy.lo)}%"></i>
+        <i class="sg-ref" style="left:${pc(R.min)}%;width:${Math.max(0.6, pc(R.max) - pc(R.min))}%"></i>
+        <b class="sg-val ${cls}" style="left:${pc(o.lo)}%;width:${Math.max(1.2, pc(o.hi) - pc(o.lo))}%"></b></div>
+        <span class="sg-num">${eur(o.lo)} – ${eur(o.hi)}<small>/h HT</small></span></div>` : '';
+    // Tuiles petit / moyen / gros chantier
+    const bucketOf = r => { const q = F.q(r.sc); return q < F.cuts[0] ? 0 : q < F.cuts[1] ? 1 : 2; };
+    const fq = v => F.unit === 'ha' ? (v < 1 ? Math.round(v * 10000).toLocaleString('fr-FR') + ' m²' : String(Math.round(v * 100) / 100).replace('.', ',') + ' ha') : Math.round(v).toLocaleString('fr-FR') + ' ' + F.unit;
+    const tiles = [0, 1, 2].map(b => {
+      const all = xs.filter(r => bucketOf(r) === b);
+      if (!all.length) return '';
+      const base = all.filter(r => F.surPlace(r.sc)).length ? all.filter(r => F.surPlace(r.sc)) : all;
+      const mobShare = med(base.map(r => { const t = (r.min + r.max) / 2; const m = r.lines.filter(isMob).reduce((s, l) => { const [a, z] = nums(l.val); return s + (a + z) / 2; }, 0); return t > 0 ? m / t : 0; }));
+      const hours = med(base.map(r => r.time.heures));
+      const totMin = med(base.map(r => r.min * ht(r))), totMax = med(base.map(r => r.max * ht(r)));
+      const perDay = med(base.map(r => (r.min + r.max) / 2 * ht(r) / Math.max(r.time.jours, 0.5)));
+      const qs = base.map(r => F.q(r.sc)); const qa = Math.min(...qs), qb = Math.max(...qs);
+      const notes = []; let tl = 'ok';
+      if (mobShare > 0.5) { notes.push(`🚛 La mobilisation fait ${Math.round(mobShare * 100)} % du prix : normal sur un petit chantier, c’est elle qui fait le prix.`); tl = 'warn'; }
+      if (b === 0 && totMin < 7 * R.min) { notes.push(`🔻 Prix bas (${eur(totMin)}) sous une journée de pelle (${eur(7 * R.min)}) : peu rentable de déplacer une machine.`); tl = 'warn'; }
+      if (b === 2 && top > healthy.hi) notes.push('📉 Gros volume : pense à un prix dégressif pour rester compétitif.');
+      if (!notes.length) notes.push('✅ Rien à signaler.');
+      return `<div class="st st-${tl}"><div class="st-h">${['Petit', 'Moyen', 'Gros'][b]} chantier<small>${qa === qb ? fq(qa) : fq(qa) + ' – ' + fq(qb)}</small></div>
+        <div class="st-kpis"><div><b>${fmtAuditH(hours)}</b><span>sur place</span></div><div><b>${eur((totMin + totMax) / 2)}</b><span>prix moyen HT</span></div><div><b>${eur(perDay)}</b><span>tout compris / jour</span></div></div>
+        <ul>${notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
+    }).join('');
+    const badge = { ok: ['✅', 'Cohérent'], warn: ['🟠', 'À surveiller'], bad: ['🔴', 'À corriger'] }[level];
+    cards.push(`<div class="sc sc-${level}"><div class="sc-h"><span class="sc-t">${F.label}</span><span class="sc-b">${badge[0]} ${badge[1]}</span></div>
+      <ul class="sc-v">${fam.map(t => `<li>${t}</li>`).join('')}</ul>
+      <div class="sg">${bar('Particulier', part, 'sg-part')}${bar('Pro', pro, 'sg-pro')}
+        <div class="sg-leg"><span><i class="sg-zone"></i> zone saine (${eur(healthy.lo)} – ${eur(healthy.hi)}/h)</span><span><i class="sg-ref"></i> ton tarif pelle</span><span><i class="sg-part"></i> particulier</span><span><i class="sg-pro"></i> pro</span></div></div>
+      <div class="sts">${tiles}</div></div>`);
+  });
+  return `<div class="au-h">Synthèse commentée : rentabilité par travail</div>
+    <details class="syn-help"><summary>Comment lire ces cartes (et pourquoi les prix à la journée paraissent élevés)</summary>
+      <p>Tous les montants sont <b>hors taxes</b> (les prix particuliers sont ramenés HT). La <b>jauge</b> montre le prix des travaux seuls (sans mobilisation, déplacement, transport ni dépôt) divisé par le temps machine tiré de tes rendements : du chantier rapide (prix bas) au chantier lent (prix haut). La <b>zone saine</b> part de ton tarif pelle (${R.min}–${R.max} €/h) : en dessous tu perds de l’argent, au-dessus tu es cher pour le temps passé.</p>
+      <p><b>Tout compris / jour</b> = prix total ÷ jours sur place (au moins une demi-journée). Sur un petit chantier, la mobilisation (camion, porte-engins, installation) est facturée en entier alors que le travail ne dure que quelques heures : le prix à la journée grimpe mécaniquement. Ce n’est pas un défaut tant que le total reste raisonnable.</p>
+    </details>
+    <div class="scs">${cards.join('')}</div>`;
+}
+function renderAuditView(results, props, alerts, T) {
   const ok = results.filter(r => !r.error);
   const famMax = {};
   ok.forEach(r => { const f = famOf(r.name).key; famMax[f] = Math.max(famMax[f] || 0, r.max); });
@@ -4729,6 +4823,33 @@ function renderAuditView(results, props, alerts) {
       .au-time{margin-top:.3rem;font-size:.76rem;color:#1e3a8a;background:#eff6ff;border-radius:6px;padding:.15rem .45rem;display:inline-block}
       .au-syn{width:100%;border-collapse:collapse;background:#fff;font-size:.8rem} .au-syn th,.au-syn td{padding:.4rem .5rem;border-bottom:1px solid var(--gray-100);text-align:left}
       .au-syn th{background:var(--gray-50,#f9fafb);color:var(--gray-600);font-weight:700}
+      .syn-help{background:#F3F7F5;border:1px solid #C5DDD1;border-radius:12px;padding:.55rem .8rem;font-size:.8rem;line-height:1.55;margin:.3rem 0 .8rem}
+      .syn-help summary{cursor:pointer;font-weight:700;color:#2F4A3F} .syn-help p{margin:.45rem 0 0}
+      .scs{display:grid;gap:.9rem}
+      .sc{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:.9rem 1rem;box-shadow:0 4px 18px rgba(15,23,42,.05);border-top:5px solid #16a34a}
+      .sc-warn{border-top-color:#d97706} .sc-bad{border-top-color:#dc2626}
+      .sc-h{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+      .sc-t{font-family:var(--font-display,inherit);font-weight:800;font-size:1.02rem;color:#1F3129}
+      .sc-b{font-size:.75rem;font-weight:700;padding:.2rem .65rem;border-radius:999px;background:#dcfce7;color:#166534}
+      .sc-warn .sc-b{background:#fef3c7;color:#92400e} .sc-bad .sc-b{background:#fee2e2;color:#991b1b}
+      .sc-v{margin:.5rem 0 .6rem;padding-left:1.1rem;font-size:.82rem;line-height:1.5;color:#374151}
+      .sg{background:#f9fafb;border-radius:12px;padding:.55rem .7rem;margin-bottom:.7rem}
+      .sg-row{display:grid;grid-template-columns:78px 1fr 150px;align-items:center;gap:.6rem;margin:.25rem 0}
+      .sg-lbl{font-size:.75rem;font-weight:700;color:#4b5563} .sg-num{font-size:.8rem;font-weight:700;color:#1F3129;text-align:right} .sg-num small{font-weight:400;color:#6b7280;margin-left:.15rem}
+      .sg-track{position:relative;height:14px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+      .sg-track i,.sg-track b{position:absolute;top:0;bottom:0}
+      i.sg-zone{background:rgba(22,163,74,.22)} i.sg-ref{background:#16a34a;opacity:.85} b.sg-val{border-radius:999px;top:3px;bottom:3px;min-width:6px}
+      .sg-part{background:#DB2777} .sg-pro{background:#2563eb}
+      .sg-leg{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin-top:.35rem;font-size:.7rem;color:#6b7280}
+      .sg-leg i{display:inline-block;width:14px;height:8px;border-radius:3px;vertical-align:middle;margin-right:.2rem;position:static}
+      .sts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem}
+      .st{border:1px solid #e5e7eb;border-radius:12px;padding:.6rem .7rem;background:#fff;border-left:4px solid #16a34a}
+      .st-warn{border-left-color:#d97706}
+      .st-h{font-weight:800;font-size:.85rem;color:#1F3129;display:flex;justify-content:space-between;gap:.4rem;flex-wrap:wrap} .st-h small{font-weight:600;color:#6b7280}
+      .st-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;margin:.45rem 0}
+      .st-kpis div{background:#f9fafb;border-radius:8px;padding:.3rem .35rem;text-align:center} .st-kpis b{display:block;font-size:.85rem;color:#1F3129} .st-kpis span{font-size:.65rem;color:#6b7280}
+      .st ul{margin:0;padding-left:1rem;font-size:.75rem;line-height:1.45;color:#374151}
+      @media (max-width:600px){.sg-row{grid-template-columns:62px 1fr;}.sg-num{grid-column:1/-1;text-align:left}}
     </style>
     <div class="au-kpis">
       <div class="au-kpi"><b>${results.length}</b><span>cas calculés</span></div>
@@ -4739,18 +4860,7 @@ function renderAuditView(results, props, alerts) {
     <div class="au-h">Décisions à valider : décoche celles que tu refuses, puis clique sur « Appliquer »</div>
     <div class="au-props">${propCards}</div>
     ${props.length ? '<button type="button" class="btn-coeff-apply" id="btn-audit-apply" style="margin-top:.6rem;">Appliquer les décisions cochées</button>' : ''}
-    <div class="au-h">Synthèse par travail : temps et rentabilité par jour</div>
-    <table class="au-syn">
-      <tr><th>Travail</th><th>Cas</th><th>Heures (médiane)</th><th>€ / jour (médiane)</th><th>€ / jour (min – max)</th></tr>
-      ${AUDIT_FAM.concat([{ key: 'autre', label: 'Autre' }]).map(f => {
-        const xs = ok.filter(r => famOf(r.name).key === f.key && r.time);
-        if (!xs.length) return '';
-        const perDay = xs.map(r => (r.min + r.max) / 2 / Math.max(r.time.jours, 0.01)).sort((a, b) => a - b);
-        const hrs = xs.map(r => r.time.heures).sort((a, b) => a - b);
-        const med = a => a[Math.floor(a.length / 2)];
-        return `<tr><td><b style="color:${f.color || '#6b7280'};">${f.label}</b></td><td>${xs.length}</td><td>${fmtAuditH(med(hrs))}</td><td><b>${auditEur(med(perDay))}</b></td><td>${auditEur(perDay[0])} – ${auditEur(perDay[perDay.length - 1])}</td></tr>`;
-      }).join('')}
-    </table>
+    ${auditSynthesisHtml(ok, T)}
     <div class="au-h">Cas par cas</div>
     <div class="au-fbar">${famBtns}
       <select class="au-prof-sel" style="font-size:.78rem;border:1px solid var(--gray-300);border-radius:8px;padding:.2rem .4rem;">
