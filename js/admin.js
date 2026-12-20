@@ -608,7 +608,7 @@ async function loadTarifsPanel() {
         )
       )}
       ${card('🎯 Affichage pour les particuliers',
-        mod('affichage.particulierPct', 'Part de la fourchette affichée aux particuliers (100 = complète)', t.affichage?.particulierPct ?? 100)
+        mod('affichage.particulierBasPct', 'Réduction du prix bas affiché aux particuliers (prix haut inchangé, 0 = aucune)', t.affichage?.particulierBasPct ?? 0)
       )}
       ${card('🌾 Broyage roseaux',
         base('broyage-roseaux.mobilisation', '🚛 Mobilisation bateau', '€', t['broyage-roseaux'].mobilisation) +
@@ -4533,8 +4533,8 @@ function buildCorrections(T) {
   C('pelle', 'curage.professionnel.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel);
   C('pelle', 'curage.association.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association);
   C('pelle', 'curage.collectivite.base', rg(9, 16.5), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite);
-  // 3. Fourchette affichée aux particuliers
-  C('fourchette', 'affichage.particulierPct', 60, 'Affichage', 'part de la fourchette affichée aux particuliers', '%', 'Particulier');
+  // 3. Prix d'appel pour les particuliers : prix bas réduit, prix haut inchangé
+  C('fourchette', 'affichage.particulierBasPct', 15, 'Affichage', 'réduction du prix bas affiché aux particuliers (le prix haut ne change pas)', '%', 'Particulier');
   // 4. Coûts annexes : évacuation, tarif pelle, déplacement
   const ev = rg(25, 40);
   ['hydrocurage', 'curage'].forEach(svc => {
@@ -4552,7 +4552,7 @@ function buildCorrections(T) {
 const AUDIT_GROUPS = [
   { key: 'pros', title: '💼 Prix pros plus élevés (pas seulement la TVA)', why: 'Tes prix particuliers ne bougent pas. Un pro paie au moins le prix particulier TTC + 12 %, soit environ 35 % de plus hors taxes. Aucun prix pro n’est baissé. Collectivité = pro + 10 %, association = même prix que le pro (affiché hors taxes). Le broyage forestier « dense » repasse au-dessus de « moyenne ».' },
   { key: 'pelle', title: '🏗️ Curage à la pelle', why: 'Avec ton rendement réel (300 à 600 m³/jour), 12–22 €/m³ rendait la pelle plus chère que l’aspiration pour un particulier (7 200 – 14 160 € pour un étang de 1 000 m²). Nouveau : 6–12 €/m³ TTC pour un particulier, 8–15 €/m³ HT pour un pro.' },
-  { key: 'fourchette', title: '🎯 Fourchette resserrée pour les particuliers', why: 'Le particulier voit le prix bas et seulement 60 % de l’écart vers le haut (pas les pros ni les associations). Exemple : « 2 700 – 6 000 € » devient « 2 700 – 4 700 € ». Le prix bas ne change pas, le devis final reste fait après visite. Réglable dans la grille (100 % = fourchette complète).' },
+  { key: 'fourchette', title: '🎯 Prix d’appel pour les particuliers', why: 'Le prix bas de la fourchette est réduit de 15 % pour les particuliers, le prix haut reste affiché en entier. Exemple : « 4 300 – 7 900 € » devient « 3 700 – 7 900 € ». Pas pour les pros ni les associations. Le devis final reste fait après visite. Réglable dans la grille (0 % = pas de réduction).' },
   { key: 'annexes', title: '🚚 Coûts annexes', why: 'Évacuation de la vase : 25–40 €/m³ TTC, pour couvrir camions et dépôt. Un seul tarif pelle : 100–125 €/h. Déplacement : 3,5–5 €/km (l’aller et le retour sont déjà comptés).' },
 ];
 function auditProposals(T) {

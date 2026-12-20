@@ -2005,20 +2005,20 @@ function computeEstimation() {
     lines.push({ group: curGroup, label: 'Diagnostic & visite technique', val: 'Gratuit' });
   }
 
-  // Particuliers : fourchette resserrée vers le bas (réglage admin « affichage.particulierPct »).
-  // Le prix bas ne change pas ; on ne montre qu'une part de l'écart vers le haut, ligne par ligne.
-  const kAff = state.typeClient === 'particulier'
-    ? Math.min(100, Math.max(10, Number(TARIFS.affichage?.particulierPct ?? 100) || 100)) / 100 : 1;
-  if (kAff < 1) {
+  // Particuliers : prix d'appel. Le prix bas de chaque ligne est réduit de X % (réglage admin
+  // « affichage.particulierBasPct ») ; le prix haut reste affiché en entier.
+  const kBas = state.typeClient === 'particulier'
+    ? Math.min(50, Math.max(0, Number(TARIFS.affichage?.particulierBasPct ?? 0) || 0)) / 100 : 0;
+  if (kBas > 0) {
     totalMin = 0; totalMax = 0;
     lines.forEach(l => {
       if (/Gratuit|Incluse|devis/i.test(l.val)) return;
       const n = (String(l.val).replace(/[\s\u00a0\u202f]/g, '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => Number(x.replace(',', '.')));
       if (!n.length) return;
       const a = n[0], b = n.length > 1 ? n[1] : n[0];
-      const hi = Math.round(a + (b - a) * kAff);
-      totalMin += a; totalMax += hi;
-      if (n.length > 1) l.val = fmtRange(a, hi);
+      const lo = Math.round(a * (1 - kBas));
+      totalMin += lo; totalMax += b;
+      l.val = fmtRange(lo, b);
     });
   }
 
