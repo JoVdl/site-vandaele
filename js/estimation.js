@@ -908,12 +908,13 @@ const ZONE_CONFIG = {
   fosse: {
     title: '🔎 Problèmes rencontrés sur votre fossé / canal',
     subtitle: 'Cochez les problèmes observés.',
+    // Photos de vrais fossés, sous licence libre (crédits affichés sous les cartes)
     problems: [
-      { id: 'envase',    img: 'assets/img/problemes/prob-envase.jpg',     label: 'Fossé colmaté / envasé',                   desc: 'Mauvaise évacuation des eaux' },
-      { id: 'vegetation',img: 'assets/img/problemes/prob-vegetation.jfif', label: 'Végétation qui obstrue',                    desc: 'Herbes, lentilles d\'eau, algues' },
-      { id: 'roseaux',   img: 'assets/img/problemes/prob-roseaux.jfif',    label: 'Roseaux envahissants',                     desc: 'Colonisation des berges du fossé' },
-      { id: 'berges',    img: 'assets/img/problemes/prob-berges.jfif',     label: 'Talus abîmés',                             desc: 'Berges affaissées ou érodées' },
-      { id: 'boisement', img: 'assets/img/problemes/prob-boisement.jfif',  label: 'Végétation ligneuse sur les bords',        desc: 'Broussailles, arbres à abattre' },
+      { id: 'envase',    img: 'assets/img/problemes/fosse-envase.jpg',     label: 'Fossé colmaté / envasé',                   desc: 'Mauvaise évacuation des eaux',        credit: 'Schilling Thomas (CC BY-SA 4.0)' },
+      { id: 'vegetation',img: 'assets/img/problemes/fosse-vegetation.jpg', label: 'Végétation qui obstrue',                    desc: 'Herbes, lentilles d\'eau, algues',     credit: 'Fons Heijnsbroek (CC0)' },
+      { id: 'roseaux',   img: 'assets/img/problemes/fosse-roseaux.jpg',    label: 'Roseaux envahissants',                     desc: 'Colonisation des berges du fossé',    credit: 'Stephan van Helden (CC BY-SA 4.0)' },
+      { id: 'berges',    img: 'assets/img/problemes/fosse-berges.jpg',     label: 'Talus abîmés',                             desc: 'Berges affaissées ou érodées',        credit: 'Fruggo (CC BY 1.0)' },
+      { id: 'boisement', img: 'assets/img/problemes/fosse-boisement.jpg',  label: 'Végétation ligneuse sur les bords',        desc: 'Broussailles, arbres à abattre',      credit: 'Flocci Nivis (CC BY 4.0)' },
       { id: 'inconnu',   img: 'assets/img/problemes/prob-diagnostic.jpg', label: 'Besoin d\'un diagnostic',                  desc: 'Visite technique gratuite' },
     ],
   },
