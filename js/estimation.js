@@ -1455,7 +1455,7 @@ function applyMapModeForTravaux() {
     if (ins) {
       if (!ins.dataset.orig) ins.dataset.orig = ins.innerHTML;
       ins.innerHTML = kind === 'ditch'
-        ? "<strong>Cliquez sur votre fossé</strong> s'il apparaît en trait bleu : une portion de 100 m se sélectionne, <strong>faites glisser les deux poignées</strong> pour l'ajuster. Fossé non affiché ? <strong>Tracez-le à la main</strong> (lien au-dessus de la carte), puis déplacez ses points pour l'allonger. Indiquez ensuite sa largeur : la surface se calcule toute seule."
+        ? "<strong>Fossé en trait bleu ?</strong> Cliquez dessus : une portion de 100 m se sélectionne, faites glisser ses poignées pour l'ajuster. <strong>Fossé non affiché ?</strong> Cliquez directement sur la carte le long du fossé, point après point, puis « Terminer le tracé ». Ajoutez autant de tronçons que nécessaire, puis indiquez la largeur : la surface se calcule toute seule."
         : kind === 'river'
         ? "<strong>Cliquez sur le cours d'eau</strong> (trait bleu) à l'endroit des travaux : une portion de 100 m se sélectionne. <strong>Faites glisser les deux poignées</strong> le long de la rivière pour l'agrandir ou la réduire. La longueur et la surface se calculent toutes seules."
         : ins.dataset.orig;
@@ -2367,6 +2367,14 @@ if (mapEl && typeof L !== 'undefined') {
     document.getElementById('leaflet-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   map.on('click', e => { if (currentDrawMode === 'access') setAccessPoint(e.latlng); });
+  // Fossé : un clic hors d'un tracé IGN commence un nouveau tronçon à la main, à cet endroit
+  // (on continue de cliquer le long du fossé, puis « Terminer le tracé » ou un 2e clic sur le dernier point)
+  map.on('click', e => {
+    if (currentDrawMode !== 'river' || mapKind() !== 'ditch' || bergeCut) return;
+    setMode('fosse');
+    drawFosse.addVertex(e.latlng);
+    if (infoBar) infoBar.innerHTML = "✏️ Continuez à cliquer le long du fossé, puis « ✅ Terminer le tracé » (ou cliquez une 2e fois sur le dernier point).";
+  });
   // ── ZONES DE TRAVAIL : plusieurs zones par type, chacune calculée et ajoutée ──
   const zonesLayer = new L.FeatureGroup().addTo(map);
   // Nom et surface écrits sur chaque zone de stockage de la vase (« Stockage / 1 200 m² »), comme les étangs
@@ -2529,6 +2537,7 @@ if (mapEl && typeof L !== 'undefined') {
     fosseLayer.addLayer(layer);
     const vIcon = L.divIcon({ className: 'fosse-vertex', iconSize: [18, 18] });
     layer.options.poly = Object.assign({}, layer.options.poly, { icon: vIcon, touchIcon: L.divIcon({ className: 'fosse-vertex', iconSize: [24, 24] }) });
+    layer.on('click', ev => L.DomEvent.stop(ev));   // un clic sur le tronçon ne commence pas un nouveau tracé
     const it = { type: 'manual', layer, editor: new L.Edit.Poly(layer) };
     it.editor.enable();
     lins.push(it);
@@ -3269,12 +3278,13 @@ if (mapEl && typeof L !== 'undefined') {
     }
     drawRiverSel(R, lins.length === 1);
     linSync();
-    linMsg(`✅ Tronçon ${lins.length}${R.name ? ' (' + R.name + ')' : ''} : <strong>${Math.round(linLen(R)).toLocaleString('fr-FR')} m</strong>. Faites glisser les poignées ⇔ pour l'ajuster. Cliquez ailleurs pour ajouter un autre tronçon.`);
+    linMsg(`✅ Tronçon ${lins.length}${R.name ? ' (' + R.name + ')' : ''} : <strong>${Math.round(linLen(R)).toLocaleString('fr-FR')} m</strong>. Faites glisser les poignées ⇔ pour l'ajuster.${mapKind() === 'ditch' ? ' Un clic ailleurs sur la carte commence un autre tronçon.' : ''}`);
     checkEnvironmentalZones(state.lat, state.lng, null);
   }
   function drawRiverSel(R, first) {
     R.group = L.featureGroup().addTo(riverSelLayer);
     R.line = L.polyline(linPts(R), { color: '#DB2777', weight: 9, opacity: 0.9, lineCap: 'round' }).addTo(R.group);
+    R.line.on('click', ev => L.DomEvent.stop(ev));   // un clic sur le tronçon ne commence pas un nouveau tracé
     const icon = L.divIcon({ className: 'river-handle', html: '<span>⇔</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
     const handle = which => {
       const m = L.marker(pathPoint(R.P, which ? R.s1 : R.s0), { draggable: true, icon, zIndexOffset: 1000, title: 'Faites glisser le long du tracé' }).addTo(R.group);
@@ -3339,7 +3349,8 @@ if (mapEl && typeof L !== 'undefined') {
     box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => removeLin(lins[+b.dataset.i]));
     box.querySelector('#lin-add').onclick = () => {
       setMode('river');
-      linMsg(`➕ Cliquez sur ${ditch ? 'un fossé' : 'un cours d\'eau'} (trait bleu) pour ajouter un tronçon, ou <a href="#" id="river-manual">tracez-le à la main</a>.`);
+      linMsg(ditch ? '➕ Cliquez sur un fossé en trait bleu, ou cliquez sur la carte le long du fossé pour le tracer point par point.'
+        : '➕ Cliquez sur un cours d\'eau (trait bleu) pour ajouter un tronçon, ou <a href="#" id="river-manual">tracez-le à la main</a>.');
       document.getElementById('leaflet-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
   }
@@ -3397,7 +3408,8 @@ if (mapEl && typeof L !== 'undefined') {
       if (infoBar) infoBar.innerHTML = '';
     } else if (mode === 'river') {
       const quoi = mapKind() === 'ditch' ? 'le fossé' : "le cours d'eau";
-      if (infoBar && !lins.length) infoBar.innerHTML = map.getZoom() < 13
+      if (infoBar && !lins.length && mapKind() === 'ditch') infoBar.innerHTML = "💧 Cliquez sur un fossé en trait bleu, ou <strong>cliquez sur la carte le long de votre fossé</strong> pour le tracer point par point.";
+      else if (infoBar && !lins.length) infoBar.innerHTML = map.getZoom() < 13
         ? `🔎 Zoomez sur votre terrain, puis cliquez sur ${quoi} (trait bleu) à l'endroit des travaux, ou <a href="#" id="river-manual">tracez-le à la main</a>.`
         : `💧 Cliquez sur ${quoi} (trait bleu) à l'endroit des travaux. Pas de trait bleu à cet endroit ? <a href="#" id="river-manual">Tracez-le à la main</a>.`;
       document.getElementById('river-manual')?.addEventListener('click', e => { e.preventDefault(); setMode('fosse'); });
