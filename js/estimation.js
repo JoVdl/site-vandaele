@@ -1781,7 +1781,7 @@ function sacsEstimate(volM3) {
 const JOURNEE_DEF = {
   actif: true,
   particulier:   { min: 750,  max: 2000 },   // TTC : fourchette large pour ne pas surprendre
-  professionnel: { min: 1000, max: 2250 },   // HT : au moins le particulier TTC + 12 %
+  professionnel: { min: 1000, max: 2700 },   // HT : fourchette élargie comme celle du particulier
   minJours: 0.5,                             // au moins une demi-journée de travail facturée
   densite: { legere: 0.75, moyenne: 1, dense: 1.4 },   // broyage forestier : temps selon la densité
 };
