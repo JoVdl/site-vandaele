@@ -1920,7 +1920,11 @@ function computeEstimation() {
       lines.push({ group: curGroup, label: `Curage de l'étang (~${Math.round(volM3).toLocaleString('fr')} m³, méthode choisie par nos soins)`, val: fmtRange(minAll, maxAll) });
     } else {
       totalMin += cMin; totalMax += cMax;
-      lines.push({ group: curGroup, label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin, cMax) });
+      // Deux postes séparés, comme pour l'aspiration : le curage, puis l'évacuation si elle est demandée
+      const ev = (state.destinationVase === 'evacuation' || state.destinationVase === 'valorisation') && tc.evacuation;
+      const eMin = ev ? volM3 * tc.evacuation.min : 0, eMax = ev ? volM3 * tc.evacuation.max : 0;
+      lines.push({ group: curGroup, label: `Curage mécanique (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(cMin - eMin, cMax - eMax) });
+      if (eMax > 0) lines.push({ group: curGroup, label: `${state.destinationVase === 'valorisation' ? 'Valorisation de la vase (transport)' : 'Évacuation de la vase par nos soins'} (~${Math.round(volM3).toLocaleString('fr')} m³)`, val: fmtRange(eMin, eMax) });
     }
     if (state.destinationVase === 'none') lines.push({ group: curGroup, label: 'Devenir de la vase (pas de surface de stockage) : sacs filtrants ou évacuation, à définir ensemble', val: 'Sur devis' });
     if (state.destinationVase === 'sur-place' && state.stockTypeCurage === 'sac') {
