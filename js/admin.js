@@ -4571,6 +4571,10 @@ function buildCorrections(T) {
   });
   // 2. Rendement réel du curage à la pelle (le prix en découle, au temps passé)
   C('pelle', 'temps.rendements.curage', { jourMin: 300, jourMax: 600, mode: 'fourchette' }, 'Curage mécanique', 'rendement à la pelle', 'm³/jour', 'Temps de travail');
+  // 2 bis. Mobilisation : 400–900 € par machine (la distance est facturée à part, au-delà de 50 km de route)
+  [['hydrocurage', 'Curage par aspiration'], ['curage', 'Curage mécanique'], ['faucardage', 'Faucardage'], ['broyage-roseaux', 'Broyage de roseaux'],
+   ['broyage-forestier', 'Broyage forestier'], ['berges', 'Défenses de berges']].forEach(([svc, w]) => C('mobil', `${svc}.mobilisation`, rg(400, 900), w, 'mobilisation du matériel', '€', 'Tous les profils (HT)'));
+  C('mobil', 'hydrocurage.bassin.mobilisation', rg(400, 900), 'Curage par aspiration', 'mobilisation de la pelle (bassin de décantation)', '€', 'Tous les profils (HT)');
   // 3. Prix d'appel pour les particuliers : prix bas réduit, prix haut inchangé
   C('fourchette', 'affichage.particulierBasPct', 15, 'Affichage', 'réduction du prix bas affiché aux particuliers (le prix haut ne change pas)', '%', 'Particulier');
   // 4. Coûts annexes : évacuation, tarif pelle, déplacement
@@ -4590,6 +4594,7 @@ function buildCorrections(T) {
 const AUDIT_GROUPS = [
   { key: 'pros', title: '💼 Défenses de berges : prix pros plus élevés', why: 'Enrochement, palplanches, gabions, génie végétal (fournitures comprises, prix au mètre) : un pro paie au moins le prix particulier TTC + 12 %. Collectivité = pro + 10 %, association = pro. Aucun prix pro n’est baissé.' },
   { key: 'pelle', title: '🏗️ Rendement du curage à la pelle', why: 'Ton rendement réel : 300 à 600 m³ par jour (au lieu de 150–500). Le prix du curage à la pelle est maintenant calculé au temps passé : ce rendement fixe le nombre de jours facturés.' },
+  { key: 'mobil', title: '🚛 Mobilisation : 400 – 900 €', why: 'La mobilisation (chargement, porte-engins, installation) allait de 800 à 3 000 € : jusqu’à 80 % du prix d’un petit chantier. Nouveau : 400 – 900 € HT par machine. Sur un chantier éloigné, le déplacement s’ajoute automatiquement au-delà de 50 km de route (3,5 – 5 €/km, aller et retour).' },
   { key: 'fourchette', title: '🎯 Prix d’appel pour les particuliers', why: 'Le prix bas de la fourchette est réduit de 15 % pour les particuliers, le prix haut reste affiché en entier. Exemple : « 4 300 – 7 900 € » devient « 3 700 – 7 900 € ». Pas pour les pros ni les associations. Le devis final reste fait après visite. Réglable dans la grille (0 % = pas de réduction).' },
   { key: 'annexes', title: '🚚 Coûts annexes', why: 'Évacuation de la vase : 25–40 €/m³ TTC, pour couvrir camions et dépôt. Un seul tarif pelle : 100–125 €/h. Déplacement : 3,5–5 €/km (l’aller et le retour sont déjà comptés).' },
 ];
