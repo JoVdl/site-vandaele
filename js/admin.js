@@ -4730,6 +4730,7 @@ function auditSynthesisHtml(ok, T) {
   const isMob = l => /^Mobilisation|^Déplacement/.test(l.label);
   const med = a => { const b = a.filter(x => isFinite(x)).sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; };
   const LV = { ok: 0, warn: 1, bad: 2 };
+  const hJ0 = T?.temps?.heuresJour || 7;
   const cards = [];
   SYN_FAM.forEach(F => {
     const xs = ok.filter(r => r.sc && r.time && famOf(r.name).key === F.key && r.sc.works.length === 1 && !r.sc.km);
@@ -4749,6 +4750,7 @@ function auditSynthesisHtml(ok, T) {
       return { lo: Math.min(a, b), hi: Math.max(a, b), worst: med(worst) };
     };
     const part = rate('particulier'), pro = rate('professionnel');
+    const top = Math.max(part.hi || 0, pro.hi || 0);
     // Verdict du travail (taux horaire)
     const fam = []; let level = 'ok';
     const up = l => { if (LV[l] > LV[level]) level = l; };
@@ -4768,20 +4770,30 @@ function auditSynthesisHtml(ok, T) {
     if (part.worst < healthy.lo) { fam.push(`Particulier trop bas si le chantier traîne : ${eur(part.worst)}/h au pire.`); up('bad'); }
     if (pro.worst < healthy.lo * 1.2) { fam.push(`Pro peu rentable si le chantier traîne : ${eur(pro.worst)}/h au pire.`); up('bad'); }
     if (isFinite(pro.lo) && isFinite(part.lo) && pro.lo < part.lo) { fam.push('Le pro paie moins que le particulier à l’heure : prix pro à remonter.'); up('bad'); }
-    const top = Math.max(part.hi || 0, pro.hi || 0);
     if (top > 4 * R.max * k) { fam.push(`Très cher par rapport au temps passé (jusqu’à ${eur(top)}/h) : rendement trop prudent ou prix élevé.`); up('warn'); }
     else if (top > healthy.hi) { fam.push(`Au-dessus de la zone saine sur les chantiers rapides (${eur(top)}/h) : marge confortable, un dégressif sur les gros volumes resterait rentable.`); up('warn'); }
     if (!fam.length) fam.push(`Taux horaire dans la zone saine par rapport à ton tarif pelle (${R.min}–${R.max} €/h).`);
     }
     if (F.materiaux) fam.push('Fournitures (pierre, bois, gabions) comprises dans le prix : un taux horaire plus élevé est normal.');
-    // Jauge : position des taux particulier et pro par rapport à la zone saine
-    const scale = Math.max(600, Math.ceil(Math.max(top, healthy.hi) * 1.12 / 100) * 100);
+    // Jauge en € par journée de travail (7 h), hors mobilisation et frais annexes
+    const hJ = T?.temps?.heuresJour || 7;
+    let dPart = { lo: part.lo * hJ, hi: part.hi * hJ }, dPro = { lo: pro.lo * hJ, hi: pro.hi * hJ };
+    if (dayMode) {
+      // Prix calé sur le rendement moyen : la journée rapporte moins si le chantier avance au plus lent, plus s'il avance au plus vite
+      const r = (T.temps?.rendements || {})[DAYKEY[F.key]] || {};
+      const a = r.jourMin, b = r.jourMax > 0 ? r.jourMax : r.jourMin, mid = (a + b) / 2;
+      const jp = J.particulier || {}, jr = J.professionnel || {};
+      dPart = { lo: jp.min / 1.2 * a / mid, hi: jp.max / 1.2 * b / mid };
+      dPro = { lo: jr.min * a / mid, hi: jr.max * b / mid };
+    }
+    const dHealthy = { lo: hJ * R.min, hi: Math.max(hJ * R.max * 2.5, (J?.professionnel?.max || 0) * 1.1) * k };
+    const scale = Math.max(1500, Math.ceil(Math.max(dPart.hi || 0, dPro.hi || 0, dHealthy.hi) * 1.1 / 500) * 500);
     const pc = v => Math.max(0, Math.min(100, v / scale * 100));
     const bar = (lbl, o, cls) => isFinite(o.lo) ? `<div class="sg-row"><span class="sg-lbl">${lbl}</span><div class="sg-track">
-        <i class="sg-zone" style="left:${pc(healthy.lo)}%;width:${pc(healthy.hi) - pc(healthy.lo)}%"></i>
-        <i class="sg-ref" style="left:${pc(R.min)}%;width:${Math.max(0.6, pc(R.max) - pc(R.min))}%"></i>
+        <i class="sg-zone" style="left:${pc(dHealthy.lo)}%;width:${pc(dHealthy.hi) - pc(dHealthy.lo)}%"></i>
+        <i class="sg-ref" style="left:${pc(hJ * R.min)}%;width:${Math.max(0.6, pc(hJ * R.max) - pc(hJ * R.min))}%"></i>
         <b class="sg-val ${cls}" style="left:${pc(o.lo)}%;width:${Math.max(1.2, pc(o.hi) - pc(o.lo))}%"></b></div>
-        <span class="sg-num">${eur(o.lo)} – ${eur(o.hi)}<small>/h HT</small></span></div>` : '';
+        <span class="sg-num">${eur(o.lo)} – ${eur(o.hi)}<small>/jour HT</small></span></div>` : '';
     // Tuiles petit / moyen / gros chantier
     const bucketOf = r => { const q = F.q(r.sc); return q < F.cuts[0] ? 0 : q < F.cuts[1] ? 1 : 2; };
     const fq = v => F.unit === 'ha' ? (v < 1 ? Math.round(v * 10000).toLocaleString('fr-FR') + ' m²' : String(Math.round(v * 100) / 100).replace('.', ',') + ' ha') : Math.round(v).toLocaleString('fr-FR') + ' ' + F.unit;
@@ -4797,23 +4809,24 @@ function auditSynthesisHtml(ok, T) {
       const notes = []; let tl = 'ok';
       if (mobShare > 0.5) { notes.push(`🚛 La mobilisation fait ${Math.round(mobShare * 100)} % du prix : normal sur un petit chantier, c’est elle qui fait le prix.`); tl = 'warn'; }
       if (b === 0 && totMin < 7 * R.min) { notes.push(`🔻 Prix bas (${eur(totMin)}) sous une journée de pelle (${eur(7 * R.min)}) : peu rentable de déplacer une machine.`); tl = 'warn'; }
-      if (b === 2 && top > healthy.hi) notes.push('📉 Gros volume : pense à un prix dégressif pour rester compétitif.');
+      if (b === 2 && !dayMode && top > healthy.hi) notes.push('📉 Gros volume : pense à un prix dégressif pour rester compétitif.');
       if (!notes.length) notes.push('✅ Rien à signaler.');
       return `<div class="st st-${tl}"><div class="st-h">${['Petit', 'Moyen', 'Gros'][b]} chantier<small>${qa === qb ? fq(qa) : fq(qa) + ' – ' + fq(qb)}</small></div>
-        <div class="st-kpis"><div><b>${fmtAuditH(hours)}</b><span>sur place</span></div><div><b>${eur((totMin + totMax) / 2)}</b><span>prix moyen HT</span></div><div><b>${eur(perDay)}</b><span>tout compris / jour</span></div></div>
+        <div class="st-kpis"><div><b>${fmtAuditH(hours)}</b><span>de travail</span></div><div><b>${eur(totMin)} – ${eur(totMax)}</b><span>prix HT (mobilisation comprise)</span></div><div><b>${Math.round(mobShare * 100)} %</b><span>dont mobilisation</span></div></div>
         <ul>${notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
     }).join('');
     const badge = { ok: ['✅', 'Cohérent'], warn: ['🟠', 'À surveiller'], bad: ['🔴', 'À corriger'] }[level];
     cards.push(`<div class="sc sc-${level}"><div class="sc-h"><span class="sc-t">${F.label}</span><span class="sc-b">${badge[0]} ${badge[1]}</span></div>
       <ul class="sc-v">${fam.map(t => `<li>${t}</li>`).join('')}</ul>
-      <div class="sg">${bar('Particulier', part, 'sg-part')}${bar('Pro', pro, 'sg-pro')}
-        <div class="sg-leg"><span><i class="sg-zone"></i> zone saine (${eur(healthy.lo)} – ${eur(healthy.hi)}/h)</span><span><i class="sg-ref"></i> ton tarif pelle</span><span><i class="sg-part"></i> particulier</span><span><i class="sg-pro"></i> pro</span></div></div>
+      <div class="sg"><div class="sg-cap">Ce que rapporte une journée de travail (hors mobilisation et frais annexes)${dayMode ? ', du chantier qui avance au plus lent à celui qui avance au plus vite' : ''}</div>
+        ${bar('Particulier', dPart, 'sg-part')}${bar('Pro', dPro, 'sg-pro')}
+        <div class="sg-leg"><span><i class="sg-zone"></i> zone saine (${eur(dHealthy.lo)} – ${eur(dHealthy.hi)}/jour)</span><span><i class="sg-ref"></i> une journée de pelle (${eur(hJ * R.min)} – ${eur(hJ * R.max)})</span><span><i class="sg-part"></i> particulier</span><span><i class="sg-pro"></i> pro</span></div></div>
       <div class="sts">${tiles}</div></div>`);
   });
   return `<div class="au-h">Synthèse commentée : rentabilité par travail</div>
-    <details class="syn-help"><summary>Comment lire ces cartes (et pourquoi les prix à la journée paraissent élevés)</summary>
-      <p>Tous les montants sont <b>hors taxes</b> (les prix particuliers sont ramenés HT). La <b>jauge</b> montre le prix des travaux seuls (sans mobilisation, déplacement, transport ni dépôt) divisé par le temps machine tiré de tes rendements : du chantier rapide (prix bas) au chantier lent (prix haut). La <b>zone saine</b> part de ton tarif pelle (${R.min}–${R.max} €/h) : en dessous tu perds de l’argent, au-dessus tu es cher pour le temps passé.</p>
-      <p><b>Tout compris / jour</b> = prix total ÷ jours sur place (au moins une demi-journée). Sur un petit chantier, la mobilisation (camion, porte-engins, installation) est facturée en entier alors que le travail ne dure que quelques heures : le prix à la journée grimpe mécaniquement. Ce n’est pas un défaut tant que le total reste raisonnable.</p>
+    <details class="syn-help"><summary>Comment lire ces cartes</summary>
+      <p>Tous les montants sont <b>hors taxes</b> (les prix particuliers sont ramenés HT). La <b>jauge</b> montre ce que rapporte <b>une journée de travail</b> (travaux seuls, sans mobilisation, déplacement, transport ni dépôt). Pour les travaux au temps passé, le prix se cale sur ton rendement moyen : la barre va du chantier qui avance au plus lent (la journée rapporte moins) à celui qui avance au plus vite. La <b>zone saine</b> part d’une journée de pelle (${hJ0 * R.min} €) : en dessous tu perds de l’argent.</p>
+      <p>Les <b>tuiles</b> donnent, par taille de chantier, le temps de travail, le prix total HT (mobilisation comprise) et la part de la mobilisation. Sur un petit chantier, la mobilisation (chargement, porte-engins, installation) pèse lourd alors que le travail ne dure que quelques heures : c’est normal, c’est elle qui fait le prix.</p>
     </details>
     <div class="scs">${cards.join('')}</div>`;
 }
@@ -4895,6 +4908,7 @@ function renderAuditView(results, props, alerts, T) {
       .sc-v{margin:.5rem 0 .6rem;padding-left:1.1rem;font-size:.82rem;line-height:1.5;color:#374151}
       .sg{background:#f9fafb;border-radius:12px;padding:.55rem .7rem;margin-bottom:.7rem}
       .sg-row{display:grid;grid-template-columns:78px 1fr 150px;align-items:center;gap:.6rem;margin:.25rem 0}
+      .sg-cap{font-size:.72rem;color:#6b7280;margin-bottom:.2rem}
       .sg-lbl{font-size:.75rem;font-weight:700;color:#4b5563} .sg-num{font-size:.8rem;font-weight:700;color:#1F3129;text-align:right} .sg-num small{font-weight:400;color:#6b7280;margin-left:.15rem}
       .sg-track{position:relative;height:14px;background:#e5e7eb;border-radius:999px;overflow:hidden}
       .sg-track i,.sg-track b{position:absolute;top:0;bottom:0}
