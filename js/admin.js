@@ -280,6 +280,15 @@ function rendementsCardHtml(t) {
 }
 
 const TARIFS_DEFAULTS = {
+  // Prix des travaux au temps passé : jours (quantité ÷ rendement moyen) × prix de la journée
+  journee: {
+    particulier:   { min: 750,  max: 1250 },
+    professionnel: { min: 1000, max: 1500 },
+    collectivite:  { min: 1100, max: 1650 },
+    association:   { min: 1000, max: 1500 },
+    minJours: 0.5,
+    densite: { legere: 0.75, moyenne: 1, dense: 1.4 },
+  },
   deplacement: {
     routeFactor: 1.3,
     franchiseKm: 50,
@@ -446,6 +455,32 @@ function syncRdxRow(row) {
   if (out) out.textContent = rdxHourText(parseFloat(mn?.value) || 0, parseFloat(mx?.value) || 0, mode, row.dataset.unit || '');
 }
 
+// À titre indicatif : ce que le prix de journée donne au m³, à l'hectare (et au m²) ou au mètre linéaire,
+// d'après les rendements saisis. Recalculé à chaque saisie dans la grille.
+function renderJourneeEquiv(panel) {
+  const box = panel.querySelector('#jr-equiv');
+  if (!box) return;
+  const num = f => parseFloat(panel.querySelector(`[data-field="${f}"]`)?.value);
+  const rate = p => ({ min: num(`journee.${p}.min`), max: num(`journee.${p}.max`) });
+  const rend = k => { const a = num(`temps.rendements.${k}.jourMin`), b = num(`temps.rendements.${k}.jourMax`); const m = panel.querySelector(`[data-field="temps.rendements.${k}.mode"]`)?.value; return a > 0 ? (m === 'moyenne' || !(b > 0) ? (b > 0 ? (a + b) / 2 : a) : (a + b) / 2) : NaN; };
+  const dens = d => num(`journee.densite.${d}`) || 1;
+  const profs = [['particulier', 'Particulier TTC'], ['professionnel', 'Pro HT'], ['collectivite', 'Collectivité HT'], ['association', 'Association HT']];
+  const rows = [
+    ['💧 Curage par aspiration', 'hydro', 'm³', 1], ['🏗️ Curage à la pelle', 'curage', 'm³', 1],
+    ['🌿 Faucardage sans ramassage', 'faucSans', 'ha', 1], ['🌿 Faucardage avec ramassage', 'faucRamassage', 'ha', 1],
+    ['🌾 Broyage de roseaux', 'broyageSans', 'ha', 1], ['🌾 Roseaux avec ramassage', 'broyageRamassage', 'ha', 1],
+    ['🌲 Broyage forestier léger', 'forestier', 'ha', dens('legere')], ['🌲 Broyage forestier moyen', 'forestier', 'ha', dens('moyenne')], ['🌲 Broyage forestier dense', 'forestier', 'ha', dens('dense')],
+    ['🪨 Reprofilage de berge', 'retalutage', 'ml', 1],
+  ];
+  const f = (v, u) => !isFinite(v) ? '–' : u === 'm³' || u === 'ml' ? (Math.round(v * 10) / 10).toString().replace('.', ',') : Math.round(v).toLocaleString('fr-FR');
+  const cell = (r, k, u, mult) => { const rd = rend(k); if (!(rd > 0) || !(r.max > 0)) return '<td>–</td>'; const a = r.min * mult / rd, b = r.max * mult / rd;
+    return `<td><b>${f(a, u)} – ${f(b, u)}</b> €/${u}${u === 'ha' ? `<small>${(a / 10000).toFixed(3).replace('.', ',')} – ${(b / 10000).toFixed(3).replace('.', ',')} €/m²</small>` : ''}</td>`; };
+  box.innerHTML = `<div class="jr-t">À titre indicatif : équivalent au m³ / à l'hectare / au mètre <small>(prix de journée ÷ rendement moyen, hors accès, mobilisation et frais annexes)</small></div>
+    <div style="overflow-x:auto"><table class="jr-tab"><tr><th>Travail</th><th>Rendement moyen</th>${profs.map(p => `<th>${p[1]}</th>`).join('')}</tr>
+    ${rows.map(([lbl, k, u, mult]) => { const rd = rend(k); return `<tr><td>${lbl}</td><td>${isFinite(rd) ? (Math.round(rd / mult * 100) / 100).toString().replace('.', ',') + ' ' + u + '/jour' : '–'}</td>${profs.map(p => cell(rate(p[0]), k, u, mult)).join('')}</tr>`; }).join('')}
+    </table></div>`;
+}
+
 async function loadTarifsPanel() {
   const panel = document.getElementById('tarifs-panel');
   panel.innerHTML = '<div class="state-msg">Chargement…</div>';
@@ -535,6 +570,21 @@ async function loadTarifsPanel() {
     </div>
 
     <div class="tarifs-grid">
+      <div style="grid-column:1/-1;">${card('📅 Prix de journée (curage, aspiration, faucardage, roseaux, broyage forestier, reprofilage)',
+        `<p class="jr-help">Prix des travaux = <b>nombre de jours</b> (quantité ÷ rendement moyen de la grille « Rendements ») × <b>prix de la journée</b> du profil, puis accès, mobilisation et frais annexes. Le client ne voit que la fourchette globale. Les défenses de berges avec fournitures gardent leur prix au mètre.</p>` +
+        base('journee.particulier', '🏠 Particulier (TTC)', '€/jour', t.journee?.particulier) +
+        base('journee.professionnel', '🏢 Professionnel (HT)', '€/jour', t.journee?.professionnel) +
+        base('journee.collectivite', '🏛️ Collectivité (HT)', '€/jour', t.journee?.collectivite) +
+        base('journee.association', '🤝 Association (HT)', '€/jour', t.journee?.association) +
+        `<div class="tg-row"><span class="tg-label">Durée minimale facturée <span class="tg-unit">jour</span></span><input type="number" step="0.25" min="0" class="tg-input" data-field="journee.minJours" value="${t.journee?.minJours ?? 0.5}"></div>` +
+        `<div class="tg-row"><span class="tg-label">Broyage forestier : temps selon la densité <span class="tg-unit">× légère / moyenne / dense</span></span>
+          <input type="number" step="0.05" min="0" class="tg-input" data-field="journee.densite.legere" value="${t.journee?.densite?.legere ?? 0.75}">
+          <input type="number" step="0.05" min="0" class="tg-input" data-field="journee.densite.moyenne" value="${t.journee?.densite?.moyenne ?? 1}">
+          <input type="number" step="0.05" min="0" class="tg-input" data-field="journee.densite.dense" value="${t.journee?.densite?.dense ?? 1.4}"></div>` +
+        `<div class="jr-equiv" id="jr-equiv"></div>
+        <style>.jr-help{font-size:.8rem;color:var(--gray-600);margin:0 0 .5rem;line-height:1.5}.jr-equiv{margin-top:.7rem}.jr-t{font-weight:700;font-size:.82rem;margin-bottom:.35rem}.jr-t small{font-weight:400;color:var(--gray-500)}
+        .jr-tab{width:100%;border-collapse:collapse;font-size:.78rem}.jr-tab th,.jr-tab td{border-bottom:1px solid var(--gray-200,#e5e7eb);padding:.3rem .4rem;text-align:left;vertical-align:top}.jr-tab th{background:var(--gray-50,#f9fafb);color:var(--gray-600)}.jr-tab td small{display:block;color:var(--gray-500);font-size:.68rem}</style>`
+      )}</div>
       ${card('🚐 Déplacement depuis le dépôt (Tortefontaine)',
         `<div class="tg-row"><span class="tg-label">Distance par la route <span class="tg-unit">× vol d'oiseau</span></span><input type="number" step="0.1" class="tg-input" data-field="deplacement.routeFactor" value="${t.deplacement?.routeFactor ?? 1.3}"></div>` +
         `<div class="tg-row"><span class="tg-label">Rayon sans facturation <span class="tg-unit">km</span></span><input type="number" class="tg-input" data-field="deplacement.franchiseKm" value="${t.deplacement?.franchiseKm ?? 50}"></div>` +
@@ -630,7 +680,8 @@ async function loadTarifsPanel() {
 
   document.getElementById('btn-tarifs-save')?.addEventListener('click', () => saveTarifs());
   document.getElementById('btn-audit-run')?.addEventListener('click', runAudit);
-  panel.oninput = panel.onchange = e => { if (e.target?.dataset?.field) { markTarifsDirty(); scheduleTarifsSave(); } };
+  panel.oninput = panel.onchange = e => { if (e.target?.dataset?.field) { markTarifsDirty(); scheduleTarifsSave(); renderJourneeEquiv(panel); } };
+  renderJourneeEquiv(panel);
   panel.querySelectorAll('.rdx-row').forEach(row => {
     const mn = row.querySelector('.rd-jmin'), mx = row.querySelector('.rd-jmax'), hidden = row.querySelector('.rd-mode');
     mn?.addEventListener('input', () => { if (mx && !(parseFloat(mx.value) > 0)) mx.value = mn.value; syncRdxRow(row); });
@@ -4514,25 +4565,12 @@ function buildCorrections(T) {
     C(group, `${svc}.association.${leaf}`, pro, work, what, unit, P.association);
   };
   const partOf = (svc, leaf) => get(`${svc}.particulier.${leaf}`);
-  // 1. Prix pros (prix particuliers gardés, sauf le broyage forestier « dense » qui était sous « moyenne »)
-  [['hydrocurage', 'base', 'Hydrocurage', 'prix de la prestation', '€/m³'], ['faucardage', 'base', 'Faucardage', 'prix de la prestation', '€/ha'],
-   ['broyage-roseaux', 'base', 'Broyage de roseaux', 'prix de la prestation', '€/ha']].forEach(([svc, leaf, w, what, u]) => { const pa = partOf(svc, leaf); if (pa?.max > 0) regle('pros', svc, leaf, pa, w, what, u); });
-  ['enrochement', 'palplanche', 'gabion', 'vegetal', 'retalutage', 'conseil'].forEach(k => {
-    const pa = partOf('berges', k); if (pa?.max > 0) regle('pros', 'berges', k, pa, 'Défenses de berges', { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', retalutage: 'reprofilage à la pelle', conseil: '« je ne sais pas »' }[k], '€/ml');
+  // 1. Prix pros : défenses de berges avec fournitures (les autres travaux sont au temps passé, voir « Prix de journée »)
+  ['enrochement', 'palplanche', 'gabion', 'vegetal', 'conseil'].forEach(k => {
+    const pa = partOf('berges', k); if (pa?.max > 0) regle('pros', 'berges', k, pa, 'Défenses de berges', { enrochement: 'enrochement', palplanche: 'palplanches', gabion: 'gabions', vegetal: 'génie végétal', conseil: '« je ne sais pas »' }[k], '€/ml');
   });
-  const fo = { legere: partOf('broyage-forestier', 'legere'), moyenne: partOf('broyage-forestier', 'moyenne'), dense: partOf('broyage-forestier', 'dense') };
-  if (fo.dense && fo.moyenne && (fo.dense.min <= fo.moyenne.min || fo.dense.max <= fo.moyenne.max)) {
-    fo.dense = rg(Math.max(fo.dense.min, arrondiPrix(fo.moyenne.min * 1.15)), Math.max(fo.dense.max, arrondiPrix(fo.moyenne.max * 1.2)));
-    C('pros', 'broyage-forestier.particulier.dense', fo.dense, 'Broyage forestier', 'végétation dense', '€/ha', P.particulier);
-  }
-  ['legere', 'moyenne', 'dense'].forEach(d => { if (fo[d]?.max > 0) regle('pros', 'broyage-forestier', d, fo[d], 'Broyage forestier', { legere: 'végétation légère', moyenne: 'végétation moyenne', dense: 'végétation dense' }[d], '€/ha'); });
-  // 2. Curage à la pelle : rendement réel 300–600 m³/jour, prix particulier attractif, pro au-dessus
+  // 2. Rendement réel du curage à la pelle (le prix en découle, au temps passé)
   C('pelle', 'temps.rendements.curage', { jourMin: 300, jourMax: 600, mode: 'fourchette' }, 'Curage mécanique', 'rendement à la pelle', 'm³/jour', 'Temps de travail');
-  const cuPart = rg(6, 12);
-  C('pelle', 'curage.particulier.base', cuPart, 'Curage mécanique', 'prix de la prestation', '€/m³', P.particulier);
-  C('pelle', 'curage.professionnel.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.professionnel);
-  C('pelle', 'curage.association.base', rg(8, 15), 'Curage mécanique', 'prix de la prestation', '€/m³', P.association);
-  C('pelle', 'curage.collectivite.base', rg(9, 16.5), 'Curage mécanique', 'prix de la prestation', '€/m³', P.collectivite);
   // 3. Prix d'appel pour les particuliers : prix bas réduit, prix haut inchangé
   C('fourchette', 'affichage.particulierBasPct', 15, 'Affichage', 'réduction du prix bas affiché aux particuliers (le prix haut ne change pas)', '%', 'Particulier');
   // 4. Coûts annexes : évacuation, tarif pelle, déplacement
@@ -4550,8 +4588,8 @@ function buildCorrections(T) {
   return out;
 }
 const AUDIT_GROUPS = [
-  { key: 'pros', title: '💼 Prix pros plus élevés (pas seulement la TVA)', why: 'Tes prix particuliers ne bougent pas. Un pro paie au moins le prix particulier TTC + 12 %, soit environ 35 % de plus hors taxes. Aucun prix pro n’est baissé. Collectivité = pro + 10 %, association = même prix que le pro (affiché hors taxes). Le broyage forestier « dense » repasse au-dessus de « moyenne ».' },
-  { key: 'pelle', title: '🏗️ Curage à la pelle', why: 'Avec ton rendement réel (300 à 600 m³/jour), 12–22 €/m³ rendait la pelle plus chère que l’aspiration pour un particulier (7 200 – 14 160 € pour un étang de 1 000 m²). Nouveau : 6–12 €/m³ TTC pour un particulier, 8–15 €/m³ HT pour un pro.' },
+  { key: 'pros', title: '💼 Défenses de berges : prix pros plus élevés', why: 'Enrochement, palplanches, gabions, génie végétal (fournitures comprises, prix au mètre) : un pro paie au moins le prix particulier TTC + 12 %. Collectivité = pro + 10 %, association = pro. Aucun prix pro n’est baissé.' },
+  { key: 'pelle', title: '🏗️ Rendement du curage à la pelle', why: 'Ton rendement réel : 300 à 600 m³ par jour (au lieu de 150–500). Le prix du curage à la pelle est maintenant calculé au temps passé : ce rendement fixe le nombre de jours facturés.' },
   { key: 'fourchette', title: '🎯 Prix d’appel pour les particuliers', why: 'Le prix bas de la fourchette est réduit de 15 % pour les particuliers, le prix haut reste affiché en entier. Exemple : « 4 300 – 7 900 € » devient « 3 700 – 7 900 € ». Pas pour les pros ni les associations. Le devis final reste fait après visite. Réglable dans la grille (0 % = pas de réduction).' },
   { key: 'annexes', title: '🚚 Coûts annexes', why: 'Évacuation de la vase : 25–40 €/m³ TTC, pour couvrir camions et dépôt. Un seul tarif pelle : 100–125 €/h. Déplacement : 3,5–5 €/km (l’aller et le retour sont déjà comptés).' },
 ];
@@ -4706,6 +4744,19 @@ function auditSynthesisHtml(ok, T) {
     // Verdict du travail (taux horaire)
     const fam = []; let level = 'ok';
     const up = l => { if (LV[l] > LV[level]) level = l; };
+    // Travaux au temps passé : le prix suit le prix de journée ; le risque vient de l'écart de rendement
+    const DAYKEY = { hydro: 'hydro', curage: 'curage', faucardage: 'faucSans', roseaux: 'broyageSans', forestier: 'forestier' };
+    const J = T?.journee, dayMode = J && J.actif !== false && DAYKEY[F.key];
+    if (dayMode) {
+      const r = (T.temps?.rendements || {})[DAYKEY[F.key]] || {};
+      const a = r.jourMin, b = r.jourMax > 0 ? r.jourMax : r.jourMin, mid = (a + b) / 2;
+      const jp = J.particulier || {}, jr = J.professionnel || {};
+      fam.push(`📅 Prix au temps passé : journée particulier ${eur(jp.min)} – ${eur(jp.max)} TTC, pro ${eur(jr.min)} – ${eur(jr.max)} HT, rendement moyen ${String(Math.round(mid * 100) / 100).replace('.', ',')} ${F.unit}/jour.`);
+      if (a > 0 && b / a >= 2) {
+        fam.push(`🟠 Ta fourchette de rendement est large (${String(a).replace('.', ',')} à ${String(b).replace('.', ',')} ${F.unit}/jour). Le prix se cale sur le rendement moyen : si le chantier avance au rythme le plus lent, une journée ne rapporte plus que ${eur(jp.min / 1.2 * a / mid)} HT (particulier) à ${eur(jr.min * a / mid)} HT (pro). Resserre la fourchette si tu peux.`);
+        up('warn');
+      } else fam.push('✅ Prix cohérent avec ton prix de journée.');
+    } else {
     if (part.worst < healthy.lo) { fam.push(`Particulier trop bas si le chantier traîne : ${eur(part.worst)}/h au pire.`); up('bad'); }
     if (pro.worst < healthy.lo * 1.2) { fam.push(`Pro peu rentable si le chantier traîne : ${eur(pro.worst)}/h au pire.`); up('bad'); }
     if (isFinite(pro.lo) && isFinite(part.lo) && pro.lo < part.lo) { fam.push('Le pro paie moins que le particulier à l’heure : prix pro à remonter.'); up('bad'); }
@@ -4713,6 +4764,7 @@ function auditSynthesisHtml(ok, T) {
     if (top > 4 * R.max * k) { fam.push(`Très cher par rapport au temps passé (jusqu’à ${eur(top)}/h) : rendement trop prudent ou prix élevé.`); up('warn'); }
     else if (top > healthy.hi) { fam.push(`Au-dessus de la zone saine sur les chantiers rapides (${eur(top)}/h) : marge confortable, un dégressif sur les gros volumes resterait rentable.`); up('warn'); }
     if (!fam.length) fam.push(`Taux horaire dans la zone saine par rapport à ton tarif pelle (${R.min}–${R.max} €/h).`);
+    }
     if (F.materiaux) fam.push('Fournitures (pierre, bois, gabions) comprises dans le prix : un taux horaire plus élevé est normal.');
     // Jauge : position des taux particulier et pro par rapport à la zone saine
     const scale = Math.max(600, Math.ceil(Math.max(top, healthy.hi) * 1.12 / 100) * 100);

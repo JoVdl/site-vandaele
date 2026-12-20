@@ -1775,6 +1775,48 @@ function sacsEstimate(volM3) {
   };
 }
 
+// ── PRIX À LA JOURNÉE ─────────────────────────────────────────
+// Prix des travaux = jours de travail (quantité ÷ rendement moyen par jour) × prix de la journée du profil.
+// Le client ne voit qu'une fourchette globale. Réglages dans l'admin (grille : « Prix de journée », rendements).
+const JOURNEE_DEF = {
+  actif: true,
+  particulier:   { min: 750,  max: 1250 },   // TTC
+  professionnel: { min: 1000, max: 1500 },   // HT
+  minJours: 0.5,                             // au moins une demi-journée de travail facturée
+  densite: { legere: 0.75, moyenne: 1, dense: 1.4 },   // broyage forestier : temps selon la densité
+};
+const RENDEMENT_DEF = { hydro: 150, curage: 100, faucSans: 0.5, faucRamassage: 0.4, broyageSans: 0.6, broyageRamassage: 0.4, forestier: 0.6, retalutage: 84 };
+function journeeCfg() {
+  const j = TARIFS.journee || {};
+  const pro = { ...JOURNEE_DEF.professionnel, ...(j.professionnel || {}) };
+  return {
+    actif: j.actif !== false,
+    particulier: { ...JOURNEE_DEF.particulier, ...(j.particulier || {}) },
+    professionnel: pro,
+    collectivite: j.collectivite?.max > 0 ? j.collectivite : { min: pro.min * 1.1, max: pro.max * 1.1 },
+    association: j.association?.max > 0 ? j.association : pro,
+    minJours: j.minJours ?? JOURNEE_DEF.minJours,
+    densite: { ...JOURNEE_DEF.densite, ...(j.densite || {}) },
+  };
+}
+// Rendement moyen par journée (milieu de la fourchette saisie dans l'admin)
+function rendMoyen(key) {
+  const r = (TARIFS.temps?.rendements || {})[key] || {};
+  const a = r.jourMin > 0 ? r.jourMin : (r.jour > 0 ? r.jour : RENDEMENT_DEF[key]);
+  const b = r.jourMax > 0 ? r.jourMax : a;
+  return (a + b) / 2;
+}
+// Prix d'une quantité au temps passé ; null si le mode journée est coupé (anciens prix unitaires)
+function prixJournee(qty, rendKey, mult = 1) {
+  const J = journeeCfg();
+  if (!J.actif) return null;
+  const r = rendMoyen(rendKey);
+  if (!(r > 0)) return null;
+  const rate = J[state.typeClient] || J.particulier;
+  const jours = Math.max(J.minJours, (qty / r) * mult);
+  return { min: jours * rate.min, max: jours * rate.max, jours };
+}
+
 function computeEstimation() {
   lastEstSacs = null;
   lastEstBassin = null;
@@ -1815,8 +1857,9 @@ function computeEstimation() {
     const epaisseur = bothCurage() ? state.profVase : state.epaisseurHydro;
     const vol = Math.max(1, Math.round(surfM2 * (epaisseur / 100)));
     const m = accMod(t, acces);
-    let cMin = vol * tc.base.min * m;
-    let cMax = vol * tc.base.max * m;
+    const pj = prixJournee(vol, 'hydro');
+    let cMin = (pj ? pj.min : vol * tc.base.min) * m;
+    let cMax = (pj ? pj.max : vol * tc.base.max) * m;
     const destHydro = bothCurage() ? state.destinationVase : state.destinationVaseHydro;
     if (destHydro === 'evacuation' && tc.evacuation) {
       cMin += vol * tc.evacuation.min;
@@ -1864,8 +1907,9 @@ function computeEstimation() {
     const profM = state.profVase / 100;
     const volM3 = surfM2 * profM;
     const m = accMod(t, acces);
-    let cMin = volM3 * tc.base.min * m;
-    let cMax = volM3 * tc.base.max * m;
+    const pj = prixJournee(volM3, 'curage');
+    let cMin = (pj ? pj.min : volM3 * tc.base.min) * m;
+    let cMax = (pj ? pj.max : volM3 * tc.base.max) * m;
     if ((state.destinationVase === 'evacuation' || state.destinationVase === 'valorisation') && tc.evacuation) {
       cMin += volM3 * tc.evacuation.min;
       cMax += volM3 * tc.evacuation.max;
@@ -1898,8 +1942,10 @@ function computeEstimation() {
     // Avec ramassage de la végétation : la faucardeuse avance environ trois fois moins vite → majoration (%)
     const ramF = !!state.faucExport && state.faucExport !== 'sur-place';
     const kRam = ramF ? 1 + (t.ramassage || 0) / 100 : 1;
-    const bMin = surf * tc.base.min * m * kRam;
-    const bMax = surf * tc.base.max * m * kRam;
+    // Au temps passé : le ramassage est compté par son propre rendement (plus lent), pas par une majoration
+    const pjF = prixJournee(surf, ramF ? 'faucRamassage' : 'faucSans');
+    const bMin = pjF ? pjF.min * m : surf * tc.base.min * m * kRam;
+    const bMax = pjF ? pjF.max * m : surf * tc.base.max * m * kRam;
     totalMin += bMin; totalMax += bMax;
     lines.push({ group: curGroup, label: `Faucardage${ramF ? ' avec ramassage' : ''} (~${surf.toFixed(2)} ha)`, val: fmtRange(bMin, bMax) });
     // Plusieurs étangs : une mise à l'eau de la faucardeuse par étang en plus du premier, au taux horaire
@@ -1908,7 +1954,10 @@ function computeEstimation() {
       const tp = TARIFS.temps || {};
       const th = { min: 100, max: 125, ...(tp.tauxHoraire || {}) };
       const hEau = (nEtangs - 1) * (tp.miseEauH ?? 1);
-      const eMin = hEau * th.min * kTva, eMax = hEau * th.max * kTva;
+      // Au temps passé : heures de mise à l'eau au prix de la journée ; sinon au taux horaire (HT, TVA ajoutée)
+      const J = journeeCfg(), jr = J[state.typeClient] || J.particulier, hJ = tp.heuresJour || 7;
+      const eMin = J.actif ? hEau / hJ * jr.min : hEau * th.min * kTva;
+      const eMax = J.actif ? hEau / hJ * jr.max : hEau * th.max * kTva;
       totalMin += eMin; totalMax += eMax;
       const fH = h => (Math.round(h * 10) / 10).toString().replace('.', ',');
       lines.push({ group: curGroup, label: `Mise à l'eau de la faucardeuse sur ${nEtangs - 1} étang${nEtangs > 2 ? 's' : ''} de plus (≈ ${fH(hEau)} h)`, val: fmtRange(eMin, eMax) });
@@ -1950,6 +1999,9 @@ function computeEstimation() {
       if (pp?.max > 0) tp = { min: pp.min * k, max: pp.max * k };
     }
     const lg = state.lgBerges;
+    // Reprofilage à la pelle : au temps passé (les autres défenses gardent un prix au mètre, fournitures comprises)
+    const pjB = state.typeBerge === 'retalutage' ? prixJournee(lg, 'retalutage') : null;
+    if (pjB) tp = { min: pjB.min / lg, max: pjB.max / lg };
     if (tp?.max > 0) {
       const cMin = lg * tp.min;
       const cMax = lg * tp.max;
@@ -1966,8 +2018,9 @@ function computeEstimation() {
     addMobi(t);
     const tp = tc[state.densiteBroyage] || tc.moyenne;
     const surf = state.surfBroyageForestier;
-    const cMin = surf * tp.min;
-    const cMax = surf * tp.max;
+    const pjFo = prixJournee(surf, 'forestier', journeeCfg().densite[state.densiteBroyage] ?? 1);
+    const cMin = pjFo ? pjFo.min : surf * tp.min;
+    const cMax = pjFo ? pjFo.max : surf * tp.max;
     totalMin += cMin; totalMax += cMax;
     lines.push({ group: curGroup, label: `Broyage forestier (${surf.toLocaleString('fr')} ha)`, val: fmtRange(cMin, cMax) });
   }
@@ -1983,8 +2036,9 @@ function computeEstimation() {
     const m = accMod(t, acces);
     // Fauche avec ramassage : la machine avance bien moins vite qu'en broyage simple → majoration (%)
     const kRam = sortie !== 'broyage' ? 1 + (t.ramassage || 0) / 100 : 1;
-    const bMin = surf * tc.base.min * m * kRam;
-    const bMax = surf * tc.base.max * m * kRam;
+    const pjR = prixJournee(surf, sortie === 'broyage' ? 'broyageSans' : 'broyageRamassage');
+    const bMin = pjR ? pjR.min * m : surf * tc.base.min * m * kRam;
+    const bMax = pjR ? pjR.max * m : surf * tc.base.max * m * kRam;
     totalMin += bMin; totalMax += bMax;
     lines.push({ group: curGroup, label: sortie === 'broyage' ? `Broyage des roseaux (${surf.toLocaleString('fr')} ha)` : `Fauche et ramassage des roseaux (${surf.toLocaleString('fr')} ha)`, val: fmtRange(bMin, bMax) });
     if (sortie === 'tas' || sortie === 'export') {
