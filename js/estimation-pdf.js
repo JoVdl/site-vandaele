@@ -57,12 +57,25 @@
     const f = [];
     const zt = radioLabel('zone-type', state.zoneType);
     if (zt) f.push(['Type de site', zt]);
+    if (state.zoneType === 'riviere' && state.fosseLongueurM) {
+      const n = (state.lineaires || []).length;
+      f.push(['Cours d\'eau', `${state.riviereNom ? state.riviereNom + ' : ' : ''}${nf(state.fosseLongueurM)} m${n > 1 ? ' en ' + n + ' tronçons' : ''}, ${String(state.fosseLargeurM || 2).replace('.', ',')} m de large`]);
+    }
     if (state.zoneType === 'fosse' && state.fosseLongueurM) {
       f.push(['Fossé', `${nf(state.fosseLongueurM)} m de long, ${String(state.fosseLargeurM || 2).replace('.', ',')} m de large`]);
     }
     const ponds = state.ponds || [];
     if (ponds.length > 1) f.push(['Étangs mesurés', ponds.map((p, i) => `Étang ${i + 1} : ${nf(p.surfM2)} m²`).join(' · ')]);
     if (state.surface > 0) f.push(['Surface en eau', state.surface >= 1 ? `${String((state.surface).toFixed(2)).replace('.', ',')} ha (${nf(state.surface * 10000)} m²)` : `${nf(state.surface * 10000)} m²`]);
+    // Volume de vase à curer : surface × part à curer × épaisseur de vase
+    if (state.surface > 0 && (state.travaux.has('curage') || state.travaux.has('hydrocurage'))) {
+      const both = state.travaux.has('curage') && state.travaux.has('hydrocurage');
+      const vol = state.travaux.has('curage') || both
+        ? state.surface * 10000 * ((state.pctCurage ?? 100) / 100) * ((state.profVase ?? 0) / 100)
+        : state.surface * 10000 * ((state.epaisseurHydro ?? 0) / 100);
+      const ep = state.travaux.has('curage') || both ? state.profVase : state.epaisseurHydro;
+      if (vol > 0) f.push(['Volume de vase à curer', `environ ${nf(vol)} m³ (${ep} cm de vase en moyenne${(state.travaux.has('curage') || both) && (state.pctCurage ?? 100) < 100 ? ', sur ' + state.pctCurage + ' % de la surface' : ''})`]);
+    }
     // Zone(s) de stockage de la vase tracées sur la carte
     const stock = [];
     if (state.travaux.has('hydrocurage') && state.epandageSurfaceHydro) stock.push(state.epandageSurfaceHydro);

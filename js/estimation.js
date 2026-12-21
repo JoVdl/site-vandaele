@@ -478,7 +478,16 @@ function wzValue(el) {
   const sel = ins.find(i => i.tagName === 'SELECT' && i.value);
   if (sel) return sel.options[sel.selectedIndex]?.text.trim() || '';
   const range = ins.find(i => i.type === 'range');
-  if (range) return range.value + ' ' + (el.querySelector('.range-val')?.textContent.replace(range.value, '').trim() || '');
+  if (range) {
+    const txt = range.value + ' ' + (el.querySelector('.range-val')?.textContent.replace(range.value, '').trim() || '');
+    // Épaisseur de vase : on montre aussi le volume à curer qui en découle
+    if ((range.id === 'prof-vase' || range.id === 'ep-hydrocurage') && state.surface > 0) {
+      const pct = range.id === 'prof-vase' ? (state.pctCurage ?? 100) / 100 : 1;
+      const vol = Math.round(state.surface * 10000 * pct * (+range.value / 100));
+      if (vol > 0) return `${txt} · ≈ ${vol.toLocaleString('fr-FR')} m³`;
+    }
+    return txt;
+  }
   const txt = ins.find(i => !['radio', 'checkbox'].includes(i.type) && i.value && i.value.trim() !== '');
   return txt ? txt.value.trim() : '';
 }
